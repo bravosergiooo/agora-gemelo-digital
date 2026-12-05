@@ -35,6 +35,11 @@ jobs:
           mkdir -p _sitio
           cp -r index.html gestion app.js contenidos.js estilos.css draco modelos _sitio/
           [ -d media ] && cp -r media _sitio/ || true
+          # Evita que el navegador mezcle una página nueva con un app.js antiguo guardado en caché:
+          # añade la versión (commit) a los archivos propios en las páginas publicadas.
+          V=${GITHUB_SHA::8}
+          sed -i -E "s#(href|src)=\"(app\.js|estilos\.css|contenidos\.js)\"#\1=\"\2?v=$V\"#g" _sitio/index.html _sitio/gestion/index.html
+          grep -c "?v=$V" _sitio/index.html _sitio/gestion/index.html
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
