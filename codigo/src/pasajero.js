@@ -167,7 +167,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     new THREE.MeshBasicMaterial({ color: 0x3a2720, transparent: true, opacity: 0.18, depthWrite: false }));
   sombra.rotation.x = -Math.PI / 2;
   const soporte = new THREE.Group(); soporte.add(sombra, peana); escena.add(soporte);
-  let pieza = null, radio = 1, encuadreDist = 3, altoPieza = 1, anchoPieza = 1;
+  let pieza = null, radio = 1, encuadreDist = 3, radioPeana = 0.6;
 
   function montarPieza(f) {
     if (pieza) escena.remove(pieza);
@@ -187,20 +187,24 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     sombra.scale.setScalar(Math.max(0.55, r * 1.15)); sombra.position.y = -0.041;
     radio = Math.max(tam.x * esc, tam.y * esc, tam.z * esc) * 0.75;
     controles.target.set(0, tam.y * esc * 0.45, 0);
-    encuadreDist = radio / Math.sin(THREE.MathUtils.degToRad(camara.fov / 2)) * 1.05;
+    radioPeana = Math.max(0.55, r * 1.15);
+    calcularEncuadre(false);
     camara.position.set(encuadreDist * 0.72, tam.y * esc * 0.45 + encuadreDist * 0.38, encuadreDist * 0.62);
-    altoPieza = tam.y * esc; anchoPieza = Math.max(tam.x, tam.z) * esc;
-    controles.maxDistance = encuadreDist * 1.8;
-    zoomMinimo();
     controles.update();
   }
 
-  // El zoom llega hasta que la pieza llena el visor entera: nunca se recorta por arriba, abajo ni a los lados.
-  function zoomMinimo() {
+  // Encuadre: la pieza y su peana caben enteras en el visor, sea ancho o estrecho. El zoom nunca recorta por los lados.
+  function calcularEncuadre(recolocar) {
     const t = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
-    const ajuste = Math.max((altoPieza * 0.55) / t, (Math.max(anchoPieza, 0.9) * 0.55) / (t * Math.max(camara.aspect, 0.2)));
-    controles.minDistance = Math.min(encuadreDist * 0.95, Math.max(ajuste + anchoPieza * 0.5, encuadreDist * 0.55));
-    if (camara.position.distanceTo(controles.target) < controles.minDistance) controles.update();
+    const vertical = radio / Math.sin(THREE.MathUtils.degToRad(camara.fov / 2)) * 1.05;
+    const horizontal = radioPeana * 1.15 / (t * Math.max(camara.aspect, 0.2)) + radioPeana * 0.5;
+    encuadreDist = Math.max(vertical, horizontal);
+    controles.minDistance = encuadreDist * 0.92; controles.maxDistance = encuadreDist * 1.8;
+    if (recolocar) {
+      const dir = camara.position.clone().sub(controles.target).normalize();
+      camara.position.copy(controles.target).addScaledVector(dir, encuadreDist);
+    }
+    controles.update();
   }
   function tamVisor(el) {
     const r = el.getBoundingClientRect();
@@ -210,7 +214,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     renderer.setSize(w, h, false);
     lienzo.style.width = '100%'; lienzo.style.height = '100%';
     camara.aspect = w / h; camara.updateProjectionMatrix();
-    zoomMinimo();
+    if (pieza) calcularEncuadre(false);
   }
 
   // Fotos fijas de cada pieza para las tarjetas laterales
@@ -232,6 +236,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     const visor = $('.tarjeta-visor', t);
     if (visorDe !== actual) {
       visor.prepend(lienzo); visorDe = actual;
+      const [w0, h0] = tamVisor(visor); ajustar(w0, h0);
       montarPieza(fichas[actual]);
     }
     const [w, h] = tamVisor(visor); ajustar(w, h);
@@ -256,7 +261,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     const b = $('[data-accion="expandir"]', tarjetas[actual]);
     if (b) { b.innerHTML = si ? `${ICONO.cerrar}<span>Cerrar</span>` : `${ICONO.expandir}<span>Ampliar</span>`; b.setAttribute('aria-label', si ? 'Cerrar la vista ampliada' : 'Ampliar la pieza'); }
     tarjetas.forEach((t, k) => { if (k !== actual) { const x = $('[data-accion="expandir"]', t); if (x) x.innerHTML = `${ICONO.expandir}<span>Ampliar</span>`; } });
-    requestAnimationFrame(() => { colocarVisor(); colocar(); });
+    requestAnimationFrame(() => { colocarVisor(); colocar(); calcularEncuadre(true); });
   }
 
   colocar();
