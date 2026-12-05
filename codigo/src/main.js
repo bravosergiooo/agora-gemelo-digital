@@ -678,12 +678,12 @@ function procesarEvento(e) {
   } else if (e.tipo === 'poi') {
     const f = fichaPorId[e.ficha];
     registrar(`Punto de interés: ${e.poi.nombre}`, 'auto');
-    encolar({ ficha: e.ficha, html: `Mirad por la ventana: <b>${e.poi.nombre}</b>` });
+    encolar({ ficha: e.ficha, html: `${e.poi.nombre}` });
   } else if (e.tipo === 'llegada') {
     const final = e.k === viaje.paradas.length - 1;
     registrar(`Llegada a ${e.parada.nombre} · puertas abiertas`);
     sensores.trasParada(e.k, final);
-    if (!narrando) mostrarAviso(`Llegamos a <b>${e.parada.nombre}</b>${final ? ' · Final de trayecto' : ''}`, 5000);
+    if (!narrando) mostrarAviso(`${e.parada.nombre}`, 5000);
     if (final) {
       enMarcha = false;
       if ($('#btn-play')) $('#btn-play').textContent = '↺ Repetir viaje';
@@ -713,7 +713,7 @@ function actualizarViajeUI() {
     ? (est.prox ? `En ${est.actual.nombre}` : `Final: ${est.actual.nombre}`)
     : `Próxima: ${est.prox.nombre} en ${Math.ceil(est.faltan)} min`;
   const chip = $('#chip-viaje');
-  if (chip) { chip.textContent = est.enEstacion && est.actual ? '' : `${Math.ceil(est.faltan)} min`; chip.title = $('#v-prox').textContent; }
+  if (chip) { chip.textContent = est.enEstacion && est.actual ? '' : `Próxima parada en: ${Math.ceil(est.faltan)} min`; chip.title = $('#v-prox').textContent; }
   return est;
 }
 

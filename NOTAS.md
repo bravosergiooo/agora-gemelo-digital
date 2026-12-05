@@ -57,6 +57,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Número activo en marrón, avisos solo con el lugar y contador con texto
+Etiqueta numerada activa: fondo marrón y número crema, sin el aro azul. Avisos del pasajero (`#aviso`): crema sobre marrón sólido y en Monument; los de llegada a parada y punto de interés muestran solo el nombre del lugar (sin «Llegamos a…» ni «Mirad por la ventana:»). El contador de la cabecera vuelve a llevar texto: «Próxima parada en: N min». Pendiente conocido: en la vista aérea (fondo beige) la cabecera en crema se lee mal.
+
 ### 2026-12-05 · identidad gráfica · Galería: sin «Pieza X de X», flechas laterales y controles en crema
 Se quita el texto «Pieza X de X» de las tarjetas (el distintivo «Narrando ahora» se mantiene). Las flechas pasan de la barra inferior a los dos lados de la tarjeta central, centradas con ella (`#galeria-flechas`, mismo alto que `#galeria-pista`). Flechas y puntos pierden las burbujas de vidrio y van en crema con sombra suave, como el logo. Formato de las tarjetas sin cambios.
 

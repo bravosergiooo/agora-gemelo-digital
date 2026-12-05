@@ -414,3 +414,11 @@ body.modo-pasajero #cabecera{top:14px}
 #galeria-puntos{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;filter:drop-shadow(0 1px 5px rgba(34,34,35,.6))}
 #galeria-puntos .punto::after,body.escena-oscura #galeria-puntos .punto::after{background:var(--crema);opacity:.5}
 #galeria-puntos .punto.activo::after,body.escena-oscura #galeria-puntos .punto.activo::after{background:var(--crema);opacity:1}
+
+/* ---- número activo de la exposición: fondo marrón y número crema (sin azul) */
+body.modo-pasajero .etiqueta.activo .num{background:var(--castano);color:var(--crema);box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+/* ---- avisos: solo el nombre del lugar, en Monument, crema sobre marrón */
+body.modo-pasajero #aviso{background:var(--castano);color:var(--crema);font-family:var(--fuente-titulo);letter-spacing:.03em;
+  border:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 24px rgba(34,34,35,.3);text-align:center}
+body.modo-pasajero #aviso b{color:inherit;font-weight:inherit}
+@media (max-width:480px){body.modo-pasajero .chip{font-size:11.5px}}
