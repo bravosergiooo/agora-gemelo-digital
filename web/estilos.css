@@ -291,7 +291,6 @@ body.modo-pasajero #ayuda-tactil{top:calc(var(--hueco) + 84px);background:rgba(2
 body.modo-pasajero .etiqueta span.t{background:var(--vidrio-fondo);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:var(--vidrio-texto)}
 
 @media (max-width:900px){
-  body.modo-pasajero .chip{display:none}
   .tarjeta{width:min(440px,80vw)}
 }
 @media (max-height:700px){
@@ -375,3 +374,14 @@ body.modo-pasajero .etiqueta span.t{font-size:12px;padding:3px 9px}
   #galeria-pista{top:calc(var(--hueco) + var(--cab-alto) + 8px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 48px)}
   .tarjeta-texto p{font-size:12.5px;-webkit-line-clamp:3;line-clamp:3}
 }
+
+/* ---- cabecera sin bloque: logo, contador y bombilla en crema sobre la escena */
+body.modo-pasajero #cabecera{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;max-width:1180px;padding:6px 10px 6px 24px;color:var(--crema)}
+body.modo-pasajero #cabecera.vidrio::before{content:"";position:fixed;z-index:-1;inset:0 0 auto 0;height:84px;border-radius:0;opacity:1;mix-blend-mode:normal;
+  background:linear-gradient(180deg,rgba(34,34,35,.26),rgba(34,34,35,0))}
+body.modo-pasajero .marca strong,body.modo-pasajero.escena-oscura .marca strong{background-image:url("marca/logo-crema.svg");filter:drop-shadow(0 1px 5px rgba(34,34,35,.55))}
+body.modo-pasajero .chip{color:var(--crema);text-shadow:0 1px 6px rgba(34,34,35,.65)}
+body.modo-pasajero #cabecera .boton,body.modo-pasajero.escena-oscura #cabecera .boton{background:transparent;border:1.5px solid var(--crema);color:var(--crema);box-shadow:none}
+body.modo-pasajero #cabecera .boton.activo{background:var(--crema);border-color:var(--crema);color:var(--castano)}
+/* el contador de la cabecera basta: fuera la «próxima parada» del panel de audio */
+body.modo-pasajero #panel-audio #v-prox{display:none}

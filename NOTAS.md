@@ -13,7 +13,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   (Galería · Pasear · Vista aérea · Audio) y paseo con colisiones. Sin ficha lateral ni pantalla de bienvenida.
 - Entradilla animada del logo al abrir la web del pasajero y tras la inactividad (se salta tocando la pantalla). En gestión no sale.
 - Identidad visual aplicada a la UI: marrón #663F34, beige #F2EBE7, negro #222223, azul #7BA4DB y verde oliva #B4A91F; **Monument Extended** (títulos) y **Basier Square** (texto); botones en píldora; el logo sustituye al texto «ÁGORA» de la cabecera y la bienvenida.
-- Web del pasajero **compacta y minimalista**: cabecera fina (logo + próxima parada + modo calma), tarjetas más pequeñas con texto corto (el completo sale en «Ampliar»), botones del visor solo con icono, dock con nombre solo en la vista activa y panel de audio sin texto explicativo.
+- Web del pasajero **compacta y minimalista**: cabecera sin bloque, en crema (logo + contador de próxima parada + bombilla de modo calma), tarjetas más pequeñas con texto corto (el completo sale en «Ampliar»), botones del visor solo con icono, dock con nombre solo en la vista activa y panel de audio sin texto explicativo.
 
 ## Decisiones tomadas
 - UI del pasajero minimalista: poca información a la vez. Los controles se ven pequeños pero conservan zona táctil de 44 px (pseudo-elemento `::after`). Las medidas se cambian con `--dock-alto`, `--hueco` y `--cab-alto` en `estilos.css`; el bloque «COMPACTO Y MINIMALISTA» al final solo afecta a `body.modo-pasajero`.
@@ -57,6 +57,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Cabecera del pasajero sin bloque, en crema y con bombilla
+La cabecera del pasajero ya no es una píldora de vidrio: solo logo (nuevo `web/marca/logo-crema.svg`), contador de próxima parada y botón de modo calma, todo en crema #F2EBE7, con un degradado oscuro muy suave arriba para que se lea sobre escenas claras. El botón pierde el texto «Modo calma» (queda `aria-label`/`title`) y su icono pasa de luna a **bombilla**. Se quitan los mensajes de «Próxima parada» (avisos de narración, aviso de «Escuchar la próxima parada» y la línea del panel de audio): el contador de la cabecera es el único, y ahora se ve también en móvil. Gestión no cambia.
+
 ### 2026-12-05 · identidad gráfica · Web del pasajero más compacta y minimalista
 Pedido: menos información en pantalla y textos/cajas más pequeños. Cabecera más fina sin subtítulo y con «Modo calma» solo icono; tarjetas de la galería más pequeñas con texto recortado a 4 líneas (completo al ampliar); botones del visor solo icono (con texto al ampliar); flechas y puntos más pequeños; dock con etiqueta solo en la vista activa; panel de audio más pequeño sin la nota explicativa y sin nombres de paradas intermedias; avisos y etiquetas numeradas más discretos; textos de ayuda más cortos en `main.js`. Gestión no cambia. Probado en 1280×800 y 390×844.
 
