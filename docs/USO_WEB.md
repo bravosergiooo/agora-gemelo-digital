@@ -29,8 +29,9 @@ Antes de exportar, leed [GUIA_MODELOS.md](GUIA_MODELOS.md): cómo aligerar el mo
 ## Dos webs
 - **Pasajero** (`web/index.html`, la dirección principal): para la pantalla táctil del asiento.
 - **Gestión** (`web/gestion/index.html`, la dirección principal + `/gestion/`): herramienta interna, para escritorio.
-  Desde ahí, **Ver web del pasajero** abre la otra en una pestaña; esa pestaña sigue el viaje,
-  el perfil de ambiente y la distribución que se elijan en gestión.
+  Desde ahí, **Abrir pantalla pasajero ↗** abre la otra en una pestaña; esa pestaña sigue el viaje, la escena e
+  intensidad de luz, la distribución y los avisos que se lancen en gestión. El testigo «● Pantalla de sala conectada»
+  de la cabecera se enciende cuando la web del pasajero está abierta en el mismo navegador.
 
 ## Controles
 **Pasajero (táctil, también funciona con ratón):**
@@ -40,15 +41,25 @@ Antes de exportar, leed [GUIA_MODELOS.md](GUIA_MODELOS.md): cómo aligerar el mo
 - Barra inferior (dock): **Galería**, **Pasear**, **Vista aérea** (sección a 1,10 m) y **Audio** (narración de la ruta).
 - Pasear: tocar el suelo para ir a ese punto, arrastrar para mirar, pellizcar para avanzar o retroceder. No se atraviesan
   los muebles ni las paredes. Tocar una pieza (en el paseo o en la vista aérea) abre su tarjeta en la galería.
-- Audio: progreso del viaje, «Escuchar la próxima parada» y activar o quitar las narraciones automáticas.
+- Audio: progreso del viaje, «Escuchar narración» y activar o quitar las narraciones automáticas.
+- Unos 20 minutos antes de cada parada sale arriba una **píldora** «Próxima parada · Ciudad · Pieza» con **Ver pieza**,
+  **Escuchar** y **×**. No tapa nada ni mueve la cámara; el módulo y su número se resaltan suavemente. Se oculta sola al
+  salir de la estación. La voz solo arranca sola a velocidad x1 y fuera del modo calma (en calma tampoco late).
 - Tras 90 segundos sin tocar la pantalla se repite la entradilla y vuelve a la primera tarjeta de la galería.
 - El viaje avanza solo (o lo marca gestión); el pasajero no puede pararlo.
 
-**Gestión (escritorio):**
-- Vista aérea: arrastrar para girar, rueda para acercar, clic derecho para desplazar.
-- Paseo: arrastrar para mirar, flechas o WASD (o los botones de pantalla) para andar,
-  rueda para avanzar, clic en el suelo para ir a ese punto.
-- Barra inferior: iniciar/pausar el viaje, velocidad de simulación y clic en la barra para saltar a un momento.
+**Gestión (escritorio, centro de control sin scroll):**
+- El vagón se ve en maqueta blanca (clay), en vista aérea seccionada a 1,10 m: arrastrar para girar, rueda para acercar,
+  clic derecho para desplazar. No hay paseo.
+- Barra de **capas** arriba (teclas 1 a 5): General · Iluminación · Módulos · Materiales · Clima. Cada capa tiñe en el 3D
+  solo sus elementos (se pueden pulsar) y los paneles muestran solo sus datos y controles:
+  - General: ocupación, CO₂, temperatura/humedad y consumo, mapa del viaje y registro.
+  - Iluminación (ámbar): raíles de 48 V y focos; escenas Día/Noche/Calma TEA, intensidad y consumo lumínico.
+  - Módulos (castaño): distribución, lista e inspector de módulos y «Lanzar aviso de próxima estación» al pasajero.
+  - Materiales (verde → naranja): cada pieza coloreada según su desgaste; pulsar una fila la enfoca en el 3D.
+  - Clima (azul): conductos y sensores; gráficas de CO₂, temperatura y consumo e interruptor de ventilación reforzada.
+- Barra inferior: iniciar/pausar, velocidad x1 (tiempo real), x10 o x60, estación anterior/siguiente y clic en una
+  estación o en la línea para saltar.
 
 ## Qué es real y qué es simulado
 El modelo 3D, las fichas y la interacción son reales. El viaje, la posición GPS, los sensores

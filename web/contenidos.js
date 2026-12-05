@@ -131,12 +131,13 @@ window.AGORA = {
      PIEZAS PARA EL MANTENIMIENTO PREDICTIVO (datos inventados)
      --------------------------------------------------------------- */
   usoHorasDia: 14,
+  // clave: une la pieza con su elemento en el 3D (capa Materiales de gestión). No la cambiéis si no cambiáis el modelo.
   piezas: [
-    { nombre: "Tapicería de bancos",       vidaHoras: 9000,  horasUso: 6100 },
-    { nombre: "Pantallas táctiles",        vidaHoras: 30000, horasUso: 27400 },
-    { nombre: "Focos del raíl 48 V",       vidaHoras: 50000, horasUso: 12800 },
-    { nombre: "Baldosas del pasillo",      vidaHoras: 20000, horasUso: 18900 },
-    { nombre: "Sensores de CO2",           vidaHoras: 40000, horasUso: 9000 },
-    { nombre: "Garra estación recreativa", vidaHoras: 6000,  horasUso: 4300 }
+    { clave: "tapiceria", nombre: "Tapicería de bancos",       vidaHoras: 9000,  horasUso: 6100 },
+    { clave: "pantallas", nombre: "Pantallas táctiles",        vidaHoras: 30000, horasUso: 27400 },
+    { clave: "focos",     nombre: "Focos del raíl 48 V",       vidaHoras: 50000, horasUso: 12800 },
+    { clave: "baldosas",  nombre: "Baldosas del pasillo",      vidaHoras: 20000, horasUso: 18900 },
+    { clave: "sensores",  nombre: "Sensores de CO₂",           vidaHoras: 40000, horasUso: 9000 },
+    { clave: "garra",     nombre: "Garra estación recreativa", vidaHoras: 6000,  horasUso: 4300 }
   ]
 };
