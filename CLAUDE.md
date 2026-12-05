@@ -3,6 +3,16 @@
 Proyecto universitario ÁGORA: gemelo digital web de un vagón cultural modular (Siemens Velaro Novo).
 Lo editan dos personas, cada una con su propio Claude. Responde siempre en español.
 
+## Antes de empezar cualquier tarea (obligatorio)
+1. Trae lo último de GitHub (`git fetch` y parte de `origin/main` actualizado) para tener los cambios del compañero.
+2. Lee `NOTAS.md` entero: es la memoria compartida entre los dos Claude.
+3. Mira las pull requests abiertas (`gh api repos/{owner}/{repo}/pulls`) por si la otra persona está
+   tocando lo mismo; si es así, avísalo antes de cambiar esos archivos.
+
+## Al terminar cada cambio (obligatorio)
+- En la misma pull request, añade una entrada arriba del "Registro de cambios" de `NOTAS.md`
+  (fecha, quién, qué y por qué) y actualiza "Estado actual", "Decisiones" o "Pendiente" si cambian.
+
 ## Cómo trabajar
 - Nunca subas cambios directamente a `main`: crea una rama (`nombre/descripcion-corta`) y abre una pull request.
 - Una pull request por tema, pequeña y con una descripción clara de qué cambia y cómo probarlo.
