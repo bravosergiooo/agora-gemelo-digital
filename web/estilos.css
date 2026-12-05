@@ -178,7 +178,7 @@ body.modo-pasajero{
   --vidrio-fondo:rgba(250,248,245,.72);--vidrio-texto:var(--tinta);--vidrio-suave:rgba(34,34,35,.62);
   --vidrio-borde:rgba(255,255,255,.35);--vidrio-brillo:rgba(255,255,255,.55);
   --vidrio-sombra:0 1px 0 rgba(255,255,255,.45) inset,0 24px 60px rgba(40,24,18,.28),0 4px 14px rgba(40,24,18,.12);
-  --radio-tarjeta:24px;--dock-alto:76px;--hueco:18px;
+  --radio-tarjeta:20px;--dock-alto:54px;--hueco:14px;--cab-alto:46px;
   background:#1d1714}
 body.modo-pasajero.escena-oscura{
   --vidrio-fondo:rgba(28,24,22,.65);--vidrio-texto:var(--crema);--vidrio-suave:rgba(242,235,231,.7);
@@ -297,4 +297,81 @@ body.modo-pasajero .etiqueta span.t{background:var(--vidrio-fondo);-webkit-backd
 @media (max-height:700px){
   #galeria-pista{top:calc(var(--hueco) + 72px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 58px)}
   .tarjeta-texto p{font-size:15px}
+}
+
+/* =====================================================================
+   WEB DEL PASAJERO · COMPACTO Y MINIMALISTA
+   Menos información a la vez, textos y cajas más pequeños. Todo bajo body.modo-pasajero (gestión no cambia).
+   Los controles se ven pequeños pero conservan una zona táctil de 44 px (pseudo-elemento ::after).
+   ===================================================================== */
+body.modo-pasajero [data-icono] svg{width:18px;height:18px}
+/* zona táctil ampliada sin agrandar el control */
+body.modo-pasajero .boton-flotante::after,body.modo-pasajero .boton-redondo::after,body.modo-pasajero #cabecera .boton::after{
+  content:"";position:absolute;inset:-4px}
+
+/* cabecera: solo logo, próxima parada y modo calma */
+body.modo-pasajero #cabecera{padding:5px 6px 5px 20px;max-width:640px;min-height:var(--cab-alto);gap:10px}
+body.modo-pasajero .marca{flex-direction:row;align-items:center}
+body.modo-pasajero .marca strong{width:84px;height:16px;margin:0}
+body.modo-pasajero .marca span{display:none}
+body.modo-pasajero .chip{font-size:12px;padding:0 6px;max-width:48vw}
+body.modo-pasajero #cabecera .boton{position:relative;min-height:36px;width:36px;padding:0;justify-content:center;font-size:0;gap:0}
+
+/* galería: tarjeta más pequeña, texto corto (el completo está en «Ampliar») */
+#galeria-pista{top:calc(var(--hueco) + var(--cab-alto) + 14px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 54px)}
+.tarjeta{width:min(330px,64vw);max-height:520px}
+.tarjeta-visor{margin:8px 8px 0;border-radius:calc(var(--radio-tarjeta) - 6px)}
+.tarjeta-texto{padding:12px 18px 16px;max-height:44%}
+.tarjeta-num{font-size:9px}
+.tarjeta h2{margin:4px 0 2px;font-size:16px}
+.tarjeta-sub{font-size:12px;margin-bottom:6px}
+.tarjeta-texto p{font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+#galeria.expandida .tarjeta:not(.lateral){width:min(920px,92vw)}
+#galeria.expandida .tarjeta-texto p{display:block;-webkit-line-clamp:unset;line-clamp:unset;overflow:visible}
+#galeria.expandida .tarjeta:not(.lateral) .tarjeta-texto{max-height:28%;overflow:auto}
+#galeria.expandida #galeria-pista{bottom:calc(var(--dock-alto) + var(--hueco) * 2)}
+.visor-ayuda{display:none;font-size:11px}
+#galeria.expandida .visor-ayuda{display:block}
+.visor-botones{top:8px;left:8px;right:8px}
+/* botones del visor: solo icono */
+.boton-flotante{position:relative;min-height:36px;width:36px;padding:0;justify-content:center;font-size:0;gap:0}
+#galeria.expandida .tarjeta:not(.lateral) .boton-flotante{width:auto;padding:0 14px 0 10px;font-size:13px;gap:6px}
+/* navegación: flechas y puntos pequeños */
+#galeria-nav{bottom:calc(var(--dock-alto) + var(--hueco) * 2);gap:8px}
+.boton-redondo{position:relative;width:36px;height:36px}
+#galeria-puntos{padding:2px 6px;gap:0}
+#galeria-puntos .punto{width:20px;height:34px}
+#galeria-puntos .punto::after{width:7px;height:5px;border-radius:3px}
+#galeria-puntos .punto.activo::after{width:15px}
+
+/* dock: solo la vista activa muestra su nombre */
+body.modo-pasajero #dock{padding:5px;gap:2px}
+#dock #selector-vista{gap:2px}
+#dock button{min-height:44px;min-width:44px;padding:0 16px 0 12px;gap:8px;font-size:13.5px}
+#dock button:not(.activo){font-size:0;gap:0;padding:0 13px}
+#dock button.activo{box-shadow:0 4px 12px rgba(102,63,52,.3)}
+
+/* panel de audio: sin texto explicativo, más pequeño */
+body.modo-pasajero #panel-audio{width:min(480px,calc(100% - 28px));padding:14px 16px 14px;border-radius:var(--radio-tarjeta)}
+#panel-audio h3{font-size:10px;margin:0 0 10px}
+#panel-audio .nota{display:none}
+body.modo-pasajero #panel-audio #viaje{margin-bottom:10px;padding:8px 12px 24px;gap:8px}
+body.modo-pasajero #panel-audio .viaje-info{min-width:0}
+body.modo-pasajero #panel-audio .viaje-info b{font-size:14px}
+body.modo-pasajero #panel-audio .viaje-info span,body.modo-pasajero #panel-audio .parada-nombre{font-size:11px}
+body.modo-pasajero #panel-audio .parada-nombre:not(.primera):not(.ultima){display:none}
+body.modo-pasajero #panel-audio .boton{min-height:36px;padding:0 14px;font-size:12.5px}
+body.modo-pasajero #panel-audio .cerrar{width:32px;height:32px;right:10px;top:8px;font-size:20px}
+
+/* ayudas y avisos: más discretos */
+body.modo-pasajero #ayuda-tactil{top:calc(var(--hueco) + var(--cab-alto) + 10px);font-size:12px;padding:6px 14px;max-width:min(380px,calc(100% - 32px))}
+body.modo-pasajero #aviso{font-size:13px;padding:8px 16px;bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 50px)}
+body.modo-pasajero[data-vista="galeria"] #aviso{top:calc(var(--hueco) + var(--cab-alto) + 10px)}
+/* etiquetas numeradas del paseo y de la vista aérea */
+body.modo-pasajero .etiqueta{padding:4px}
+body.modo-pasajero .etiqueta .num{width:30px;height:30px;font-size:11px}
+body.modo-pasajero .etiqueta span.t{font-size:12px;padding:3px 9px}
+@media (max-height:700px){
+  #galeria-pista{top:calc(var(--hueco) + var(--cab-alto) + 8px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 48px)}
+  .tarjeta-texto p{font-size:12.5px;-webkit-line-clamp:3;line-clamp:3}
 }
