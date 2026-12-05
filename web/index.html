@@ -3,71 +3,64 @@
 <head>
 <meta charset="utf-8">
 <!-- Web del PASAJERO: pensada para la pantalla táctil del asiento (modo kiosco).
-     La herramienta interna del personal está en gestion/index.html (sin enlace desde aquí). -->
+     La herramienta interna del personal está en gestion/index.html (sin enlace desde aquí).
+     Vista inicial: galería de tarjetas 3D. Barra inferior (dock): Galería · Pasear · Vista aérea · Audio. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#663F34">
 <title>ÁGORA · Vagón cultural</title>
+<link rel="icon" href="marca/recurso-castano.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilos.css">
 </head>
-<body data-app="pasajero" class="con-entradilla">
+<body data-app="pasajero" data-vista="galeria" class="con-entradilla">
 <div id="entradilla" aria-hidden="true"></div>
 <div id="escena"></div>
 <div id="etiquetas"></div>
 <div id="marca-destino" class="oculto"></div>
 
-<header id="cabecera">
+<header id="cabecera" class="vidrio">
   <div class="marca"><strong id="nombre-proyecto">ÁGORA</strong><span id="subtitulo">Vagón cultural</span></div>
   <div class="acciones">
-    <div class="segmentado" id="selector-vista">
-      <button data-vista="aerea" class="activo">Vista aérea</button>
-      <button data-vista="paseo">Pasear</button>
-    </div>
-    <button id="btn-calma" class="boton" aria-pressed="false">Modo calma</button>
-    <button id="btn-voz" class="boton" aria-pressed="true">Voz: sí</button>
-    <button id="btn-inicio" class="boton" aria-label="Volver al inicio">⌂ Inicio</button>
+    <span id="chip-viaje" class="chip" aria-live="polite"></span>
+    <button id="btn-calma" class="boton" aria-pressed="false"><span data-icono="calma"></span>Modo calma</button>
   </div>
 </header>
 
-<aside id="panel-piezas" class="panel">
-  <h3>Piezas de la exposición</h3>
-  <ol id="lista-piezas"></ol>
-  <p class="nota">Toca una pieza o su número en el vagón.</p>
-</aside>
+<!-- Galería: una tarjeta por módulo de contenidos.js (las crea codigo/src/pasajero.js) -->
+<section id="galeria" aria-label="Galería de piezas" aria-roledescription="carrusel">
+  <div id="galeria-pista"></div>
+  <div id="galeria-nav">
+    <button id="galeria-ant" class="boton-redondo vidrio" aria-label="Pieza anterior"><span data-icono="izq"></span></button>
+    <div id="galeria-puntos" class="vidrio"></div>
+    <button id="galeria-sig" class="boton-redondo vidrio" aria-label="Pieza siguiente"><span data-icono="der"></span></button>
+  </div>
+</section>
 
-<aside id="ficha" class="panel oculto" aria-live="polite">
-  <button class="cerrar" id="ficha-cerrar" aria-label="Cerrar">×</button>
-  <div class="ficha-num" id="ficha-num"></div>
-  <h2 id="ficha-titulo"></h2>
-  <div class="ficha-lugar" id="ficha-lugar"></div>
-  <img id="ficha-imagen" alt="" hidden>
-  <p id="ficha-texto"></p>
+<!-- Audio y narración de la ruta (se abre desde el dock) -->
+<aside id="panel-audio" class="vidrio oculto" aria-label="Audio y narración de ruta">
+  <button class="cerrar" id="audio-cerrar" aria-label="Cerrar">×</button>
+  <h3>Narración de ruta</h3>
+  <p class="nota">Unos 20 minutos antes de cada parada te contamos la historia de la pieza relacionada.</p>
+  <footer id="viaje">
+    <div id="pista"><div id="pista-relleno"></div><div id="tren-marca"></div></div>
+    <div class="viaje-info"><b id="v-hora">10:00</b><span id="v-prox">En A Coruña</span></div>
+  </footer>
   <div class="fila">
-    <button class="boton primario" id="ficha-escuchar">Escuchar</button>
-    <button class="boton" id="ficha-anterior">‹ Anterior</button>
-    <button class="boton" id="ficha-siguiente">Siguiente ›</button>
+    <button id="btn-escuchar-ruta" class="boton primario"><span data-icono="audio"></span>Escuchar la próxima parada</button>
+    <button id="btn-voz" class="boton" aria-pressed="true">Narraciones automáticas: sí</button>
   </div>
 </aside>
 
 <div id="ayuda-tactil" class="oculto"></div>
 <div id="aviso" class="oculto"></div>
 
-<footer id="viaje">
-  <div id="pista"><div id="pista-relleno"></div><div id="tren-marca"></div></div>
-  <div class="viaje-info"><b id="v-hora">10:00</b><span id="v-prox">En A Coruña</span></div>
-</footer>
-
-<div id="bienvenida" class="oculto" role="button" tabindex="0">
-  <div class="bienvenida-caja">
-    <strong id="bienvenida-titulo">ÁGORA</strong>
-    <p>Explora el vagón cultural desde tu asiento.</p>
-    <ul>
-      <li><b>Toca</b> una pieza para conocer su historia</li>
-      <li><b>Arrastra</b> con un dedo para mirar alrededor</li>
-      <li><b>Pellizca</b> con dos dedos para acercarte</li>
-    </ul>
-    <span class="boton primario grande">Toca para empezar</span>
+<nav id="dock" class="vidrio" aria-label="Modos">
+  <div id="selector-vista">
+    <button data-vista="galeria" class="activo"><span data-icono="galeria"></span>Galería</button>
+    <button data-vista="paseo"><span data-icono="paseo"></span>Pasear</button>
+    <button data-vista="aerea"><span data-icono="aerea"></span>Vista aérea</button>
   </div>
-</div>
+  <button id="btn-audio" aria-expanded="false" aria-controls="panel-audio"><span data-icono="audio"></span>Audio</button>
+</nav>
 
 <script src="contenidos.js"></script>
 <script src="app.js"></script>

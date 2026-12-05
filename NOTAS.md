@@ -9,6 +9,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Prototipo web funcionando: vista aérea, paseo, fichas de módulos, viaje y sensores simulados.
 - Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`.
 - Publicación automática en GitHub Pages al fusionar en `main`.
+- Web del pasajero con estética **Liquid Glass**: al entrar, galería de tarjetas 3D (una por módulo), dock inferior
+  (Galería · Pasear · Vista aérea · Audio) y paseo con colisiones. Sin ficha lateral ni pantalla de bienvenida.
 - Entradilla animada del logo al abrir la web del pasajero y tras la inactividad (se salta tocando la pantalla). En gestión no sale.
 - Identidad visual aplicada a la UI: marrón #663F34, beige #F2EBE7, negro #222223, azul #7BA4DB y verde oliva #B4A91F; **Monument Extended** (títulos) y **Basier Square** (texto); botones en píldora; el logo sustituye al texto «ÁGORA» de la cabecera y la bienvenida.
 
@@ -37,7 +39,16 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   y el mismo dibujo (el script avisa si no se pueden emparejar). Respeta «reducir movimiento» del sistema y el modo calma. Los tiempos están como
   constantes al inicio del archivo.
 
+- Pasajero: `codigo/src/pasajero.js` crea la galería. Un solo renderizador 3D extra para la tarjeta central; las laterales
+  muestran una foto fija de su pieza (ahorra memoria). La pieza es el módulo del `.glb` si existe (`MOD_01...`); si no, la
+  maqueta de prueba de `vagon.js`. **Sin pantalla de carga**: al abrir manda la entradilla de la PR #7 (decisión de bravotori).
+- Colisiones del paseo (solo pasajero): caja de cada módulo/panel/banco en sus propios ejes + 25 cm de radio, y las paredes.
+  Se recalculan al cambiar de distribución o de modelo. Gestión sigue sin colisiones, como antes.
+- Vidrio claro `rgba(250,248,245,.72)` por defecto y oscuro `rgba(28,24,22,.65)` con el perfil «noche» (`body.escena-oscura`).
+  Variables `--vidrio-*` al inicio del bloque Liquid Glass de `estilos.css`. Acento castaño = el oficial #663F34.
+
 ## Pendiente / ideas
+- Cuando lleguen los `.glb`, revisar que cada `MOD_..` se vea bien encuadrado en su tarjeta y que las colisiones encajen.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
 
@@ -50,6 +61,15 @@ ancho y a lo alto como un marco (los puntos de la derecha/abajo se desplazan +d 
 radio de las esquinas no cambian) y empuja «AG» hacia la izquierda y «RA» hacia la derecha hasta sacarlas de la pantalla, mientras su agujero
 descubre la web. `app.js` recompilado.
 
+### 2026-12-05 · bravotori · Web del pasajero: Liquid Glass, galería 3D y paseo con colisiones
+La web del pasajero se rehace (gestión no cambia). Vista inicial: galería tipo coverflow con una tarjeta por ficha de
+`contenidos.js` (visor 3D arriba con giro, zoom, Ampliar y Escuchar; título, parada asociada y texto abajo). Dock inferior
+en píldora con Galería, Pasear, Vista aérea y Audio (panel con el viaje, «Escuchar la próxima parada» y narraciones sí/no).
+Cabecera en píldora con el logo, la próxima parada y Modo calma. El paseo no atraviesa muebles ni paredes y tocar un
+módulo abre su tarjeta en la galería. Tras 90 s sin uso se repite la entradilla y vuelve a la primera tarjeta.
+Va apilada sobre la PR #7 (entradilla): se mantiene su entradilla al abrir y no hay pantalla de carga.
+Recursos de marca (rectángulos redondeados en los 5 colores) copiados a `web/marca/recurso-*.svg`; el castaño es el favicon.
+`app.js` recompilado.
 ### 2026-12-05 · identidad gráfica · Entradilla animada del logo
 Al abrir la web del pasajero (y al volver al inicio por inactividad) un fondo marrón #663F34 muestra el logo 5, su «O» se transforma en la del
 logo 6 y luego en la del logo 4 (dos filas) mientras la tinta beige se extiende desde la O invirtiendo los colores; después un zoom por el agujero
