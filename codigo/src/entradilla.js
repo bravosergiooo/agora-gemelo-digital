@@ -5,7 +5,9 @@
 //   2. la "O" se ensancha hasta el logo 6 y las letras se desplazan;
 //   3. la "O" se alarga hasta el logo 4 (dos filas) mientras los colores se invierten desde la O
 //      (fondo beige, letras marrones);
-//   4. se hace zoom hacia la "O" hasta que su agujero ocupa toda la pantalla y deja ver la web.
+//   4. la "O" se estira a lo ancho y a lo alto (sin escalar el logo: el grosor y las esquinas no cambian)
+//      empujando fuera de la pantalla a "AG" por la izquierda y a "RA" por la derecha, hasta que su
+//      agujero ocupa toda la pantalla y deja ver la web.
 //
 // Las letras no son imágenes: sus trazados (codigo/src/logo-datos.js, generado desde web/marca/logo-*.svg)
 // se interpolan número a número entre los tres logos, por eso la transformación es continua.
@@ -86,6 +88,13 @@ const CENTRO_O = [
   (CAJA_AGUJERO.y0 + CAJA_AGUJERO.y1) / 2 + TRASL[2][1],
 ];
 const MEDIA_AGUJERO = [(CAJA_AGUJERO.x1 - CAJA_AGUJERO.x0) / 2, (CAJA_AGUJERO.y1 - CAJA_AGUJERO.y0) / 2];
+const CAJA_O = caja(O.nums[2]);
+const CENTRO_O_CRUDO = [(CAJA_O.x0 + CAJA_O.x1) / 2, (CAJA_O.y0 + CAJA_O.y1) / 2];
+// Estira la O como un marco: los puntos a la derecha/abajo del centro se desplazan +d y los de la izquierda/arriba -d.
+// Así crece el agujero pero el grosor del aro y el radio de las esquinas se conservan.
+const estirar = (nums, dx, dy) => nums.map((v, i) => i % 2 === 0
+  ? v + (v > CENTRO_O_CRUDO[0] ? dx : -dx)
+  : v + (v > CENTRO_O_CRUDO[1] ? dy : -dy));
 const CENTRO_LETRA = LETRAS.map(piezas => {
   const todo = piezas.flatMap(i => LOGO.piezas[i].nums[0]);
   const c = caja(todo);
@@ -119,12 +128,13 @@ export function reproducirEntradilla({ alCubrir = () => {} } = {}) {
   cuerpo.classList.add('con-entradilla');
 
   const W = innerWidth, H = innerHeight;
-  const K0 = Math.min(0.72 * W / TAM[2][0], 0.55 * H / TAM[2][1]);
-  const K_FIN = 1.08 * Math.max(W / 2 / (0.85 * MEDIA_AGUJERO[0]), H / 2 / (0.85 * MEDIA_AGUJERO[1]));
+  const K0 = Math.min(0.36 * W / TAM[2][0], 0.275 * H / TAM[2][1]); // tamaño del logo: la mitad que en la primera versión
+  // cuánto hay que estirar la O para que su agujero (más 16 unidades de margen por las esquinas) cubra la pantalla
+  const DX = W / (2 * K0) + Math.abs(CENTRO_O[0]) + 16 - MEDIA_AGUJERO[0];
+  const DY = H / (2 * K0) + Math.abs(CENTRO_O[1]) + 16 - MEDIA_AGUJERO[1];
   const E = 1.6 * Math.max(W, H) / K0 + Math.hypot(...CENTRO_O); // medio lado del "papel" (en unidades del logo)
   const R_DISCO = Math.hypot(W, H) / K0 * 0.62 + Math.hypot(...CENTRO_O);
-  const C = [W / 2, H / 2];
-  const S0 = [C[0] + K0 * CENTRO_O[0], C[1] + K0 * CENTRO_O[1]];
+  const S0 = [W / 2 + K0 * CENTRO_O[0], H / 2 + K0 * CENTRO_O[1]];
 
   // ---- construir el SVG
   caja_.style.background = 'transparent';
@@ -141,7 +151,7 @@ export function reproducirEntradilla({ alCubrir = () => {} } = {}) {
   const circFuera = mascara(ID + '-fuera', '#fff', '#000');
   const circDentro = mascara(ID + '-dentro', '#000', '#fff');
 
-  const zoom = el('g', {}, svg);
+  const zoom = el('g', { transform: `translate(${r2(S0[0])} ${r2(S0[1])}) scale(${K0.toFixed(4)}) translate(${r2(-CENTRO_O[0])} ${r2(-CENTRO_O[1])})` }, svg);
   const papelMarron = el('rect', { x: -E, y: -E, width: 2 * E, height: 2 * E, fill: MARRON }, zoom);
   const disco = el('circle', { cx: CENTRO_O[0], cy: CENTRO_O[1], r: 0, fill: BEIGE }, zoom);
   const papelAgujero = el('path', { fill: BEIGE, 'fill-rule': 'evenodd', display: 'none' }, zoom);
@@ -161,9 +171,14 @@ export function reproducirEntradilla({ alCubrir = () => {} } = {}) {
     let desde = 0, hasta = 1, p = 0;
     if (t >= T_A4) { desde = 1; hasta = 2; p = entradaSalidaCubica(lim((t - T_A4) / A_LOGO_4)); }
     else if (t >= T_A6) { p = entradaSalidaAtras(lim((t - T_A6) / A_LOGO_6)); }
-    LOGO.piezas.forEach((pz, i) => {
+    const pz = lim((t - T_ZOOM) / ZOOM);
+    const est = Math.pow(pz, 2.2); // el estirón arranca suave y va a más
+    const dx = est * DX, dy = est * DY;
+    LOGO.piezas.forEach((pieza, i) => {
       if (!trazos[i]) return;
-      const d = trazado(pz.cmds, mezclar(pz.nums[desde], pz.nums[hasta], p));
+      let nums = mezclar(pieza.nums[desde], pieza.nums[hasta], p);
+      if (i === PIEZA_O && pz > 0) nums = estirar(nums, dx, dy);
+      const d = trazado(pieza.cmds, nums);
       trazos[i][0].setAttribute('d', d); trazos[i][1].setAttribute('d', d);
     });
     const tr = [mezcla(TRASL[desde][0], TRASL[hasta][0], p), mezcla(TRASL[desde][1], TRASL[hasta][1], p)];
@@ -184,20 +199,18 @@ export function reproducirEntradilla({ alCubrir = () => {} } = {}) {
     const rd = String(r2(pd * R_DISCO));
     disco.setAttribute('r', rd); circFuera.setAttribute('r', rd); circDentro.setAttribute('r', rd);
 
-    // zoom hacia el agujero de la O
-    const pz = lim((t - T_ZOOM) / ZOOM);
-    if (pz > 0 && !fase) {
-      fase = 1;
-      papelMarron.setAttribute('display', 'none'); disco.setAttribute('display', 'none');
-      capaBeige.setAttribute('display', 'none'); capaMarron.removeAttribute('mask');
-      const hueco = trazado(AGUJERO_CMDS, AGUJERO_NUMS[2], TRASL[2][0], TRASL[2][1]);
+    // estirón de la O: empuja "AG" a la izquierda y "RA" a la derecha, fuera de la pantalla
+    if (pz > 0) {
+      if (!fase) {
+        fase = 1;
+        papelMarron.setAttribute('display', 'none'); disco.setAttribute('display', 'none');
+        capaBeige.setAttribute('display', 'none'); capaMarron.removeAttribute('mask');
+        papelAgujero.removeAttribute('display');
+      }
+      const hueco = trazado(AGUJERO_CMDS, estirar(AGUJERO_NUMS[2], dx, dy), TRASL[2][0], TRASL[2][1]);
       papelAgujero.setAttribute('d', `M${-E},${-E}H${E}V${E}H${-E}Z${hueco}`);
-      papelAgujero.removeAttribute('display');
+      [[0, -dx], [1, -dx], [3, dx], [4, dx]].forEach(([g, mov]) => envoltorios[g][1].setAttribute('transform', `translate(${r2(mov)} 0)`));
     }
-    const k = Math.exp(mezcla(Math.log(K0), Math.log(K_FIN), Math.pow(pz, 2.1)));
-    const m = entradaSalidaCubica(pz);
-    const S = [mezcla(S0[0], C[0], m), mezcla(S0[1], C[1], m)];
-    zoom.setAttribute('transform', `translate(${r2(S[0])} ${r2(S[1])}) scale(${k.toFixed(4)}) translate(${r2(-CENTRO_O[0])} ${r2(-CENTRO_O[1])})`);
   }
 
   // ---- ciclo de animación

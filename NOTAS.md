@@ -32,7 +32,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   conviene comprar la licencia web o sustituirla antes de la entrega final.
 
 - Entradilla: `codigo/src/entradilla.js` interpola los trazados de `web/marca/logo-5.svg` → `logo-6.svg` → `logo-4.svg` (la «O» se ensancha, luego se
-  alarga en dos filas mientras el color se invierte desde la O, y un zoom por su agujero descubre la web). Los datos salen de los SVG con
+  alarga en dos filas mientras el color se invierte desde la O, y por último la O se estira hasta que su agujero cubre la pantalla y descubre la web). Los datos salen de los SVG con
   `cd codigo && npm run logo` (genera `src/logo-datos.js`) y después `npm run build`. Si se cambian los SVG, los tres deben conservar las mismas letras
   y el mismo dibujo (el script avisa si no se pueden emparejar). Respeta «reducir movimiento» del sistema y el modo calma. Los tiempos están como
   constantes al inicio del archivo.
@@ -44,6 +44,12 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Entradilla: logo más pequeño y la O se estira
+El logo de la entradilla sale a la mitad de tamaño (`K0` en `entradilla.js`). El final ya no hace zoom a todo el logo: la «O» se estira a lo
+ancho y a lo alto como un marco (los puntos de la derecha/abajo se desplazan +d y los de la izquierda/arriba −d, así que el grosor del aro y el
+radio de las esquinas no cambian) y empuja «AG» hacia la izquierda y «RA» hacia la derecha hasta sacarlas de la pantalla, mientras su agujero
+descubre la web. `app.js` recompilado.
+
 ### 2026-12-05 · identidad gráfica · Entradilla animada del logo
 Al abrir la web del pasajero (y al volver al inicio por inactividad) un fondo marrón #663F34 muestra el logo 5, su «O» se transforma en la del
 logo 6 y luego en la del logo 4 (dos filas) mientras la tinta beige se extiende desde la O invirtiendo los colores; después un zoom por el agujero
