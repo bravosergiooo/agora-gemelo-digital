@@ -2,6 +2,7 @@
   "name": "agora-gemelo-digital",
   "private": true,
   "scripts": {
+    "logo": "node herramientas/logo-a-datos.mjs",
     "build": "esbuild src/main.js --bundle --format=iife --minify --define:import.meta.url=document.baseURI --outfile=../web/app.js"
   },
   "dependencies": { "three": "^0.187.0" },

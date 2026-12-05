@@ -9,6 +9,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Prototipo web funcionando: vista aérea, paseo, fichas de módulos, viaje y sensores simulados.
 - Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`.
 - Publicación automática en GitHub Pages al fusionar en `main`.
+- Entradilla animada del logo al abrir la web del pasajero y tras la inactividad (se salta tocando la pantalla). En gestión no sale.
 - Identidad visual aplicada a la UI: marrón #663F34, beige #F2EBE7, negro #222223, azul #7BA4DB y verde oliva #B4A91F; **Monument Extended** (títulos) y **Basier Square** (texto); botones en píldora; el logo sustituye al texto «ÁGORA» de la cabecera y la bienvenida.
 
 ## Decisiones tomadas
@@ -30,15 +31,25 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - **Licencias:** el repositorio es público y publica estas fuentes. Si «MonumentExtended-Regular» es la versión de prueba (solo uso personal),
   conviene comprar la licencia web o sustituirla antes de la entrega final.
 
+- Entradilla: `codigo/src/entradilla.js` interpola los trazados de `web/marca/logo-5.svg` → `logo-6.svg` → `logo-4.svg` (la «O» se ensancha, luego se
+  alarga en dos filas mientras el color se invierte desde la O, y un zoom por su agujero descubre la web). Los datos salen de los SVG con
+  `cd codigo && npm run logo` (genera `src/logo-datos.js`) y después `npm run build`. Si se cambian los SVG, los tres deben conservar las mismas letras
+  y el mismo dibujo (el script avisa si no se pueden emparejar). Respeta «reducir movimiento» del sistema y el modo calma. Los tiempos están como
+  constantes al inicio del archivo.
+
 ## Pendiente / ideas
-- Entradilla animada del logo (fondo #663F34: recurso 5 → su "O" se transforma en el 6 → en el 4 → la "O" crece y deja ver la web
-  por el agujero). Falta recibir los SVG del logo; irá en `web/marca/` y en una PR aparte.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
 
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Entradilla animada del logo
+Al abrir la web del pasajero (y al volver al inicio por inactividad) un fondo marrón #663F34 muestra el logo 5, su «O» se transforma en la del
+logo 6 y luego en la del logo 4 (dos filas) mientras la tinta beige se extiende desde la O invirtiendo los colores; después un zoom por el agujero
+de la O descubre la web y entonces aparece la pantalla de bienvenida. Dura unos 5 s y se salta tocando. Para que no parpadee la web antes de que
+cargue el JavaScript, `web/index.html` lleva un `<div id="entradilla">` marrón que cubre la pantalla desde el primer pintado. Los logos originales
+están en `web/marca/`. `volverAlInicio` en `main.js` reinicia la web ya tapada por el fundido. `app.js` recompilado.
 ### 2026-12-05 · identidad gráfica · Tipografía e identidad visual en la UI
 Tipografías oficiales (`web/fuentes/`): Monument Extended para títulos, números y etiquetas y Basier Square para el texto. Paleta con los hex
 del manual (#663F34, #F2EBE7, #222223, #7BA4DB, #B4A91F): el azul marca la pieza activa y los puntos de interés del viaje, el oliva resalta

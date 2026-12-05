@@ -6,6 +6,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { construirVagon, construirModulo, construirPanel, construirBanco, materiales, HL, PASO, TECHO_RAILES, CORTE, COLOR_SECCION } from './vagon.js';
 import { Viaje, Sensores } from './sim.js';
+import { reproducirEntradilla } from './entradilla.js';
 
 const CFG = window.AGORA;
 const $ = (s) => document.querySelector(s);
@@ -762,11 +763,15 @@ function reiniciarViajeDemo() {
 const INACTIVIDAD_MS = 90 * 1000; // tras 90 s sin tocar la pantalla, vuelve al inicio
 let ultimoToque = performance.now();
 function volverAlInicio({ bienvenida = false } = {}) {
-  if (seleccionado) $('#ficha-cerrar').click();
-  ponerVista('aerea');
-  calmaPasajero = false; ponerPerfil(perfilVagon);
-  ponerVoz(true);
-  if (bienvenida) $('#bienvenida').classList.remove('oculto');
+  const reiniciar = () => {
+    if (seleccionado) $('#ficha-cerrar').click();
+    ponerVista('aerea');
+    calmaPasajero = false; ponerPerfil(perfilVagon);
+    ponerVoz(true);
+    if (bienvenida) $('#bienvenida').classList.remove('oculto');
+  };
+  // Tras la inactividad se repite la entradilla del logo; la web se reinicia cuando ya está tapada.
+  if (bienvenida && ES_PASAJERO) reproducirEntradilla({ alCubrir: reiniciar }); else reiniciar();
 }
 if (ES_PASAJERO) {
   ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { ultimoToque = performance.now(); }, true));
@@ -841,6 +846,6 @@ ponerPerfil('dia');
 actualizarPiezas();
 registrar('Gemelo digital iniciado · datos de sensores simulados');
 cargarAutomatico();
-if (ES_PASAJERO) { $('#bienvenida').classList.remove('oculto'); setTimeout(reiniciarViajeDemo, 1500); }
+if (ES_PASAJERO) { $('#bienvenida').classList.remove('oculto'); setTimeout(reiniciarViajeDemo, 1500); reproducirEntradilla(); }
 bucle();
 window.__agora = { APP, viaje, sensores, seleccionar, ponerVista, ponerPerfil, cargarArchivo, volverAlInicio };

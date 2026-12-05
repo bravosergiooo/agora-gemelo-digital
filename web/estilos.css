@@ -143,7 +143,7 @@ body.modo-pasajero .viaje-info span{font-size:15px}
 body.modo-pasajero #aviso{font-size:18px;bottom:104px;max-width:640px;padding:14px 22px}
 #ayuda-tactil{position:fixed;left:50%;top:96px;transform:translateX(-50%);background:rgba(74,44,36,.88);color:#fff;font-size:16px;padding:10px 20px;border-radius:999px;z-index:8;pointer-events:none;transition:opacity .4s;text-align:center;max-width:min(520px,calc(100% - 32px))}
 #ayuda-tactil.oculto{opacity:0}
-#bienvenida{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(102,63,52,.6);backdrop-filter:blur(3px);cursor:pointer}
+#bienvenida{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(102,63,52,.6);backdrop-filter:blur(3px);cursor:pointer;transition:opacity .7s ease .1s}
 #bienvenida.oculto{display:none}
 .bienvenida-caja{background:var(--crema);border-radius:32px;padding:40px 44px;max-width:520px;margin:16px;text-align:center;box-shadow:var(--sombra)}
 .bienvenida-caja strong{display:block;width:min(100%,320px);height:54px;margin:2px auto 6px;background:url("marca/logo-marron.svg") center/contain no-repeat;font-size:0;color:transparent}
@@ -162,3 +162,8 @@ body.modo-pasajero #aviso{font-size:18px;bottom:104px;max-width:640px;padding:14
   .marca span{display:none}
   body.modo-pasajero #ficha{width:auto;top:auto;max-height:55%}
 }
+
+/* ---------- entradilla del logo (la anima codigo/src/entradilla.js) ----------
+   El div va en index.html para que el marrón tape la web desde el primer pintado. */
+#entradilla{position:fixed;inset:0;z-index:100;background:var(--castano);touch-action:none;cursor:pointer}
+body.con-entradilla #bienvenida{opacity:0;pointer-events:none}
