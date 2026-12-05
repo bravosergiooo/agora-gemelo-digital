@@ -1,0 +1,52 @@
+# Compila app.js desde _fuente/ y publica la web en GitHub Pages
+# cada vez que se fusiona algo en main. En las pull requests solo comprueba que compila.
+name: Compilar y publicar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Compilar app.js
+        working-directory: _fuente
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Preparar carpeta web
+        run: |
+          mkdir -p _sitio
+          cp -r index.html app.js contenidos.js estilos.css draco modelos _sitio/
+          [ -d media ] && cp -r media _sitio/ || true
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _sitio
+
+  publicar:
+    if: github.event_name != 'pull_request'
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4

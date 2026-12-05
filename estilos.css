@@ -1,0 +1,102 @@
+:root{--castano:#7a4a2b;--castano-c:#a8714a;--crema:#f6f1e8;--crema-2:#ece4d6;--tinta:#2b2622;--gris:#776d64;--linea:#d9cfc0;
+--ok:#4f8a4b;--aviso:#c98a1a;--mal:#b5412e;--sombra:0 6px 24px rgba(43,38,34,.16)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:#e9e3d8}
+#escena{position:fixed;inset:0}
+#escena canvas{display:block;touch-action:none}
+button,select{font:inherit;color:inherit}
+.boton{background:#fff;border:1px solid var(--linea);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap;font-size:14px}
+.boton:hover{border-color:var(--castano-c)}
+.boton.primario{background:var(--castano);border-color:var(--castano);color:#fff}
+.boton.activo{background:var(--castano);color:#fff;border-color:var(--castano)}
+.segmentado{display:inline-flex;background:var(--crema-2);border-radius:9px;padding:3px}
+.segmentado button{border:0;background:transparent;padding:6px 12px;border-radius:7px;cursor:pointer;font-size:14px}
+.segmentado button.activo{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+#cabecera{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;padding:10px 16px;background:rgba(246,241,232,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--linea);z-index:10;flex-wrap:wrap}
+.marca{display:flex;flex-direction:column;line-height:1.1;margin-right:auto}
+.marca strong{font-size:20px;letter-spacing:.08em;color:var(--castano)}
+.marca span{font-size:12px;color:var(--gris)}
+.acciones{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel{position:fixed;background:rgba(255,255,255,.95);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--sombra);z-index:9}
+.panel h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--castano)}
+.panel h3 small{text-transform:none;letter-spacing:0;color:var(--gris);font-weight:400}
+#panel-piezas{left:16px;top:84px;width:240px;padding:14px;max-height:calc(100% - 180px);overflow:auto}
+#lista-piezas{list-style:none;margin:0;padding:0}
+#lista-piezas li{display:flex;gap:10px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer;font-size:14px}
+#lista-piezas li:hover,#lista-piezas li.activo{background:var(--crema)}
+.num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--castano);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.nota{font-size:12px;color:var(--gris);margin:8px 0 0}
+#ficha{right:16px;top:84px;width:360px;padding:18px 18px 16px;max-height:calc(100% - 180px);overflow:auto;transition:transform .25s,opacity .25s}
+body.modo-gestion #ficha{right:392px}
+#ficha.oculto{transform:translateX(30px);opacity:0;pointer-events:none}
+#ficha h2{margin:4px 0 2px;font-size:22px}
+.ficha-num{font-size:12px;color:var(--gris)}
+.ficha-lugar{font-size:13px;color:var(--castano);margin-bottom:10px}
+#ficha img{width:100%;border-radius:8px;margin-bottom:8px}
+#ficha p{line-height:1.5;font-size:15px}
+.cerrar{position:absolute;right:10px;top:8px;border:0;background:none;font-size:24px;cursor:pointer;color:var(--gris)}
+.fila{display:flex;gap:8px;flex-wrap:wrap}
+#panel-gestion{right:16px;top:84px;bottom:86px;width:360px;padding:14px;overflow:auto}
+#panel-gestion section{padding:10px 0;border-bottom:1px solid var(--crema-2)}
+#panel-gestion section:last-child{border:0}
+#mapa{float:right;width:96px;height:96px;margin:-28px 0 0 8px}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.kpi{background:var(--crema);border-radius:8px;padding:7px 8px;display:flex;flex-direction:column;min-width:0}
+.kpi span{font-size:11px;color:var(--gris)}
+.kpi b{font-size:20px;font-variant-numeric:tabular-nums}
+.kpi b.peq{font-size:12px;font-weight:600;line-height:1.3}
+.kpi small{font-size:11px;color:var(--gris)}
+.kpi b.ok{color:var(--ok)}.kpi b.aviso{color:var(--aviso)}.kpi b.mal{color:var(--mal)}
+canvas.mini{width:100%;height:28px;margin-top:4px}
+.campo{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;margin-bottom:8px}
+.campo select{flex:1;max-width:200px;padding:5px;border-radius:7px;border:1px solid var(--linea);background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--gris);font-size:11px;padding:4px 2px}
+td{padding:5px 2px;border-top:1px solid var(--crema-2)}
+.barra{height:6px;background:var(--crema-2);border-radius:3px;overflow:hidden;width:70px;display:inline-block;vertical-align:middle;margin-right:6px}
+.barra i{display:block;height:100%}
+#registro{list-style:none;padding:0;margin:0;font-size:12.5px;max-height:180px;overflow:auto}
+#registro li{padding:4px 0;border-top:1px solid var(--crema-2)}
+#registro li time{color:var(--gris);margin-right:6px;font-variant-numeric:tabular-nums}
+#registro li.auto{color:var(--castano)}
+#aviso{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:var(--sombra);z-index:12;max-width:520px;font-size:15px;transition:opacity .3s}
+#aviso.oculto{opacity:0;pointer-events:none}
+#aviso b{color:#f0c79e}
+#viaje{position:fixed;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.95);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--sombra);padding:10px 14px;z-index:10}
+body.modo-gestion #viaje{right:392px}
+#sel-velocidad{padding:6px;border-radius:7px;border:1px solid var(--linea);background:#fff}
+#pista{position:relative;flex:1;height:44px;cursor:pointer;min-width:200px}
+#pista::before{content:"";position:absolute;left:0;right:0;top:14px;height:4px;background:var(--crema-2);border-radius:2px}
+#pista-relleno{position:absolute;left:0;top:14px;height:4px;background:var(--castano);border-radius:2px;width:0}
+#tren-marca{position:absolute;top:8px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:3px solid var(--castano);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.parada{position:absolute;top:10px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;border:2px solid var(--gris)}
+.parada.pasada{border-color:var(--castano);background:var(--castano)}
+.parada-nombre{position:absolute;top:27px;transform:translateX(-50%);font-size:11.5px;color:var(--gris);white-space:nowrap}
+.parada-nombre.primera{transform:none}.parada-nombre.ultima{transform:translateX(-100%)}
+.poi{position:absolute;top:12px;width:8px;height:8px;margin-left:-4px;transform:rotate(45deg);background:var(--castano-c)}
+.viaje-info{display:flex;flex-direction:column;min-width:170px;text-align:right;font-size:13px}
+.viaje-info b{font-size:18px;font-variant-numeric:tabular-nums}
+#etiquetas{position:fixed;inset:0;pointer-events:none;z-index:5}
+.etiqueta{position:absolute;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px}
+.etiqueta .num{box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.etiqueta span.t{background:rgba(255,255,255,.95);padding:3px 8px;border-radius:6px;font-size:12px;display:none;white-space:nowrap}
+.etiqueta:hover span.t,.etiqueta.activo span.t{display:block}
+.etiqueta.activo .num{background:#d9822b}
+#mandos-paseo{position:fixed;left:16px;bottom:92px;display:flex;align-items:center;gap:4px;z-index:9}
+#mandos-paseo div{display:flex;flex-direction:column;gap:4px}
+#mandos-paseo button{width:44px;height:44px;border-radius:10px;border:1px solid var(--linea);background:rgba(255,255,255,.95);font-size:16px;cursor:pointer}
+#mandos-paseo.oculto{display:none}
+body.modo-pasajero .solo-gestion,body.modo-gestion .solo-pasajero{display:none!important}
+body.modo-gestion #panel-piezas{display:none}
+#soltar{position:fixed;inset:0;background:rgba(122,74,43,.35);color:#fff;font-size:28px;display:grid;place-items:center;z-index:50}
+#soltar.oculto{display:none}
+body.calma *{transition:none!important;animation:none!important}
+@media (max-width:900px){
+  #panel-piezas{display:none}
+  #ficha{left:12px;right:12px;width:auto;top:auto;bottom:90px;max-height:50%}
+  body.modo-gestion #ficha{right:12px}
+  #panel-gestion{left:12px;right:12px;width:auto;top:auto;bottom:86px;height:45%}
+  body.modo-gestion #viaje{right:16px}
+  .viaje-info{min-width:0}
+  .marca span{display:none}
+}

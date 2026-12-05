@@ -1,0 +1,1 @@
+Guardad aquí vagon.glb y, si queréis, modulos_estandar.glb y modulos_evento.glb

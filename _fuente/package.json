@@ -1,0 +1,9 @@
+{
+  "name": "agora-gemelo-digital",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --minify --define:import.meta.url=document.baseURI --outfile=../app.js"
+  },
+  "dependencies": { "three": "^0.187.0" },
+  "devDependencies": { "esbuild": "*" }
+}

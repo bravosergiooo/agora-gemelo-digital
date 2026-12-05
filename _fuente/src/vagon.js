@@ -1,0 +1,313 @@
+// Vagón de prueba generado con las medidas del proyecto ÁGORA (en metros).
+// Ejes: X = a lo largo del tren, Y = altura, Z = a lo ancho (+Z = lado izquierdo).
+import * as THREE from 'three';
+
+export const L = 23.8;              // longitud interior
+export const HL = L / 2;
+export const VEST = 1.5;            // vestíbulo libre en cada extremo
+export const ZONA = HL - VEST;      // media longitud de la zona útil (10.4)
+export const PASO = 0.35;           // paso de la rejilla a 45°
+export const COTA = 1.05;           // cota de las ventanas / cambio de material
+export const TECHO_RAILES = 2.25;
+
+// Semiancho interior según la altura (radio ~27 m): 1.400 a 0, 1.380 a 1.05, 1.294 a 2.4
+export const semiancho = (y) => 1.4 - 0.0184 * y * y;
+const Y_BOVEDA = 2.4, Y_CLAVE = 2.62;
+
+export const COLORES = {
+  castano: 0x8a5634, castanoOsc: 0x6b3f24, crema: 0xf3ede2, cremaOsc: 0xe2d8c6,
+  suelo: 0x9c8a78, vestibulo: 0x6f6a66, aluminio: 0xb9bcbf, puerta: 0x8d9296, vidrio: 0x9fc4dc
+};
+
+export function materiales() {
+  return {
+    madera: new THREE.MeshStandardMaterial({ color: 0xe0ad84, roughness: 0.62, map: texturaMadera() }),
+    pared: new THREE.MeshStandardMaterial({ color: COLORES.crema, roughness: 0.9, side: THREE.FrontSide }),
+    maderaOsc: new THREE.MeshStandardMaterial({ color: COLORES.castanoOsc, roughness: 0.6 }),
+    crema: new THREE.MeshStandardMaterial({ color: COLORES.crema, roughness: 0.9, side: THREE.DoubleSide }),
+    cremaOsc: new THREE.MeshStandardMaterial({ color: COLORES.cremaOsc, roughness: 0.85 }),
+    aluminio: new THREE.MeshStandardMaterial({ color: COLORES.aluminio, metalness: 0.6, roughness: 0.35 }),
+    puerta: new THREE.MeshStandardMaterial({ color: COLORES.puerta, metalness: 0.3, roughness: 0.5 }),
+    ventana: new THREE.MeshStandardMaterial({ color: 0x24384a, emissive: 0x7fa9c9, emissiveIntensity: 0.55, roughness: 0.2 }),
+    vidrio: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }),
+    foco: new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0xfff1d6, emissiveIntensity: 1.2 })
+  };
+}
+
+function texturaMadera() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c99a72'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 70; i++) {
+    g.strokeStyle = `rgba(90,50,25,${0.05 + Math.random() * 0.12})`;
+    g.lineWidth = 1 + Math.random() * 2;
+    const y = Math.random() * 256;
+    g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= 256; x += 32) g.lineTo(x, y + Math.sin(x / 40 + i) * 3);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texturaRejilla() {
+  // Una baldosa de 0,7 x 0,7 m con el rombo de la celda de 495 mm girada 45°
+  const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d');
+  g.fillStyle = '#a39280'; g.fillRect(0, 0, n, n);
+  g.strokeStyle = '#6e5f50'; g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(n / 2, 0); g.lineTo(n, n / 2); g.lineTo(n / 2, n); g.lineTo(0, n / 2); g.closePath();
+  g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+// Perfil interior de la sección (de suelo izquierdo a suelo derecho), desde la cota y0
+function perfil(y0) {
+  const pts = [];
+  const N = 10;
+  for (let k = 0; k <= N; k++) { const y = y0 + (Y_BOVEDA - y0) * k / N; pts.push([semiancho(y), y]); }
+  const hb = semiancho(Y_BOVEDA);
+  for (let k = 1; k <= 24; k++) {
+    const a = (k / 24) * Math.PI;
+    pts.push([hb * Math.cos(a), Y_BOVEDA + (Y_CLAVE - Y_BOVEDA) * Math.sin(a)]);
+  }
+  for (let k = N - 1; k >= 0; k--) { const y = y0 + (Y_BOVEDA - y0) * k / N; pts.push([-semiancho(y), y]); }
+  return pts;
+}
+
+// Superficie extruida a lo largo de X a partir de un perfil (z, y)
+function extruir(pts, x0, x1, mat) {
+  const pos = [], idx = [];
+  pts.forEach(([z, y]) => { pos.push(x0, y, z, x1, y, z); });
+  for (let k = 0; k < pts.length - 1; k++) {
+    const a = 2 * k, b = a + 1, c = a + 2, d = a + 3;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat);
+}
+
+export function construirVagon(M) {
+  const g = new THREE.Group(); g.name = 'vagon_generado';
+
+  // Bóveda y paredes superiores (crema) desde la cota 1,05
+  g.add(extruir(perfil(COTA), -HL, HL, M.pared));
+
+  // Revestimiento interior recto bajo 1,05 (madera) y repisa superior
+  for (const s of [1, -1]) {
+    const mw = M.madera.clone(); mw.map = M.madera.map.clone(); mw.map.repeat.set(14, 1); mw.map.needsUpdate = true;
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(L, COTA), mw);
+    w.position.set(0, COTA / 2, s * 1.4); w.rotation.y = s > 0 ? Math.PI : 0;
+    g.add(w);
+    const repisa = new THREE.Mesh(new THREE.BoxGeometry(2 * ZONA, 0.03, 0.06), M.maderaOsc);
+    repisa.position.set(0, COTA, s * 1.375); g.add(repisa);
+    // Pasamanos
+    const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2 * ZONA, 12), M.aluminio);
+    pm.rotation.z = Math.PI / 2; pm.position.set(0, 0.9, s * 1.34); g.add(pm);
+    // Zócalo
+    const zo = new THREE.Mesh(new THREE.BoxGeometry(2 * ZONA, 0.1, 0.02), M.maderaOsc);
+    zo.position.set(0, 0.05, s * 1.39); g.add(zo);
+    // Ventanas en la franja superior
+    for (let x = -ZONA + 1.2; x <= ZONA - 1.2; x += 2.1) {
+      const v = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.62), M.ventana);
+      v.position.set(x, 1.42, s * (semiancho(1.42) - 0.012)); v.rotation.y = s > 0 ? Math.PI : 0;
+      v.userData.ventana = true; g.add(v);
+    }
+    // Puertas laterales en los vestíbulos
+    for (const e of [1, -1]) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.0), M.puerta);
+      p.position.set(e * (HL - 0.75), 1.0, s * 1.385); p.rotation.y = s > 0 ? Math.PI : 0; g.add(p);
+      const pv = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), M.ventana);
+      pv.position.set(e * (HL - 0.75), 1.45, s * 1.38); pv.rotation.y = p.rotation.y; g.add(pv);
+    }
+  }
+
+  // Testeros con puerta central
+  const forma = new THREE.Shape();
+  const ptsT = [[1.4, 0], ...perfil(0).slice(1, -1), [-1.4, 0]];
+  forma.moveTo(ptsT[0][0], ptsT[0][1]); ptsT.slice(1).forEach(([z, y]) => forma.lineTo(z, y));
+  const hueco = new THREE.Path(); hueco.moveTo(-0.45, 0); hueco.lineTo(0.45, 0); hueco.lineTo(0.45, 2.0); hueco.lineTo(-0.45, 2.0); hueco.closePath();
+  forma.holes.push(hueco);
+  for (const e of [1, -1]) {
+    const t = new THREE.Mesh(new THREE.ShapeGeometry(forma), M.pared);
+    t.rotation.y = e > 0 ? -Math.PI / 2 : Math.PI / 2; t.position.x = e * HL; g.add(t);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.0), M.puerta);
+    p.rotation.y = e > 0 ? -Math.PI / 2 : Math.PI / 2; p.position.set(e * (HL - 0.01), 1.0, 0); g.add(p);
+  }
+
+  // Suelo: rejilla a 45° en la zona útil, vestíbulos lisos
+  const tex = texturaRejilla(); tex.repeat.set((2 * ZONA) / 0.7, 2.8 / 0.7);
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2.8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+  suelo.rotation.x = -Math.PI / 2; suelo.name = 'suelo'; g.add(suelo);
+  for (const e of [1, -1]) {
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(VEST, 2.8), new THREE.MeshStandardMaterial({ color: COLORES.vestibulo, roughness: 0.9 }));
+    v.rotation.x = -Math.PI / 2; v.position.x = e * (ZONA + VEST / 2); v.name = 'suelo'; g.add(v);
+  }
+
+  // Tamiz de techo (translúcido) y cuadrícula de raíles a 45°
+  const hw = semiancho(TECHO_RAILES) - 0.12;
+  const tamiz = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2 * hw + 0.1),
+    new THREE.MeshStandardMaterial({ color: COLORES.crema, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  tamiz.rotation.x = Math.PI / 2; tamiz.position.y = TECHO_RAILES + 0.08; g.add(tamiz);
+  const railes = new THREE.Group(); railes.name = 'railes';
+  const seg = new THREE.BoxGeometry(1, 0.016, 0.022);
+  for (const sg of [1, -1]) {
+    for (let c = -ZONA - 3; c <= ZONA + 3; c += 0.7) {
+      // recta x - sg*z = c recortada a |z|<=hw y |x|<=ZONA
+      let za = -hw, zb = hw;
+      const xa = c + sg * za, xb = c + sg * zb;
+      let p0 = new THREE.Vector2(xa, za), p1 = new THREE.Vector2(xb, zb);
+      const clip = (p, q) => {
+        if (p.x < -ZONA) { const t = (-ZONA - p.x) / (q.x - p.x); p.set(-ZONA, p.y + t * (q.y - p.y)); }
+        if (p.x > ZONA) { const t = (ZONA - p.x) / (q.x - p.x); p.set(ZONA, p.y + t * (q.y - p.y)); }
+      };
+      clip(p0, p1); clip(p1, p0);
+      const len = p0.distanceTo(p1);
+      if (len < 0.2) continue;
+      const m = new THREE.Mesh(seg, M.aluminio);
+      m.scale.x = len;
+      m.position.set((p0.x + p1.x) / 2, TECHO_RAILES, (p0.y + p1.y) / 2);
+      m.rotation.y = -Math.atan2(p1.y - p0.y, p1.x - p0.x);
+      railes.add(m);
+    }
+  }
+  // Focos en algunas intersecciones
+  const focoGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.09, 12);
+  for (let i = -28; i <= 28; i += 4) for (const j of [-2, 0, 2]) {
+    const f = new THREE.Mesh(focoGeo, M.foco);
+    f.position.set(i * PASO, TECHO_RAILES - 0.05, j * PASO); railes.add(f);
+  }
+  g.add(railes);
+  return g;
+}
+
+// ---------------- Módulos ----------------
+
+function rombo(lado, alto, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(lado, alto, lado), mat);
+  m.rotation.y = Math.PI / 4; m.position.y = alto / 2;
+  return m;
+}
+
+const CELDA = 0.495;
+
+export function construirModulo(def, ficha, M) {
+  const g = new THREE.Group();
+  g.name = def.id;
+  g.position.set(def.i * PASO, 0, def.j * PASO);
+  const tipo = def.tipo || 'vitrina';
+  if (tipo === 'mesa') {
+    const base = rombo(CELDA, 0.82, M.madera); g.add(base);
+    const pant = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.3),
+      new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x3d6f9a, emissiveIntensity: 0.9 }));
+    pant.position.y = 0.84; pant.rotation.set(-0.35 * Math.sign(def.j || 1), Math.PI / 2, 0); g.add(pant);
+    const maq = maqueta(ficha?.maqueta || 'gaita', M); maq.position.y = 0.86; maq.scale.setScalar(0.7);
+    maq.position.x = 0.12; g.add(maq);
+  } else if (tipo === 'grua') {
+    g.add(rombo(CELDA, 0.95, M.madera));
+    const vit = rombo(0.42, 0.7, M.vidrio); vit.position.y = 0.95 + 0.35; g.add(vit);
+    const tapa = rombo(CELDA, 0.12, M.cremaOsc); tapa.position.y = 1.71; g.add(tapa);
+    const maq = maqueta('grua', M); maq.position.y = 0.95; g.add(maq);
+  } else {
+    g.add(rombo(CELDA, COTA, M.madera));
+    const vit = rombo(0.38, 0.42, M.vidrio); vit.position.y = COTA + 0.21; g.add(vit);
+    const maq = maqueta(ficha?.maqueta || 'horreo', M); maq.position.y = COTA; g.add(maq);
+  }
+  g.userData.modulo = def.id;
+  return g;
+}
+
+export function construirPanel(p, M) {
+  const s = p.lado >= 0 ? 1 : -1;
+  const largo = 0.8 * Math.SQRT2;
+  const g = new THREE.Group();
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(largo, COTA, 0.05), M.madera);
+  cuerpo.position.y = COTA / 2; g.add(cuerpo);
+  const remate = new THREE.Mesh(new THREE.BoxGeometry(largo, 0.03, 0.07), M.cremaOsc);
+  remate.position.y = COTA + 0.015; g.add(remate);
+  g.position.set(p.i * PASO + 0.4, 0, s * 1.0);
+  g.rotation.y = s * Math.PI / 4;
+  return g;
+}
+
+export function construirBanco(b, M) {
+  const g = new THREE.Group();
+  g.add(rombo(CELDA, 0.42, M.madera));
+  const cojin = rombo(CELDA - 0.04, 0.05, new THREE.MeshStandardMaterial({ color: 0x5f6e5a, roughness: 1 }));
+  cojin.position.y = 0.445; g.add(cojin);
+  g.position.set(b.i * PASO, 0, b.j * PASO);
+  return g;
+}
+
+// Maquetas sencillas de prueba (caben en ~0,3 m)
+export function maqueta(tipo, M) {
+  const g = new THREE.Group();
+  const piedra = new THREE.MeshStandardMaterial({ color: 0xb8b0a3, roughness: 0.95 });
+  const teja = new THREE.MeshStandardMaterial({ color: 0xa4553a, roughness: 0.8 });
+  const verde = new THREE.MeshStandardMaterial({ color: 0x6d8f4e, roughness: 1 });
+  const agua = new THREE.MeshStandardMaterial({ color: 0x3f7896, roughness: 0.3 });
+  const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
+  switch (tipo) {
+    case 'torre':
+      add(new THREE.BoxGeometry(0.12, 0.26, 0.12), piedra, 0, 0.13, 0);
+      add(new THREE.BoxGeometry(0.09, 0.06, 0.09), piedra, 0, 0.29, 0);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8), new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xffd27a, emissiveIntensity: 0.8 }), 0, 0.345, 0);
+      add(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 24), verde, 0, 0.01, 0);
+      break;
+    case 'catedral':
+      add(new THREE.BoxGeometry(0.22, 0.12, 0.12), piedra, 0, 0.06, 0);
+      for (const z of [-0.045, 0.045]) {
+        add(new THREE.BoxGeometry(0.05, 0.24, 0.05), piedra, -0.09, 0.12, z);
+        add(new THREE.ConeGeometry(0.035, 0.07, 4), piedra, -0.09, 0.275, z, Math.PI / 4);
+      }
+      add(new THREE.ConeGeometry(0.04, 0.08, 8), piedra, 0.06, 0.16, 0);
+      break;
+    case 'horreo':
+      for (const x of [-0.09, 0, 0.09]) for (const z of [-0.035, 0.035]) add(new THREE.BoxGeometry(0.02, 0.07, 0.02), piedra, x, 0.035, z);
+      add(new THREE.BoxGeometry(0.24, 0.012, 0.1), piedra, 0, 0.076, 0);
+      add(new THREE.BoxGeometry(0.22, 0.09, 0.08), new THREE.MeshStandardMaterial({ color: 0xa57a4f }), 0, 0.127, 0);
+      { const tri = new THREE.Shape(); tri.moveTo(-0.06, 0); tri.lineTo(0.06, 0); tri.lineTo(0, 0.06); tri.closePath();
+        const r = add(new THREE.ExtrudeGeometry(tri, { depth: 0.25, bevelEnabled: false }), teja, -0.125, 0.172, 0); r.rotation.y = Math.PI / 2; }
+      add(new THREE.BoxGeometry(0.012, 0.03, 0.012), piedra, -0.12, 0.22, 0);
+      add(new THREE.BoxGeometry(0.012, 0.03, 0.012), piedra, 0.12, 0.22, 0);
+      break;
+    case 'batea':
+      add(new THREE.CylinderGeometry(0.16, 0.16, 0.015, 24), agua, 0, 0.008, 0);
+      add(new THREE.BoxGeometry(0.2, 0.012, 0.2), new THREE.MeshStandardMaterial({ color: 0x7b5a3a }), 0, 0.03, 0, Math.PI / 4);
+      for (let k = 0; k < 9; k++) add(new THREE.CylinderGeometry(0.004, 0.004, 0.025, 6), new THREE.MeshStandardMaterial({ color: 0x222222 }), ((k % 3) - 1) * 0.05, 0.02, (Math.floor(k / 3) - 1) * 0.05);
+      break;
+    case 'cruceiro':
+      add(new THREE.BoxGeometry(0.1, 0.03, 0.1), piedra, 0, 0.015, 0);
+      add(new THREE.CylinderGeometry(0.012, 0.016, 0.24, 8), piedra, 0, 0.15, 0);
+      add(new THREE.BoxGeometry(0.012, 0.07, 0.012), piedra, 0, 0.3, 0);
+      add(new THREE.BoxGeometry(0.06, 0.012, 0.012), piedra, 0, 0.3, 0);
+      break;
+    case 'isla':
+      add(new THREE.CylinderGeometry(0.17, 0.17, 0.015, 32), agua, 0, 0.008, 0);
+      add(new THREE.SphereGeometry(0.07, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), verde, -0.05, 0.015, 0.02).scale.set(1.3, 0.8, 0.8);
+      add(new THREE.SphereGeometry(0.05, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), verde, 0.07, 0.015, -0.03).scale.set(1.2, 0.9, 0.8);
+      add(new THREE.BoxGeometry(0.06, 0.004, 0.02), new THREE.MeshStandardMaterial({ color: 0xeee2c4 }), 0.0, 0.017, 0.07);
+      break;
+    case 'gaita':
+      add(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshStandardMaterial({ color: 0x5b2a3c }), 0, 0.07, 0).scale.set(1.3, 0.9, 0.9);
+      { const p = add(new THREE.CylinderGeometry(0.006, 0.01, 0.16, 8), M.maderaOsc, 0.05, 0.05, 0); p.rotation.z = 0.5; }
+      { const r = add(new THREE.CylinderGeometry(0.007, 0.007, 0.26, 8), M.maderaOsc, -0.04, 0.2, 0); r.rotation.z = 0.3; }
+      break;
+    case 'grua':
+      add(new THREE.BoxGeometry(0.3, 0.02, 0.3), new THREE.MeshStandardMaterial({ color: 0x3a3a3a }), 0, 0.01, 0, Math.PI / 4);
+      for (let k = 0; k < 7; k++) add(new THREE.SphereGeometry(0.025, 10, 8), new THREE.MeshStandardMaterial({ color: [0xd9822b, 0x3d6f9a, 0x6d8f4e, 0xb5412e][k % 4] }), Math.cos(k) * 0.07, 0.04, Math.sin(k * 1.7) * 0.07);
+      add(new THREE.CylinderGeometry(0.003, 0.003, 0.3, 6), M.aluminio, 0, 0.5, 0);
+      add(new THREE.ConeGeometry(0.03, 0.05, 3), M.aluminio, 0, 0.33, 0);
+      break;
+    default:
+      add(new THREE.BoxGeometry(0.15, 0.15, 0.15), piedra, 0, 0.075, 0);
+  }
+  return g;
+}
