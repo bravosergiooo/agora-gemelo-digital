@@ -674,7 +674,7 @@ function procesarEvento(e) {
   if (e.tipo === 'aviso') {
     const f = fichaPorId[e.ficha];
     registrar(`Narración geolocalizada: ${f?.titulo} (${e.parada.nombre} en ${e.faltan} min)`, 'auto');
-    encolar({ ficha: e.ficha, html: `Próxima parada: <b>${e.parada.nombre}</b> en ${e.faltan} min · Os contamos la historia de <b>${f?.titulo}</b>` });
+    encolar({ ficha: e.ficha, html: `Os contamos la historia de <b>${f?.titulo}</b>` });
   } else if (e.tipo === 'poi') {
     const f = fichaPorId[e.ficha];
     registrar(`Punto de interés: ${e.poi.nombre}`, 'auto');
@@ -901,7 +901,7 @@ function iniciarPasajero() {
     const k = viaje.paradas.findIndex(p => p.minuto > viaje.t && p.ficha);
     const p = viaje.paradas[k] || viaje.paradas[viaje.paradas.length - 1];
     const f = fichaPorId[p?.ficha]; if (!f) return;
-    mostrarAviso(`${est.prox ? `Próxima parada: <b>${p.nombre}</b>` : `Final: <b>${p.nombre}</b>`} · Escuchando <b>${f.titulo}</b>`, 8000);
+    mostrarAviso(`Escuchando <b>${f.titulo}</b>`, 8000);
     if (vista === 'galeria') galeria.ir(f.id);
     hablar(f, true);
   });

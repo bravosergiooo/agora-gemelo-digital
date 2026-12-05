@@ -273,5 +273,5 @@ export const ICONO = {
   cerrar: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   izq: svg('<path d="M15 5l-7 7 7 7"/>'),
   der: svg('<path d="M9 5l7 7-7 7"/>'),
-  calma: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>')
+  calma: svg('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 21.5h4"/>')
 };
