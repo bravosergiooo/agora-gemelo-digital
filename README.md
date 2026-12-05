@@ -3,7 +3,7 @@
 Prototipo web del gemelo digital del vagón cultural ÁGORA. Cómo abrirlo, editar contenidos y poner
 vuestro modelo 3D: ver [LEEME.md](LEEME.md).
 
-**Web publicada:** _(el enlace aparece en la pestaña Actions o en Settings > Pages tras el primer despliegue)_
+**Web publicada:** https://bravosergiooo.github.io/agora-gemelo-digital/
 
 ## Cómo colaborar (dos personas, cada una con su Claude)
 
