@@ -422,3 +422,7 @@ body.modo-pasajero #aviso{background:var(--castano);color:var(--crema);font-fami
   border:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 24px rgba(34,34,35,.3);text-align:center}
 body.modo-pasajero #aviso b{color:inherit;font-weight:inherit}
 @media (max-width:480px){body.modo-pasajero .chip{font-size:11.5px}}
+
+/* ---- dock: color propio de cada vista al estar activa (galería = azul, pasear = verde oliva de la marca) */
+#dock button[data-vista="galeria"].activo{background:var(--azul);color:var(--tinta);box-shadow:0 4px 12px rgba(123,164,219,.45)}
+#dock button[data-vista="paseo"].activo{background:var(--oliva);color:var(--tinta);box-shadow:0 4px 12px rgba(180,169,31,.45)}

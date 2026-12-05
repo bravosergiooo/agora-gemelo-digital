@@ -57,6 +57,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Colores del dock: galería en azul y pasear en verde
+En el dock del pasajero, el botón activo de **Galería** va en azul de marca (#7BA4DB) y el de **Pasear** en verde oliva (#B4A91F), con el texto en tinta #222223 (el crema no tiene contraste suficiente sobre estos dos colores). Vista aérea y Audio siguen en marrón. Solo CSS (`web/estilos.css`), sin recompilar.
+
 ### 2026-12-05 · identidad gráfica · Número activo en marrón, avisos solo con el lugar y contador con texto
 Etiqueta numerada activa: fondo marrón y número crema, sin el aro azul. Avisos del pasajero (`#aviso`): crema sobre marrón sólido y en Monument; los de llegada a parada y punto de interés muestran solo el nombre del lugar (sin «Llegamos a…» ni «Mirad por la ventana:»). El contador de la cabecera vuelve a llevar texto: «Próxima parada en: N min». Pendiente conocido: en la vista aérea (fondo beige) la cabecera en crema se lee mal.
 
