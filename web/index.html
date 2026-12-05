@@ -28,10 +28,12 @@
 <!-- Galería: una tarjeta por módulo de contenidos.js (las crea codigo/src/pasajero.js) -->
 <section id="galeria" aria-label="Galería de piezas" aria-roledescription="carrusel">
   <div id="galeria-pista"></div>
+  <div id="galeria-flechas">
+    <button id="galeria-ant" class="boton-redondo" aria-label="Pieza anterior"><span data-icono="izq"></span></button>
+    <button id="galeria-sig" class="boton-redondo" aria-label="Pieza siguiente"><span data-icono="der"></span></button>
+  </div>
   <div id="galeria-nav">
-    <button id="galeria-ant" class="boton-redondo vidrio" aria-label="Pieza anterior"><span data-icono="izq"></span></button>
-    <div id="galeria-puntos" class="vidrio"></div>
-    <button id="galeria-sig" class="boton-redondo vidrio" aria-label="Pieza siguiente"><span data-icono="der"></span></button>
+    <div id="galeria-puntos"></div>
   </div>
 </section>
 

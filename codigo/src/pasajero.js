@@ -33,7 +33,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
         <p class="visor-ayuda">Gira con el dedo · pellizca para acercar</p>
       </div>
       <div class="tarjeta-texto">
-        <div class="tarjeta-num">Pieza ${f.n} de ${fichas.length}</div>
+        <div class="tarjeta-num"></div>
         <h2>${f.titulo}</h2>
         <div class="tarjeta-sub"></div>
         <p>${f.texto}</p>

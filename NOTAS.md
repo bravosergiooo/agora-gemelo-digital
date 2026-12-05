@@ -57,6 +57,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Galería: sin «Pieza X de X», flechas laterales y controles en crema
+Se quita el texto «Pieza X de X» de las tarjetas (el distintivo «Narrando ahora» se mantiene). Las flechas pasan de la barra inferior a los dos lados de la tarjeta central, centradas con ella (`#galeria-flechas`, mismo alto que `#galeria-pista`). Flechas y puntos pierden las burbujas de vidrio y van en crema con sombra suave, como el logo. Formato de las tarjetas sin cambios.
+
 ### 2026-12-05 · identidad gráfica · Visor 3D de la galería sin recortes y ampliación como antes
 El encuadre del visor 3D solo miraba el alto, así que en tarjetas estrechas (galería, móvil) la peana se salía por los lados, sobre todo al hacer zoom. Ahora `calcularEncuadre()` en `pasajero.js` tiene en cuenta el ancho (peana incluida), se recalcula al cambiar el tamaño del visor y el zoom mínimo es el encuadre completo (nunca recorta). Se revierte el tamaño de la vista ampliada de la PR anterior: vuelve a 920 px de ancho como antes. Formato de las tarjetas sin cambios.
 
