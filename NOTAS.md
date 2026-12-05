@@ -103,6 +103,16 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   vista (`ponerVista`): botón del dock, tocar una pieza en el paseo o zoom de la vista aérea. Sin animación con «reducir
   movimiento» o en modo calma.
 
+- **Paseo con búsqueda de camino** (`codigo/src/navegacion.js`, solo pasajero): tocar el suelo calcula un camino con A*
+  sobre una malla de puntos cada 0,25 m del suelo libre (descarta lo que ocupan módulos, paneles y bancos, con el mismo
+  radio de 25 cm de las colisiones) y lo alisa en tramos rectos; el pasajero rodea los muebles en vez de atascarse. Se rehace
+  solo al cambiar de distribución o de modelo, así que no hace falta preparar nada por distribución. Las colisiones se
+  mantienen como red de seguridad (pellizco, rueda). **Ruta opcional en el `.glb`:** vacíos `RUTA_01`, `RUTA_02`... a ras de
+  suelo; se unen en orden y el camino los prefiere (tramos al 60 % del coste). Qué es expositivo y qué es luz ya lo dicen
+  los nombres `MOD_` y `LUZ_*`.
+- **El paseo conserva la posición y la orientación** al ir a la galería o a la vista aérea y volver. Empieza en el vestíbulo
+  solo la primera vez, tras volver al inicio por inactividad o si la nueva distribución ocupa ese punto (`paseo.iniciado`).
+
 ## Pendiente / ideas
 - Con el `.glb` real: comprobar que trae los huecos de ventana abiertos y los nombres `LUZ_*` / `CRISTAL_VENTANA`, y ajustar
   `ESCENAS` (intensidades) si los materiales reales salen más claros u oscuros.
@@ -117,6 +127,11 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · bravotori · Paseo: conserva la posición y búsqueda de camino
+Al volver de la galería el paseo seguía en el vestíbulo; ahora conserva posición y orientación (se reinicia solo al volver
+al inicio o si la distribución ocupa ese sitio). Tocar el suelo ya no va en línea recta hasta chocar: `navegacion.js` busca
+un camino (A* sobre el suelo libre, recalculado por distribución) y el pasajero rodea los muebles. Ruta opcional en el
+`.glb` con nodos `RUTA_xx`. Probado con 200 pares de puntos al azar: ningún camino atraviesa muebles. `app.js` recompilado.
 ### 2026-12-05 · bravotori · Galería: fondo difuminado y misma entrada desde cualquier vista
 El fondo de la galería pasa de verse solo pixelado a verse difuminado: copia fija del último fotograma a 1/4 de tamaño con
 desenfoque en un lienzo 2D (`#fondo-galeria`), sin `filter` de CSS ni redibujos al pasar tarjetas. La entrada escalonada de
