@@ -657,7 +657,7 @@ function siguienteNarracion() {
   if (!it) { narrando = false; terminarFoco(); return; }
   narrando = true;
   galeria?.marcarAhora(it.ficha);
-  mostrarAviso(it.html, 14000);
+  if (it.html) mostrarAviso(it.html, 14000);
   if (modulos[it.ficha]) {
     const c = centroModulo(it.ficha);
     enFoco = true; aplicarLuz();
@@ -674,7 +674,7 @@ function procesarEvento(e) {
   if (e.tipo === 'aviso') {
     const f = fichaPorId[e.ficha];
     registrar(`Narración geolocalizada: ${f?.titulo} (${e.parada.nombre} en ${e.faltan} min)`, 'auto');
-    encolar({ ficha: e.ficha, html: `Os contamos la historia de <b>${f?.titulo}</b>` });
+    encolar({ ficha: e.ficha, html: '' });
   } else if (e.tipo === 'poi') {
     const f = fichaPorId[e.ficha];
     registrar(`Punto de interés: ${e.poi.nombre}`, 'auto');

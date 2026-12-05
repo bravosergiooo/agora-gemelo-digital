@@ -393,3 +393,16 @@ body.modo-pasajero #cabecera .boton{pointer-events:auto;filter:drop-shadow(0 1px
 body.modo-pasajero .marca strong{filter:drop-shadow(0 1px 6px rgba(34,34,35,.7))}
 body.modo-pasajero .chip{font-size:15px;max-width:none;text-shadow:0 1px 8px rgba(34,34,35,.8),0 0 2px rgba(34,34,35,.5)}
 body.modo-pasajero .chip:empty{display:none}
+
+/* ---- logo e icono de luz un 50 % más grandes; icono de bombilla (máscara, hereda el color) */
+body.modo-pasajero .marca strong{width:126px;height:24px}
+.bombilla{display:block;width:30px;height:30px;background:currentColor;
+  -webkit-mask:url("marca/bombilla.png") center/contain no-repeat;mask:url("marca/bombilla.png") center/contain no-repeat}
+body.modo-pasajero #cabecera .boton{min-height:54px;width:54px}
+body.modo-pasajero #cabecera{top:14px}
+
+/* ---- vista ampliada: visor 3D grande, casi toda la pantalla */
+#galeria.expandida #galeria-pista{top:78px;bottom:calc(var(--dock-alto) + var(--hueco) * 2)}
+#galeria.expandida .tarjeta:not(.lateral){width:min(1500px,calc(100vw - 28px));max-height:none;height:100%}
+#galeria.expandida .tarjeta:not(.lateral) .tarjeta-visor{flex:1 1 auto}
+#galeria.expandida .tarjeta:not(.lateral) .tarjeta-texto{flex:0 0 auto;max-height:22%}
