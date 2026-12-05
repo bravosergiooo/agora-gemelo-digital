@@ -19,5 +19,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · bravotori · README explicativo del proyecto
+El README ahora explica el concepto ÁGORA y el gemelo. Las instrucciones de colaboración pasan a COLABORAR.md.
+
 ### 2026-12-05 · bravotori · Versión inicial
 Subido el prototipo del gemelo, README de colaboración, CLAUDE.md, esta bitácora y el despliegue automático.
