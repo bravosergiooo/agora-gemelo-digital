@@ -633,3 +633,9 @@ body.modo-pasajero #galeria.entrada #galeria-flechas,body.modo-pasajero #galeria
 @keyframes tarjeta-entra{from{opacity:0;translate:0 56px;scale:.9}}
 @keyframes galeria-aparece{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){body.modo-pasajero #galeria.entrada .tarjeta,body.modo-pasajero #galeria.entrada #galeria-flechas,body.modo-pasajero #galeria.entrada #galeria-nav{animation:none}}
+
+/* ---------- Fondo difuminado de la galería (pasajero) ----------
+   Lienzo fijo a 1/4 de tamaño con el último fotograma del vagón ya desenfocado (lo pinta main.js una vez por dibujo).
+   Sin filter de CSS: no hay nada que recalcular mientras se pasan tarjetas. */
+#fondo-galeria{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scale(1.04)}
+#fondo-galeria.oculto{display:none}

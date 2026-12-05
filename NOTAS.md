@@ -61,7 +61,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   `despertar()` mantiene el bucle mientras haya movimiento (inercia de la cámara, paseo, animación); después se para.
   La simulación va aparte en un temporizador de 5 Hz (`pasoSimulacion`) que no dibuja. Si añadís algo que cambie la
   escena, llamad a `pedirRender()` o no se verá. En la galería el vagón de fondo se dibuja una vez a resolución 0,35
-  (sustituye al `filter: blur` del CSS). El visor 3D de la galería solo dibuja la tarjeta central y solo mientras gira.
+  (sustituye al `filter: blur` del CSS). Encima va `#fondo-galeria`: un lienzo 2D a 1/4 de tamaño con ese
+  fotograma ya difuminado (`ctx.filter = 'blur(5px)'`, o reducir y estirar donde no exista), que se pinta una vez por dibujo
+  (`pintarFondoGaleria` en `main.js`); nada se recalcula mientras se pasan tarjetas. El visor 3D de la galería solo dibuja la tarjeta central y solo mientras gira.
 - **Liquid Glass ligero:** `backdrop-filter` solo en la tarjeta central, la píldora, el dock, el botón/panel de audio y
   las barras de gestión (cabecera, capas, ruta). Tarjetas laterales, botones del visor, etiquetas y paneles: translúcidos sin desenfoque.
 - **Clay solo en gestión** (corrección de bravotori): el pasajero mantiene las texturas realistas. `materiales({ clay: true })`
@@ -97,7 +99,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   el bucle se vuelve a detener. Tinte y color del cielo según la escena (`ESCENAS.*.exterior` y `fondo`).
 - **Zoom a pieza** (pasajero): tocar un módulo o su número en la vista aérea acerca la cámara 1,3 s hasta la pieza
   (`zoomYGaleria` en `main.js`) y abre la galería con esa pieza de fondo; las tarjetas entran escalonadas desde la central
-  (`galeria.entrar()`, clase `.entrada` en `estilos.css`). Sin animación con «reducir movimiento» o en modo calma.
+  (`galeria.entrar()`, clase `.entrada` en `estilos.css`). La misma entrada sale siempre que se llega a la galería desde otra
+  vista (`ponerVista`): botón del dock, tocar una pieza en el paseo o zoom de la vista aérea. Sin animación con «reducir
+  movimiento» o en modo calma.
 
 ## Pendiente / ideas
 - Con el `.glb` real: comprobar que trae los huecos de ventana abiertos y los nombres `LUZ_*` / `CRISTAL_VENTANA`, y ajustar
@@ -113,6 +117,11 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · bravotori · Galería: fondo difuminado y misma entrada desde cualquier vista
+El fondo de la galería pasa de verse solo pixelado a verse difuminado: copia fija del último fotograma a 1/4 de tamaño con
+desenfoque en un lienzo 2D (`#fondo-galeria`), sin `filter` de CSS ni redibujos al pasar tarjetas. La entrada escalonada de
+las tarjetas ya no es solo del zoom de la vista aérea: sale también al volver con el dock y al tocar una pieza en el paseo
+(empieza por la tarjeta de esa pieza). `app.js` recompilado.
 ### 2026-12-05 · bravotori · Iluminación realista, paisaje exterior con parallax y zoom a pieza
 Pasajero: nuevo `iluminacion.js` (entorno PMREM, escenas Día/Noche/Calma, focos cálidos por `LUZ_FOCO_` o sobre cada
 `MOD_`, emisión de `LUZ_ZOCALO`/`LUZ_TECHO`, vidrio en `CRISTAL_VENTANA`) y `exterior.js` (3 planos por lado con parallax por

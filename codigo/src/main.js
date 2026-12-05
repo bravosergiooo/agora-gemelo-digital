@@ -304,6 +304,28 @@ const paseo = { yaw: 0, pitch: -0.08, pos: new THREE.Vector3(-HL + 1, 1.6, 0), d
 
 // En la galería el vagón queda detrás de las tarjetas: se dibuja una sola vez y a baja resolución
 // (el escalado del navegador lo suaviza como un fondo desenfocado, sin filtros CSS que recalcular).
+// Encima, una copia fija y difuminada de ese fotograma: el desenfoque se calcula una vez por dibujo (no en cada
+// fotograma ni con filter de CSS), en un lienzo a 1/4 de tamaño que el navegador estira.
+const fondoGaleria = ES_PASAJERO ? document.createElement('canvas') : null;
+if (fondoGaleria) { fondoGaleria.id = 'fondo-galeria'; fondoGaleria.className = 'oculto'; contenedor.appendChild(fondoGaleria); }
+function pintarFondoGaleria() {
+  const fuente = renderer.domElement, ctx = fondoGaleria.getContext('2d');
+  const w = Math.max(32, Math.round(innerWidth / 4)), h = Math.max(32, Math.round(innerHeight / 4));
+  if (fondoGaleria.width !== w || fondoGaleria.height !== h) { fondoGaleria.width = w; fondoGaleria.height = h; }
+  if ('filter' in ctx) {
+    const m = 8; // margen: el borde difuminado no oscurece las esquinas
+    ctx.filter = 'blur(5px)';
+    ctx.drawImage(fuente, -m, -m, w + 2 * m, h + 2 * m);
+    ctx.filter = 'none';
+  } else {
+    // Navegadores sin ctx.filter: reducir mucho y volver a estirar ya suaviza
+    const a = Math.round(w / 6), b = Math.round(h / 6);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(fuente, 0, 0, a, b); ctx.drawImage(fondoGaleria, 0, 0, a, b, 0, 0, w, h);
+  }
+  fondoGaleria.classList.remove('oculto');
+}
+
 function ajustarResolucion() {
   renderer.setPixelRatio(vista === 'galeria' ? 0.35 : RESOLUCION);
   renderer.setSize(innerWidth, innerHeight);
@@ -311,13 +333,17 @@ function ajustarResolucion() {
 
 function ponerVista(v, { camara = null } = {}) {
   if (ES_GESTION) v = 'aerea'; // gestión: solo vista aérea seccionada
+  const anterior = vista;
   vista = v;
+  if (fondoGaleria && v !== 'galeria') fondoGaleria.classList.add('oculto');
   animOrbita = null; orbita.minDistance = ES_PASAJERO ? 3 : 2;  // por si venía del zoom a una pieza
   $$('#selector-vista button').forEach(b => b.classList.toggle('activo', b.dataset.vista === v));
   activarCorte(v === 'aerea');
   orbita.enabled = v === 'aerea';
   if (ES_PASAJERO) {
     galeria?.mostrar(v === 'galeria');
+    // Misma entrada escalonada de las tarjetas venga de donde venga (dock, paseo o zoom de la vista aérea)
+    if (v === 'galeria' && anterior !== 'galeria') galeria?.entrar();
     document.body.dataset.vista = v;
   }
   ajustarResolucion();
@@ -509,8 +535,8 @@ function resaltarSuave(id, on) {
 function abrirEnGaleria(id) {
   if (!galeria) return;
   if (vista === 'aerea' && modulos[id]) { zoomYGaleria(id); return; }
+  galeria.ir(id, { instantaneo: true });   // antes de mostrarla: la entrada empieza por esta tarjeta
   ponerVista('galeria');
-  galeria.ir(id, { instantaneo: true });
 }
 // Vista aérea: al tocar una pieza la cámara se acerca hasta ella y después aparecen las tarjetas de la galería poco a poco.
 // La cámara acaba dentro del vagón (bajo el techo), así al quitar el corte la pieza sigue de fondo, desenfocada.
@@ -527,9 +553,8 @@ function zoomYGaleria(id) {
   pos.x = THREE.MathUtils.clamp(pos.x, -HL + 0.4, HL - 0.4); pos.z = THREE.MathUtils.clamp(pos.z, -1.15, 1.15);
   const llegar = () => {
     zoomEnCurso = false;
-    ponerVista('galeria', { camara: { pos, objetivo } });
     galeria.ir(id, { instantaneo: true });
-    galeria.entrar();
+    ponerVista('galeria', { camara: { pos, objetivo } });
   };
   if (reducirMovimiento()) { llegar(); return; }
   zoomEnCurso = true;
@@ -898,7 +923,7 @@ function volverAlInicio({ bienvenida = false } = {}) {
     callar();
     if (ES_PASAJERO) {
       $('#panel-audio')?.classList.add('oculto'); $('#btn-audio')?.setAttribute('aria-expanded', 'false');
-      galeria?.cerrarAmpliada(); ponerVista('galeria'); galeria?.ir(0, { instantaneo: true }); enInicio = true;
+      galeria?.cerrarAmpliada(); galeria?.ir(0, { instantaneo: true }); ponerVista('galeria'); enInicio = true;
     } else ponerVista('aerea');
     calmaPasajero = false; ponerPerfil(perfilVagon);
     ponerVoz(true);
@@ -1033,6 +1058,7 @@ function bucle(ahora) {
     ultimaCamara.copy(camera.matrixWorld); sucio = false; ultimoRender = ahora;
     moverEtiquetas();
     renderer.render(scene, camera);
+    if (fondoGaleria && vista === 'galeria') pintarFondoGaleria(); // mismo turno que el dibujo: el lienzo WebGL aún tiene la imagen
   }
   if (sigue || movida || paisaje) despertar(); else reanudar = true; // nada se mueve: el bucle se detiene hasta el próximo cambio
 }
