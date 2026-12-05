@@ -1,4 +1,5 @@
 // ÁGORA · Gemelo digital · aplicación principal
+import { elegirVoz, trocear } from './voz.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -569,8 +570,9 @@ let vozActiva = true, calma = false;
 let voces = [];
 const cargarVoces = () => { voces = speechSynthesis?.getVoices?.() || []; };
 if ('speechSynthesis' in window) { cargarVoces(); speechSynthesis.onvoiceschanged = cargarVoces; }
-let audioActual = null;
+let audioActual = null, sesionVoz = 0;
 function callar() {
+  sesionVoz++;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   if (audioActual) { audioActual.pause(); audioActual = null; }
 }
@@ -584,13 +586,21 @@ function hablar(f, forzar = false, alTerminar) {
     return;
   }
   if (!('speechSynthesis' in window)) { alTerminar && setTimeout(alTerminar, 9000); return; }
-  const u = new SpeechSynthesisUtterance(`${f.titulo}. ${f.texto}`);
-  u.lang = 'es-ES';
-  u.voice = voces.find(v => v.lang === 'es-ES') || voces.find(v => v.lang?.startsWith('es')) || null;
-  u.volume = calma ? 0.4 : 1; u.rate = calma ? 0.9 : 1;
-  u.onend = () => alTerminar && alTerminar();
-  u.onerror = () => alTerminar && alTerminar();
-  speechSynthesis.speak(u);
+  // Frase a frase, con la mejor voz disponible y un ritmo tranquilo de narrador.
+  const sesion = ++sesionVoz;
+  const trozos = trocear(`${f.titulo}. ${f.texto}`);
+  const voz = elegirVoz(voces);
+  const siguiente = (k) => {
+    if (sesion !== sesionVoz) return;                       // se canceló o empezó otra narración
+    if (k >= trozos.length) { alTerminar && alTerminar(); return; }
+    const u = new SpeechSynthesisUtterance(trozos[k]);
+    u.lang = voz?.lang || 'es-ES'; if (voz) u.voice = voz;
+    u.volume = calma ? 0.4 : 1; u.rate = calma ? 0.86 : 0.94; u.pitch = 1;
+    const seguir = () => setTimeout(() => siguiente(k + 1), k === 0 ? 450 : 180);   // pausa tras el título y entre frases
+    u.onend = seguir; u.onerror = seguir;
+    speechSynthesis.speak(u);
+  };
+  siguiente(0);
 }
 function ponerVoz(v) {
   vozActiva = v; const b = $('#btn-voz');
