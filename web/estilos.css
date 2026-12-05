@@ -294,7 +294,7 @@ body.modo-pasajero .etiqueta span.t{background:var(--vidrio-fondo);-webkit-backd
   .tarjeta{width:min(440px,80vw)}
 }
 @media (max-height:700px){
-  #galeria-pista{top:calc(var(--hueco) + 72px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 58px)}
+  #galeria-pista,#galeria-flechas{top:calc(var(--hueco) + 72px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 58px)}
   .tarjeta-texto p{font-size:15px}
 }
 
@@ -317,7 +317,7 @@ body.modo-pasajero .chip{font-size:12px;padding:0 6px;max-width:48vw}
 body.modo-pasajero #cabecera .boton{position:relative;min-height:36px;width:36px;padding:0;justify-content:center;font-size:0;gap:0}
 
 /* galería: tarjeta más pequeña, texto corto (el completo está en «Ampliar») */
-#galeria-pista{top:calc(var(--hueco) + var(--cab-alto) + 14px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 54px)}
+#galeria-pista,#galeria-flechas{top:calc(var(--hueco) + var(--cab-alto) + 14px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 54px)}
 .tarjeta{width:min(330px,64vw);max-height:520px}
 .tarjeta-visor{margin:8px 8px 0;border-radius:calc(var(--radio-tarjeta) - 6px)}
 .tarjeta-texto{padding:12px 18px 16px;max-height:44%}
@@ -371,7 +371,7 @@ body.modo-pasajero .etiqueta{padding:4px}
 body.modo-pasajero .etiqueta .num{width:30px;height:30px;font-size:11px}
 body.modo-pasajero .etiqueta span.t{font-size:12px;padding:3px 9px}
 @media (max-height:700px){
-  #galeria-pista{top:calc(var(--hueco) + var(--cab-alto) + 8px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 48px)}
+  #galeria-pista,#galeria-flechas{top:calc(var(--hueco) + var(--cab-alto) + 8px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 48px)}
   .tarjeta-texto p{font-size:12.5px;-webkit-line-clamp:3;line-clamp:3}
 }
 
@@ -400,3 +400,17 @@ body.modo-pasajero .marca strong{width:126px;height:24px}
   -webkit-mask:url("marca/bombilla.png") center/contain no-repeat;mask:url("marca/bombilla.png") center/contain no-repeat}
 body.modo-pasajero #cabecera .boton{min-height:54px;width:54px}
 body.modo-pasajero #cabecera{top:14px}
+
+/* ---- galería: sin textos «Pieza X de X», flechas a los lados de la tarjeta, flechas y puntos en crema sin burbujas */
+.tarjeta-num{display:block;min-height:0;font-size:9px;line-height:0}
+.tarjeta.ahora .tarjeta-num{line-height:1.4;margin-bottom:4px}
+.tarjeta.ahora .tarjeta-num::after{margin-left:0}
+#galeria-flechas{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;
+  padding:0 calc(50% - min(330px,64vw) / 2 - 58px);pointer-events:none;transition:opacity .3s;z-index:2}
+#galeria.expandida #galeria-flechas{opacity:0;pointer-events:none}
+#galeria-flechas .boton-redondo{pointer-events:auto;width:44px;height:44px;background:none;border:0;box-shadow:none;border-radius:0;color:var(--crema);
+  filter:drop-shadow(0 1px 6px rgba(34,34,35,.65))}
+#galeria-flechas .boton-redondo [data-icono] svg{width:30px;height:30px;stroke-width:2.2}
+#galeria-puntos{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;filter:drop-shadow(0 1px 5px rgba(34,34,35,.6))}
+#galeria-puntos .punto::after,body.escena-oscura #galeria-puntos .punto::after{background:var(--crema);opacity:.5}
+#galeria-puntos .punto.activo::after,body.escena-oscura #galeria-puntos .punto.activo::after{background:var(--crema);opacity:1}

@@ -4233,7 +4233,7 @@ void main() {
         <p class="visor-ayuda">Gira con el dedo \xB7 pellizca para acercar</p>
       </div>
       <div class="tarjeta-texto">
-        <div class="tarjeta-num">Pieza ${Y.n} de ${i.length}</div>
+        <div class="tarjeta-num"></div>
         <h2>${Y.titulo}</h2>
         <div class="tarjeta-sub"></div>
         <p>${Y.texto}</p>
