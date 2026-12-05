@@ -71,8 +71,8 @@ export class Sensores {
     this.ocupacion = 4; this.objetivo = 6;
     this.co2 = 450; this.temp = 21.8; this.hum = 44;
     this.ventReforzada = false; this.ventAuto = false;
-    this.perfil = 'dia';
-    this.hist = { co2: [], ocu: [] };
+    this.perfil = 'dia'; this.intensidad = 1;
+    this.hist = { co2: [], ocu: [], temp: [], kw: [], luz: [] };
     this.acum = 0;
     // Objetivos de ocupación tras cada parada (proporción del aforo)
     this.tras = [0.35, 0.8, 0.6, 0.9, 0];
@@ -97,11 +97,15 @@ export class Sensores {
     this.acum += dt;
     if (this.acum >= 1) {
       this.acum = 0;
-      for (const [k, v] of [['co2', this.co2], ['ocu', occ]]) { this.hist[k].push(v); if (this.hist[k].length > 90) this.hist[k].shift(); }
+      for (const [k, v] of [['co2', this.co2], ['ocu', occ], ['temp', this.temp], ['kw', this.consumo()], ['luz', this.luz()]]) { this.hist[k].push(v); if (this.hist[k].length > 90) this.hist[k].shift(); }
     }
   }
+  // Consumo de la iluminación (raíles de 48 V y focos), según la escena y el regulador de intensidad
+  luz() {
+    const base = { dia: 1.8, noche: 1.1, calma: 0.8 }[this.perfil] ?? 1.5;
+    return base * (0.25 + 0.75 * this.intensidad);
+  }
   consumo() {
-    const luz = { dia: 1.8, noche: 1.1, calma: 0.8, foco: 1.3 }[this.perfil] ?? 1.5;
-    return luz + 2.4 + (this.ventReforzada ? 1.1 : 0) + this.ocupacion * 0.01;
+    return this.luz() + 2.4 + (this.ventReforzada ? 1.1 : 0) + this.ocupacion * 0.01;
   }
 }

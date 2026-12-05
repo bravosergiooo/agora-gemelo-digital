@@ -66,7 +66,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
   });
   function on(sel, fn) { const el = $(sel); if (el) el.onclick = fn; }
 
-  // ---- colocación tipo coverflow (las laterales giradas, más atrás y desenfocadas)
+  // ---- colocación tipo coverflow (las laterales giradas y más atrás; sin desenfoque, que cuesta mucho en tabletas)
   function colocar() {
     const ancho = tarjetas[0]?.offsetWidth || 400;
     tarjetas.forEach((t, k) => {
@@ -76,7 +76,6 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
       t.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${z}px) rotateY(${giro.toFixed(2)}deg)`;
       t.style.opacity = a > 3.2 ? 0 : String(lim(1.15 - a * 0.22, 0, 1));
       t.style.zIndex = String(100 - Math.round(a * 10));
-      t.style.setProperty('--desenfoque', `${Math.min(a, 2) * 2.5}px`);
       t.classList.toggle('lateral', a > 0.5);
       t.setAttribute('aria-hidden', a > 0.5 ? 'true' : 'false');
       t.inert = a > 0.5;
@@ -138,7 +137,8 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
 
   // ---- visor 3D: un único renderizador que se mueve a la tarjeta central.
   // Las laterales muestran una foto fija de su pieza hecha con el mismo renderizador (ahorra memoria de vídeo).
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  // Sin preserveDrawingBuffer: las fotos se sacan justo después de dibujar, en la misma tarea.
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -155,9 +155,14 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
   controles.enableDamping = true; controles.enablePan = false;
   controles.autoRotateSpeed = 1.6;
   controles.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
-  let usando = false, ultimoUso = 0;
-  controles.addEventListener('start', () => { usando = true; controles.autoRotate = false; });
-  controles.addEventListener('end', () => { usando = false; ultimoUso = performance.now(); });
+  let usando = false, autoTimer = 0;
+  controles.addEventListener('start', () => { usando = true; controles.autoRotate = false; clearTimeout(autoTimer); despertarVisor(); });
+  controles.addEventListener('end', () => {
+    usando = false; despertarVisor();
+    // tras 4 s sin tocarla, la pieza vuelve a girar sola
+    clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (!usando && !reducido()) { controles.autoRotate = true; despertarVisor(); } }, 4000);
+  });
+  controles.addEventListener('change', () => despertarVisor());
   lienzo.addEventListener('pointerdown', e => e.stopPropagation());
 
   // peana: disco crema bajo la pieza
@@ -191,6 +196,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     calcularEncuadre(false);
     camara.position.set(encuadreDist * 0.72, tam.y * esc * 0.45 + encuadreDist * 0.38, encuadreDist * 0.62);
     controles.update();
+    forzar = true; despertarVisor();
   }
 
   // Encuadre: la pieza y su peana caben enteras en el visor, sea ancho o estrecho. El zoom nunca recorta por los lados.
@@ -215,6 +221,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     lienzo.style.width = '100%'; lienzo.style.height = '100%';
     camara.aspect = w / h; camara.updateProjectionMatrix();
     if (pieza) calcularEncuadre(false);
+    forzar = true; despertarVisor();
   }
 
   // Fotos fijas de cada pieza para las tarjetas laterales
@@ -241,19 +248,23 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     }
     const [w, h] = tamVisor(visor); ajustar(w, h);
     controles.autoRotate = !reducido();
+    forzar = true; despertarVisor();
   }
   new ResizeObserver(() => { if (visorDe >= 0) { const [w, h] = tamVisor(lienzo.parentElement); ajustar(w, h); colocar(); } })
     .observe(raiz);
 
-  let visible = true;
+  // Bucle del visor bajo demanda: solo la tarjeta central se dibuja en tiempo real, y solo mientras
+  // gira (sola o con el dedo) o le queda inercia. Con la galería oculta o la pestaña en segundo plano, se detiene.
+  let visible = true, raf = 0, forzar = true;
+  function despertarVisor() { if (!raf && visible && visorDe >= 0 && !document.hidden) raf = requestAnimationFrame(bucle); }
   function bucle() {
-    requestAnimationFrame(bucle);
-    if (!visible || visorDe < 0) return;
-    if (!usando && !controles.autoRotate && !reducido() && performance.now() - ultimoUso > 4000) controles.autoRotate = true;
-    controles.update();
-    renderer.render(escena, camara);
+    raf = 0;
+    if (!visible || visorDe < 0 || document.hidden) return;
+    const cambio = controles.update();
+    if (cambio || forzar) { renderer.render(escena, camara); forzar = false; }
+    if (cambio || usando || controles.autoRotate) despertarVisor();
   }
-  requestAnimationFrame(bucle);
+  document.addEventListener('visibilitychange', despertarVisor);
 
   function expandir(si) {
     expandida = si;
@@ -270,10 +281,39 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     get actual() { return actual; },
     get expandida() { return expandida; },
     cerrarAmpliada: () => expandida && expandir(false),
-    mostrar(si) { visible = si; raiz.classList.toggle('oculto', !si); if (si) requestAnimationFrame(() => { colocarVisor(); colocar(); }); else if (expandida) expandir(false); },
-    marcarAhora(id) { tarjetas.forEach(t => t.classList.toggle('ahora', t.dataset.id === id)); },
+    mostrar(si) { visible = si; raiz.classList.toggle('oculto', !si); if (si) requestAnimationFrame(() => { colocarVisor(); colocar(); despertarVisor(); }); else if (expandida) expandir(false); },
+    // distintivo en la tarjeta de la pieza de la próxima parada («Próxima parada», «Al paso»)
+    marcarAhora(id, texto = 'Próxima parada') { tarjetas.forEach(t => { const si = t.dataset.id === id; t.classList.toggle('ahora', si); if (si) t.dataset.ahora = texto; }); },
     rehacerPiezas() { visorDe = -1; hacerFotos(); colocarVisor(); },
     hacerFotos
+  };
+}
+
+// ================================================================== píldora de próxima parada
+// Aviso periférico tipo «isla» arriba en el centro: «Próxima parada · Ciudad · Pieza», con Ver pieza, Escuchar y ×.
+// No bloquea la pantalla ni mueve la cámara. Si llega otro aviso, se actualiza el contenido (no se apilan).
+export function crearPildora({ alVer, alEscuchar, alCerrar }) {
+  const el = $('#pildora');
+  if (!el) return { mostrar() {}, ocultar() {} };
+  const etiqueta = $('.pildora-etiqueta', el), titulo = $('.pildora-titulo', el), punto = $('.pildora-punto', el);
+  $('#pildora-escuchar', el).innerHTML = ICONO.audio;
+  $('#pildora-cerrar', el).innerHTML = ICONO.cerrar;
+  $('#pildora-ver', el).onclick = () => alVer();
+  $('#pildora-escuchar', el).onclick = () => alEscuchar();
+  $('#pildora-cerrar', el).onclick = () => alCerrar();
+  let ultimo = '';
+  return {
+    mostrar({ etiqueta: e, lugar, pieza, pulso }) {
+      const texto = `${lugar} · ${pieza}`;
+      if (!el.classList.contains('oculta') && texto !== ultimo && !reducido()) {
+        el.classList.remove('cambio'); void el.offsetWidth; el.classList.add('cambio'); // destello suave al cambiar de contenido
+      }
+      etiqueta.textContent = e; titulo.textContent = texto; ultimo = texto;
+      el.setAttribute('aria-label', `${e}: ${texto}`);
+      punto.classList.toggle('pulso', !!pulso);
+      el.classList.remove('oculta'); el.inert = false;
+    },
+    ocultar() { el.classList.add('oculta'); el.inert = true; ultimo = ''; }
   };
 }
 

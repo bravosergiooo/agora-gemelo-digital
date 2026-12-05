@@ -25,6 +25,15 @@
   </div>
 </header>
 
+<!-- Aviso de próxima parada (píldora tipo «isla», arriba en el centro). No bloquea: se oculta sola al pasar la estación. -->
+<div id="pildora" class="oculta" role="status" aria-live="polite" inert>
+  <span class="pildora-punto" aria-hidden="true"></span>
+  <div class="pildora-texto"><small class="pildora-etiqueta">Próxima parada</small><b class="pildora-titulo"></b></div>
+  <button id="pildora-ver" class="pildora-ver">Ver pieza</button>
+  <button id="pildora-escuchar" class="pildora-icono" aria-label="Escuchar la pieza"></button>
+  <button id="pildora-cerrar" class="pildora-icono" aria-label="Cerrar el aviso"></button>
+</div>
+
 <!-- Galería: una tarjeta por módulo de contenidos.js (las crea codigo/src/pasajero.js) -->
 <section id="galeria" aria-label="Galería de piezas" aria-roledescription="carrusel">
   <div id="galeria-pista"></div>

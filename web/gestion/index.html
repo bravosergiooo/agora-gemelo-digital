@@ -2,105 +2,187 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<!-- Web de GESTIÓN (uso interno del personal, pensada para escritorio).
+<!-- Web de GESTIÓN · Centro de control (uso interno del personal, pensada para escritorio).
+     Vagón en vista aérea seccionada a 1,10 m + barra de capas (sistemas). Cada capa tiñe sus elementos en el 3D
+     y muestra en los paneles laterales solo sus métricas y controles. Sin scroll.
      <base href="../"> hace que todas las rutas (app.js, estilos.css, modelos/, draco/, media/)
      se busquen en la carpeta principal: así no se duplica nada. -->
 <base href="../">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>ÁGORA · Gestión del vagón</title>
+<title>ÁGORA · Centro de Control</title>
+<link rel="icon" href="marca/recurso-castano.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilos.css">
 </head>
-<body data-app="gestion">
+<body data-app="gestion" data-capa="general">
 <div id="escena"></div>
 <div id="etiquetas"></div>
 <div id="marca-destino" class="oculto"></div>
 
-<header id="cabecera">
-  <div class="marca"><strong id="nombre-proyecto">ÁGORA</strong><span id="subtitulo">Gestión del vagón</span></div>
-  <span class="insignia">Gestión</span>
+<header id="cabecera" class="vidrio-g">
+  <div class="marca"><strong id="nombre-proyecto">ÁGORA</strong><span id="subtitulo">Centro de Control</span></div>
+  <div class="convoy" aria-label="Estado del convoy">
+    <span class="dato"><small>Velocidad</small><b id="g-vel">0</b><small>km/h</small></span>
+    <span class="dato"><small>Puertas</small><b id="g-puertas">–</b></span>
+  </div>
+  <span id="sync" class="sync" role="status" title="Latido de la web del pasajero abierta en este navegador"><i aria-hidden="true"></i><span>Pantalla de sala sin conectar</span></span>
   <div class="acciones">
-    <div class="segmentado" id="selector-vista">
-      <button data-vista="aerea" class="activo" title="Ver todo el vagón desde arriba">Vista aérea</button>
-      <button data-vista="paseo" title="Recorrer el vagón a la altura de los ojos">Paseo</button>
-    </div>
-    <button id="btn-voz" class="boton" title="Narraciones por voz">Voz: sí</button>
-    <label class="boton" title="Cargar un modelo .glb exportado de Blender">Cargar modelo<input type="file" id="input-glb" accept=".glb,.gltf" hidden></label>
-    <a class="boton" href="./" target="agora-pasajero" title="Abre la web del pasajero en otra pestaña; sigue el viaje y el ambiente que se controlan aquí">Ver web del pasajero ↗</a>
+    <label class="boton" title="Cargar un modelo .glb exportado de Blender o Fusion">Cargar .glb<input type="file" id="input-glb" accept=".glb,.gltf" hidden></label>
+    <a class="boton primario" href="./" target="agora-pasajero" title="Abre la web del pasajero en otra pestaña; sigue el viaje, la iluminación y los avisos que se controlan aquí">Abrir pantalla pasajero ↗</a>
   </div>
 </header>
 
-<aside id="ficha" class="panel oculto" aria-live="polite">
-  <button class="cerrar" id="ficha-cerrar" aria-label="Cerrar">×</button>
-  <div class="ficha-num" id="ficha-num"></div>
-  <h2 id="ficha-titulo"></h2>
-  <div class="ficha-lugar" id="ficha-lugar"></div>
-  <img id="ficha-imagen" alt="" hidden>
-  <p id="ficha-texto"></p>
-  <div class="fila">
-    <button class="boton primario" id="ficha-escuchar">Escuchar</button>
-    <button class="boton" id="ficha-anterior">‹ Anterior</button>
-    <button class="boton" id="ficha-siguiente">Siguiente ›</button>
-  </div>
+<!-- Barra de sistemas / capas (teclas 1 a 5) -->
+<nav id="capas" class="vidrio-g" aria-label="Sistemas del vagón">
+  <button data-capa="general" class="activo" aria-pressed="true" title="General / Vitales (1)"><i></i>General</button>
+  <button data-capa="iluminacion" aria-pressed="false" title="Iluminación y escenas (2)"><i></i>Iluminación</button>
+  <button data-capa="modulos" aria-pressed="false" title="Módulos y exposición (3)"><i></i>Módulos</button>
+  <button data-capa="mantenimiento" aria-pressed="false" title="Materiales y mantenimiento (4)"><i></i>Materiales</button>
+  <button data-capa="clima" aria-pressed="false" title="Clima y energía (5)"><i></i>Clima</button>
+</nav>
+
+<!-- ============ Panel izquierdo ============ -->
+<aside id="panel-izq" class="panel-g" aria-label="Métricas de la capa">
+  <section data-capa="general">
+    <h3>Vitales <small>sensores simulados</small></h3>
+    <div class="tarjeta-g vital">
+      <svg class="anillo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="pista-anillo"/><circle cx="32" cy="32" r="26" id="g-ocu-arco" class="arco"/></svg>
+      <div><span class="rotulo">Ocupación</span><b id="g-ocu">0/40</b><small id="g-ocu-estado"></small></div>
+    </div>
+    <div class="tarjeta-g">
+      <span class="rotulo">CO₂</span>
+      <div class="valor-fila"><b id="g-co2">450</b><small>ppm</small><span class="estado" id="g-co2-estado"></span></div>
+      <div class="escala"><span class="barra"><i id="g-co2-barra"></i></span><span class="marca-umbral" style="left:50%" title="Umbral 800 ppm"></span></div>
+      <div class="escala-txt"><span>400</span><span>800</span><span>1200</span></div>
+    </div>
+    <div class="tarjeta-g">
+      <span class="rotulo">Temperatura · Humedad</span>
+      <div class="valor-fila"><b id="g-temp">21,8 °C · 44 %</b></div>
+      <div class="doble-barra"><span class="barra"><i id="g-temp-barra"></i></span><span class="barra"><i id="g-hum-barra"></i></span></div>
+    </div>
+    <div class="tarjeta-g">
+      <span class="rotulo">Consumo</span>
+      <div class="valor-fila"><b id="g-kw">4,2 kW</b></div>
+      <span class="barra"><i id="g-kw-barra"></i></span>
+      <small id="g-kw-desglose" class="nota-g"></small>
+    </div>
+  </section>
+
+  <section data-capa="iluminacion" hidden>
+    <h3>Escenas de iluminación</h3>
+    <div id="g-escenas" class="escenas">
+      <button data-escena="dia"><span class="muestra dia"></span>Día</button>
+      <button data-escena="noche"><span class="muestra noche"></span>Noche</button>
+      <button data-escena="calma"><span class="muestra calma"></span>Calma TEA</button>
+    </div>
+    <div class="tarjeta-g">
+      <label class="rotulo" for="g-intensidad">Intensidad</label>
+      <div class="regulador"><input type="range" id="g-intensidad" min="20" max="100" step="5" value="100"><b id="g-intensidad-valor">100 %</b></div>
+    </div>
+    <div class="tarjeta-g">
+      <span class="rotulo">Raíles electrificados</span>
+      <p class="nota-g" id="g-luz-info"></p>
+      <p class="nota-g">Perfil de aluminio 22 × 16 mm a 45°, con focos orientables. Las escenas y la intensidad llegan también a la pantalla del pasajero.</p>
+    </div>
+  </section>
+
+  <section data-capa="modulos" hidden>
+    <h3>Distribución</h3>
+    <div id="g-dist" class="opciones-g"></div>
+    <h3>Módulos <small id="g-mod-cuenta"></small></h3>
+    <ul id="g-lista-modulos" class="lista-modulos"></ul>
+  </section>
+
+  <section data-capa="mantenimiento" hidden>
+    <h3>Estado de las piezas</h3>
+    <table class="tabla-g" aria-label="Desgaste de las piezas"><thead><tr><th>Pieza</th><th>Desgaste</th><th></th><th>Cambio</th></tr></thead><tbody id="tabla-piezas"></tbody></table>
+    <div class="leyenda-g"><span><i class="ok"></i>Bien</span><span><i class="aviso"></i>Vigilar</span><span><i class="mal"></i>Sustituir pronto</span></div>
+  </section>
+
+  <section data-capa="clima" hidden>
+    <h3>Calidad del aire</h3>
+    <div class="tarjeta-g">
+      <div class="valor-fila"><span class="rotulo">CO₂</span><b id="g-clima-co2">450 ppm</b></div>
+      <div class="caja-grafica"><canvas class="grafica" id="g-graf-co2" aria-label="Evolución del CO₂ (ppm), umbral 800"></canvas><p class="grafica-vacia">Inicia el viaje para registrar datos</p></div>
+      <small class="nota-g">Últimos 90 min · línea discontinua: 800 ppm</small>
+    </div>
+    <div class="tarjeta-g">
+      <div class="valor-fila"><span class="rotulo">Temperatura</span><b id="g-clima-temp">21,8 °C</b></div>
+      <div class="caja-grafica"><canvas class="grafica" id="g-graf-temp" aria-label="Evolución de la temperatura (°C)"></canvas><p class="grafica-vacia">Inicia el viaje para registrar datos</p></div>
+    </div>
+  </section>
 </aside>
 
-<aside id="panel-gestion" class="panel">
-  <section>
+<!-- ============ Panel derecho ============ -->
+<aside id="panel-der" class="panel-g" aria-label="Controles de la capa">
+  <section data-capa="general">
     <h3>Viaje</h3>
-    <svg id="mapa" viewBox="0 0 120 120" aria-label="Mapa de la ruta"></svg>
-    <div class="kpis">
-      <div class="kpi"><span>Velocidad</span><b id="g-vel">0</b><small>km/h</small></div>
-      <div class="kpi"><span>Posición</span><b id="g-gps" class="peq">–</b></div>
-      <div class="kpi"><span>Puertas</span><b id="g-puertas">–</b></div>
+    <div class="tarjeta-g viaje-g">
+      <svg id="mapa" viewBox="0 0 120 120" aria-label="Mapa de la ruta"></svg>
+      <dl><dt>Tramo</dt><dd id="g-tramo">–</dd><dt>Próxima llegada</dt><dd id="g-llegada">–</dd><dt>Posición</dt><dd id="g-gps">–</dd></dl>
     </div>
-  </section>
-  <section>
-    <h3>Ambiente <small>(sensores simulados)</small></h3>
-    <div class="kpis">
-      <div class="kpi"><span>Ocupación</span><b id="g-ocu">0</b><small id="g-aforo"></small><canvas class="mini" id="sp-ocu" width="120" height="28"></canvas></div>
-      <div class="kpi"><span>CO2</span><b id="g-co2">0</b><small>ppm</small><canvas class="mini" id="sp-co2" width="120" height="28"></canvas></div>
-      <div class="kpi"><span>Temperatura</span><b id="g-temp">0</b><small>°C</small></div>
-      <div class="kpi"><span>Humedad</span><b id="g-hum">0</b><small>%</small></div>
-      <div class="kpi"><span>Consumo</span><b id="g-kw">0</b><small>kW</small></div>
-      <div class="kpi"><span>Ventilación</span><b id="g-vent">Normal</b></div>
-    </div>
-  </section>
-  <section>
-    <h3>Control</h3>
-    <label class="campo">Distribución <select id="sel-distribucion"></select></label>
-    <label class="campo">Perfil de ambiente
-      <select id="sel-ambiente">
-        <option value="dia">Día</option><option value="noche">Noche</option><option value="calma">Calma (TEA)</option>
-      </select></label>
-    <div class="fila">
-      <button class="boton" id="btn-vent">Ventilación reforzada</button>
-      <button class="boton" id="btn-aviso">Avisar a la próxima estación</button>
-    </div>
-  </section>
-  <section>
-    <h3>Mantenimiento predictivo</h3>
-    <table id="tabla-piezas"><thead><tr><th>Pieza</th><th>Desgaste</th><th>Sustituir en</th></tr></thead><tbody></tbody></table>
-  </section>
-  <section>
     <h3>Registro</h3>
     <ul id="registro"></ul>
+  </section>
+
+  <section data-capa="iluminacion" hidden>
+    <h3>Consumo lumínico</h3>
+    <div class="tarjeta-g">
+      <div class="valor-fila"><b id="g-luz-kw">1,80 kW</b><small>ahora</small></div>
+      <div class="caja-grafica"><canvas class="grafica" id="g-graf-luz" aria-label="Evolución del consumo de iluminación (kW)"></canvas><p class="grafica-vacia">Inicia el viaje para registrar datos</p></div>
+      <small class="nota-g">Últimos 90 min de viaje</small>
+    </div>
+    <h3>Elemento seleccionado</h3>
+    <div class="tarjeta-g inspector" id="g-insp-iluminacion"></div>
+  </section>
+
+  <section data-capa="modulos" hidden>
+    <h3>Inspector</h3>
+    <div class="tarjeta-g inspector" id="g-insp-modulo"></div>
+    <h3>Aviso al pasajero</h3>
+    <div class="tarjeta-g">
+      <span class="rotulo">Próxima estación</span>
+      <p class="destino-aviso" id="g-aviso-destino">–</p>
+      <button class="boton primario ancho" id="btn-aviso">Lanzar aviso de próxima estación</button>
+      <small class="nota-g">Sale como píldora en la pantalla del pasajero y resalta el módulo.</small>
+    </div>
+  </section>
+
+  <section data-capa="mantenimiento" hidden>
+    <h3>Pieza seleccionada</h3>
+    <div class="tarjeta-g inspector" id="g-detalle-pieza"></div>
+  </section>
+
+  <section data-capa="clima" hidden>
+    <h3>Ventilación</h3>
+    <div class="tarjeta-g">
+      <div class="interruptor-fila">
+        <div><span class="rotulo">Ventilación reforzada</span><small id="g-vent" class="nota-g">Normal</small></div>
+        <button id="btn-vent" class="interruptor" role="switch" aria-checked="false" aria-label="Ventilación reforzada"><span></span></button>
+      </div>
+      <small class="nota-g">Se activa sola si el CO₂ supera 800 ppm.</small>
+      <div class="valor-fila"><span class="rotulo">Humedad</span><b id="g-clima-hum">44 %</b></div>
+    </div>
+    <div class="tarjeta-g">
+      <div class="valor-fila"><span class="rotulo">Consumo total</span><b id="g-clima-kw">4,2 kW</b></div>
+      <div class="caja-grafica"><canvas class="grafica" id="g-graf-kw" aria-label="Evolución del consumo total (kW)"></canvas><p class="grafica-vacia">Inicia el viaje para registrar datos</p></div>
+    </div>
+    <h3>Elemento seleccionado</h3>
+    <div class="tarjeta-g inspector" id="g-insp-clima"></div>
   </section>
 </aside>
 
 <div id="aviso" class="oculto"></div>
 
-<div id="mandos-paseo" class="oculto">
-  <button data-mov="izq" aria-label="Izquierda">◀</button>
-  <div><button data-mov="del" aria-label="Avanzar">▲</button><button data-mov="atr" aria-label="Retroceder">▼</button></div>
-  <button data-mov="der" aria-label="Derecha">▶</button>
-</div>
-
-<footer id="viaje">
-  <button id="btn-play" class="boton primario" aria-label="Iniciar viaje">▶ Iniciar viaje</button>
-  <select id="sel-velocidad" title="Velocidad de la simulación">
-    <option value="30">x30</option><option value="60" selected>x60</option><option value="120">x120</option>
-  </select>
-  <div id="pista" class="interactiva" title="Pulsa para saltar a ese momento del viaje"><div id="pista-relleno"></div><div id="tren-marca"></div></div>
+<!-- Barra inferior de ruta -->
+<footer id="viaje" class="vidrio-g">
+  <button id="btn-play" class="boton primario" aria-pressed="false">▶ Iniciar</button>
+  <div class="segmentado" id="sel-velocidad" role="group" aria-label="Velocidad de la simulación">
+    <button data-factor="1" title="Tiempo real">x1</button><button data-factor="10" class="activo">x10</button><button data-factor="60">x60</button>
+  </div>
+  <button id="btn-est-ant" class="boton icono" aria-label="Estación anterior" title="Estación anterior">⏮</button>
+  <div id="pista" class="interactiva" title="Pulsa una estación o un punto de la línea para saltar"><div id="pista-relleno"></div><div id="tren-marca"></div></div>
+  <button id="btn-est-sig" class="boton icono" aria-label="Siguiente estación" title="Siguiente estación">⏭</button>
   <div class="viaje-info"><b id="v-hora">10:00</b><span id="v-prox">En A Coruña</span></div>
 </footer>
 

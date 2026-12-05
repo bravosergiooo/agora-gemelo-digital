@@ -13,6 +13,10 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   (Galería · Pasear · Vista aérea · Audio) y paseo con colisiones. Sin ficha lateral ni pantalla de bienvenida.
 - Entradilla animada del logo al abrir la web del pasajero y tras la inactividad (se salta tocando la pantalla). En gestión no sale.
 - Identidad visual aplicada a la UI: marrón #663F34, beige #F2EBE7, negro #222223, azul #7BA4DB y verde oliva #B4A91F; **Monument Extended** (títulos) y **Basier Square** (texto); botones en píldora; el logo sustituye al texto «ÁGORA» de la cabecera y la bienvenida.
+- **Gestión = centro de control por capas** (sin paseo ni panel con scroll): cabecera con estado del convoy y testigo de
+  la pantalla del pasajero, barra de 5 capas, paneles laterales por capa y línea de ruta abajo. Vagón en maqueta clay.
+- **Rendimiento:** las dos webs dibujan bajo demanda (sin bucle continuo cuando nada se mueve). Avisos de próxima parada
+  del pasajero en una píldora arriba (no bloquea).
 - Web del pasajero **compacta y minimalista**: cabecera sin bloque, en crema (logo + contador de próxima parada + bombilla de modo calma), tarjetas más pequeñas con texto corto (el completo sale en «Ampliar»), botones del visor solo con icono, dock con nombre solo en la vista activa y panel de audio sin texto explicativo.
 
 ## Decisiones tomadas
@@ -49,14 +53,50 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Vidrio claro `rgba(250,248,245,.72)` por defecto y oscuro `rgba(28,24,22,.65)` con el perfil «noche» (`body.escena-oscura`).
   Variables `--vidrio-*` al inicio del bloque Liquid Glass de `estilos.css`. Acento castaño = el oficial #663F34.
 
+- **Render bajo demanda** (`main.js`): no hay `requestAnimationFrame` continuo. `pedirRender()` pide un fotograma y
+  `despertar()` mantiene el bucle mientras haya movimiento (inercia de la cámara, paseo, animación); después se para.
+  La simulación va aparte en un temporizador de 5 Hz (`pasoSimulacion`) que no dibuja. Si añadís algo que cambie la
+  escena, llamad a `pedirRender()` o no se verá. En la galería el vagón de fondo se dibuja una vez a resolución 0,35
+  (sustituye al `filter: blur` del CSS). El visor 3D de la galería solo dibuja la tarjeta central y solo mientras gira.
+- **Liquid Glass ligero:** `backdrop-filter` solo en la tarjeta central, la píldora, el dock, el botón/panel de audio y
+  las barras de gestión (cabecera, capas, ruta). Tarjetas laterales, botones del visor, etiquetas y paneles: translúcidos sin desenfoque.
+- **Clay solo en gestión** (corrección de bravotori): el pasajero mantiene las texturas realistas. `materiales({ clay: true })`
+  en `vagon.js` (blanco roto #F2EFE9 carcasa/suelo, arena #D8CFC6 bajo 1,05 m); con `.glb`, `clayEnGLB()` en `main.js`.
+  Gestión usa `NeutralToneMapping` para que esos colores se vean tal cual.
+- **Capas de gestión** (`codigo/src/gestion.js`): cada malla se reconoce por `userData.sistema` (`iluminacion`, `clima`),
+  `userData.pieza` (claves de `piezas` en `contenidos.js`: tapiceria, pantallas, focos, baldosas, sensores, garra) o
+  `userData.modulo`. En los `.glb` se deducen del nombre del objeto (`etiquetarPorNombre`: rail/foco/luz, sensor/conducto/hvac,
+  banco/cojin, pantalla, baldosa/suelo, garra/grua...). Lo resaltado no se corta, así raíles y sensores del techo se ven sobre la sección.
+  Colores: ámbar #D99B26, castaño #673C33, verde #3D5A45 → naranja #D24C19, azul #5B84B1.
+- **Intervenciones del pasajero:** una sola píldora (`#pildora`, `crearPildora` en `pasajero.js`); si llega otra, se actualiza.
+  Se oculta al salir de la estación (o 3 min después de un punto de interés). Voz automática solo a x1, con narraciones
+  activas y fuera del modo calma; si ya suena una, la nueva espera. Sin luz de foco ni cámara forzada.
+- **Velocidades:** x1 (tiempo real), x10 y x60; gestión arranca en x10 y la demo del pasajero sin gestión también va a x10.
+- **Enlace entre webs** (`BroadcastChannel('agora-gemelo')`): gestión manda `{tipo:'estado', t, enMarcha, factor, perfil,
+  dist, intensidad}` cada segundo y `{tipo:'intervencion', ficha, k, nombre}` al lanzar un aviso; el pasajero manda
+  `{tipo:'latido'}` cada 2 s (testigo de la cabecera de gestión). El pasajero sigue aceptando mensajes sin `tipo`.
+
 ## Pendiente / ideas
 - Cuando lleguen los `.glb`, revisar que cada `MOD_..` se vea bien encuadrado en su tarjeta y que las colisiones encajen.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
+- Gestión está pensada para escritorio (1280 px o más); en pantallas estrechas la barra de capas baja sobre la ruta, pero no hay diseño móvil.
+- Probar el rendimiento real en una tableta o un portátil con gráficos integrados (aquí se ha comprobado que el bucle se para en reposo).
+- Con los `.glb` reales, revisar que los nombres de raíles, sensores y piezas activen bien las capas de gestión.
 
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · bravotori · Rendimiento, gestión por capas y avisos no invasivos
+Tres bloques pedidos juntos. (1) **Rendimiento:** render bajo demanda en las dos webs (el bucle se detiene en reposo y con la
+escena tapada por la galería), simulación en un temporizador aparte, visor de la galería solo para la tarjeta central y solo
+mientras gira, sin `preserveDrawingBuffer`, sin luces puntuales (hemisférica + 2 direccionales), sin `filter: blur` en tarjetas
+laterales ni en el fondo de la galería y `backdrop-filter` solo en tarjeta central, píldora y barras. (2) **Gestión rehecha** como
+centro de control por capas sin scroll (`gestion.js` nuevo, `web/gestion/index.html` reescrito): sin paseo, sin teclado WASD ni
+ficha lateral; vagón en clay (el pasajero mantiene texturas, corrección de bravotori); 5 capas que tiñen sus elementos y cambian
+los paneles; nuevos conductos y sensores en el vagón de prueba; velocidades x1/x10/x60 y salto entre estaciones. (3) **Pasajero:**
+el aviso de próxima parada pasa a una píldora arriba (sin cámara forzada ni atenuar luces), resaltado suave del módulo, sin
+apilar avisos, sin voz automática a más de x1 ni en calma. `contenidos.js`: las piezas llevan `clave`. `app.js` recompilado.
 ### 2026-12-05 · identidad gráfica · Audio en la esquina inferior derecha, fuera del dock
 El botón de audio sale del dock (que queda con Galería · Pasear · Vista aérea) y pasa a ser un botón redondo de vidrio de 54 px en la esquina inferior derecha, solo con icono (`aria-label` «Audio y narración»). El panel de narración se despliega encima de él, anclado a la derecha (520 px máx.). Mismos ids y misma lógica en `main.js`; es cambio de HTML y CSS (el `app.js` se recompila igualmente).
 

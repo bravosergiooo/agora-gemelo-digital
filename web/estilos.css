@@ -31,40 +31,11 @@ a.boton{text-decoration:none;display:inline-block;color:inherit}
 .panel{position:fixed;background:rgba(255,252,247,.96);border:1px solid var(--linea);border-radius:22px;box-shadow:var(--sombra);z-index:9}
 .panel h3{margin:0 0 10px;font-family:var(--fuente-titulo);font-size:10px;font-weight:400;text-transform:uppercase;letter-spacing:.12em;color:var(--castano)}
 .panel h3 small{font-family:var(--fuente-texto);text-transform:none;letter-spacing:0;color:var(--gris);font-weight:400}
-#panel-piezas{left:16px;top:84px;width:240px;padding:14px;max-height:calc(100% - 180px);overflow:auto}
-#lista-piezas{list-style:none;margin:0;padding:0}
-#lista-piezas li{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:14px;cursor:pointer;font-size:14px}
-#lista-piezas li.activo{background:var(--crema)}
 @media (hover:hover){#lista-piezas li:hover{background:var(--crema)}}
 .num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--castano);color:#fff;display:grid;place-items:center;font-family:var(--fuente-titulo);font-size:10px;font-weight:400}
 .nota{font-size:12px;color:var(--gris);margin:8px 0 0}
-#ficha{right:16px;top:84px;width:360px;padding:18px 18px 16px;max-height:calc(100% - 180px);overflow:auto;transition:transform .25s,opacity .25s}
-body.modo-gestion #ficha{right:392px}
-#ficha.oculto{transform:translateX(30px);opacity:0;pointer-events:none}
-#ficha h2{margin:4px 0 6px;font-family:var(--fuente-titulo);font-size:16px;font-weight:400;line-height:1.25}
-.ficha-num{font-family:var(--fuente-titulo);font-size:10px;letter-spacing:.1em;color:var(--gris)}
-.ficha-lugar{font-size:13px;color:var(--castano);margin-bottom:10px}
-#ficha img{width:100%;border-radius:14px;margin-bottom:8px}
-#ficha p{line-height:1.5;font-size:15px}
 .cerrar{position:absolute;right:10px;top:8px;border:0;background:none;font-size:24px;cursor:pointer;color:var(--gris)}
 .fila{display:flex;gap:8px;flex-wrap:wrap}
-#panel-gestion{right:16px;top:84px;bottom:86px;width:360px;padding:14px;overflow:auto}
-#panel-gestion section{padding:10px 0;border-bottom:1px solid var(--crema-2)}
-#panel-gestion section:last-child{border:0}
-#mapa{float:right;width:96px;height:96px;margin:-28px 0 0 8px}
-.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.kpi{background:var(--crema);border-radius:14px;padding:7px 8px;display:flex;flex-direction:column;min-width:0}
-.kpi span{font-size:11px;color:var(--gris)}
-.kpi b{font-family:var(--fuente-titulo);font-size:14px;font-weight:400;font-variant-numeric:tabular-nums}
-.kpi b.peq{font-family:var(--fuente-texto);font-size:12px;font-weight:400;line-height:1.3}
-.kpi small{font-size:11px;color:var(--gris)}
-.kpi b.ok{color:var(--ok)}.kpi b.aviso{color:var(--aviso)}.kpi b.mal{color:var(--mal)}
-canvas.mini{width:100%;height:28px;margin-top:4px}
-.campo{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;margin-bottom:8px}
-.campo select{flex:1;max-width:200px;padding:6px 10px;border-radius:999px;border:1px solid var(--linea);background:#fff}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-weight:400;color:var(--gris);font-size:11px;padding:4px 2px}
-td{padding:5px 2px;border-top:1px solid var(--crema-2)}
 .barra{height:6px;background:var(--crema-2);border-radius:3px;overflow:hidden;width:70px;display:inline-block;vertical-align:middle;margin-right:6px}
 .barra i{display:block;height:100%}
 #registro{list-style:none;padding:0;margin:0;font-size:12.5px;max-height:180px;overflow:auto}
@@ -75,8 +46,6 @@ td{padding:5px 2px;border-top:1px solid var(--crema-2)}
 #aviso.oculto{opacity:0;pointer-events:none}
 #aviso b{color:var(--oliva)}
 #viaje{position:fixed;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;background:rgba(255,252,247,.96);border:1px solid var(--linea);border-radius:26px;box-shadow:var(--sombra);padding:10px 14px;z-index:10}
-body.modo-gestion #viaje{right:392px}
-#sel-velocidad{padding:7px 10px;border-radius:999px;border:1px solid var(--linea);background:#fff}
 #pista{position:relative;flex:1;height:44px;min-width:200px}
 #pista.interactiva{cursor:pointer}
 #pista::before{content:"";position:absolute;left:0;right:0;top:14px;height:4px;background:var(--crema-2);border-radius:2px}
@@ -90,21 +59,16 @@ body.modo-gestion #viaje{right:392px}
 .viaje-info{display:flex;flex-direction:column;min-width:170px;text-align:right;font-size:13px}
 .viaje-info b{font-family:var(--fuente-titulo);font-size:14px;font-weight:400;font-variant-numeric:tabular-nums}
 #etiquetas{position:fixed;inset:0;pointer-events:none;z-index:5}
-.etiqueta{position:absolute;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px}
+.etiqueta{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;will-change:transform}
 .etiqueta .num{box-shadow:0 0 0 3px rgba(255,255,255,.85)}
 .etiqueta span.t{background:rgba(255,252,247,.96);padding:4px 10px;border-radius:999px;font-weight:400;font-size:12px;display:none;white-space:nowrap}
 .etiqueta.activo span.t{display:block}
 @media (hover:hover){.etiqueta:hover span.t{display:block}}
 .etiqueta.activo .num{background:var(--crema);color:var(--castano);box-shadow:0 0 0 3px var(--azul)}
-#mandos-paseo{position:fixed;left:16px;bottom:92px;display:flex;align-items:center;gap:4px;z-index:9}
-#mandos-paseo div{display:flex;flex-direction:column;gap:4px}
-#mandos-paseo button{width:44px;height:44px;border-radius:50%;border:1px solid var(--linea);background:rgba(255,255,255,.95);font-size:16px;cursor:pointer}
-#mandos-paseo.oculto{display:none}
 #soltar{position:fixed;inset:0;background:rgba(74,44,36,.5);color:#fff;font-size:28px;display:grid;place-items:center;z-index:50}
 #soltar.oculto{display:none}
 body.calma *{transition:none!important;animation:none!important}
 /* ---------- comunes a las dos webs ---------- */
-.insignia{background:var(--tinta);color:#fff;font-family:var(--fuente-titulo);font-size:9px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
 #marca-destino{position:fixed;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px var(--castano);pointer-events:none;z-index:6}
 #marca-destino.oculto{display:none}
 #marca-destino.activa{animation:onda .7s ease-out forwards}
@@ -122,16 +86,9 @@ body.modo-pasajero .marca span{font-size:14px}
 body.modo-pasajero .boton{min-height:52px;padding:10px 20px;font-size:17px;border-radius:999px}
 body.modo-pasajero .segmentado{padding:4px;border-radius:999px}
 body.modo-pasajero .segmentado button{min-height:48px;padding:8px 22px;font-size:17px;border-radius:999px}
-body.modo-pasajero .boton:active,body.modo-pasajero .segmentado button:active,body.modo-pasajero #lista-piezas li:active{transform:scale(.97)}
-body.modo-pasajero #panel-piezas{top:96px;width:280px;max-height:calc(100% - 200px)}
-body.modo-pasajero #lista-piezas li{min-height:56px;font-size:16px;padding:8px 8px}
+body.modo-pasajero .boton:active,body.modo-pasajero .segmentado button:active{transform:scale(.97)}
 body.modo-pasajero .num{width:34px;height:34px;font-size:12px}
 body.modo-pasajero .nota{font-size:14px}
-body.modo-pasajero #ficha{top:96px;width:400px;max-height:calc(100% - 210px);padding:22px 22px 18px}
-body.modo-pasajero #ficha h2{font-size:18px;padding-right:44px}
-body.modo-pasajero #ficha p{font-size:17px;line-height:1.55}
-body.modo-pasajero .ficha-num{font-size:12px}
-body.modo-pasajero .ficha-lugar{font-size:15px}
 body.modo-pasajero .cerrar{width:52px;height:52px;right:6px;top:6px;font-size:32px;border-radius:50%}
 body.modo-pasajero .etiqueta{padding:6px}  /* amplía la zona que se puede tocar */
 body.modo-pasajero .etiqueta .num{width:42px;height:42px;font-size:14px}
@@ -143,30 +100,15 @@ body.modo-pasajero .viaje-info span{font-size:15px}
 body.modo-pasajero #aviso{font-size:18px;bottom:104px;max-width:640px;padding:14px 22px}
 #ayuda-tactil{position:fixed;left:50%;top:96px;transform:translateX(-50%);background:rgba(74,44,36,.88);color:#fff;font-size:16px;padding:10px 20px;border-radius:999px;z-index:8;pointer-events:none;transition:opacity .4s;text-align:center;max-width:min(520px,calc(100% - 32px))}
 #ayuda-tactil.oculto{opacity:0}
-#bienvenida{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(102,63,52,.6);backdrop-filter:blur(3px);cursor:pointer;transition:opacity .7s ease .1s}
-#bienvenida.oculto{display:none}
-.bienvenida-caja{background:var(--crema);border-radius:32px;padding:40px 44px;max-width:520px;margin:16px;text-align:center;box-shadow:var(--sombra)}
-.bienvenida-caja strong{display:block;width:min(100%,320px);height:54px;margin:2px auto 6px;background:url("marca/logo-marron.svg") center/contain no-repeat;font-size:0;color:transparent}
-.bienvenida-caja p{font-size:20px;margin:10px 0 18px}
-.bienvenida-caja ul{list-style:none;padding:0;margin:0 0 26px;text-align:left;font-size:18px;line-height:2}
-.bienvenida-caja li b{color:var(--castano)}
-.boton.grande{font-size:20px;padding:14px 30px;min-height:56px;display:inline-block}
 
 @media (max-width:900px){
-  #panel-piezas{display:none}
-  #ficha{left:12px;right:12px;width:auto;top:auto;bottom:90px;max-height:50%}
-  body.modo-gestion #ficha{right:12px}
-  #panel-gestion{left:12px;right:12px;width:auto;top:auto;bottom:86px;height:45%}
-  body.modo-gestion #viaje{right:16px}
   .viaje-info{min-width:0}
   .marca span{display:none}
-  body.modo-pasajero #ficha{width:auto;top:auto;max-height:55%}
 }
 
 /* ---------- entradilla del logo (la anima codigo/src/entradilla.js) ----------
    El div va en index.html para que el marrón tape la web desde el primer pintado. */
 #entradilla{position:fixed;inset:0;z-index:100;background:var(--castano);touch-action:none;cursor:pointer}
-body.con-entradilla #bienvenida{opacity:0;pointer-events:none}
 
 /* =====================================================================
    WEB DEL PASAJERO · LIQUID GLASS
@@ -188,7 +130,7 @@ body.modo-pasajero .vidrio{position:relative;background:var(--vidrio-fondo);colo
   border:1px solid var(--vidrio-borde);box-shadow:var(--vidrio-sombra)}
 /* brillo especular: un reflejo fino en el borde superior */
 body.modo-pasajero .vidrio::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(180deg,var(--vidrio-brillo),rgba(255,255,255,0) 38%);opacity:.55;mix-blend-mode:soft-light}
+  background:linear-gradient(180deg,var(--vidrio-brillo),rgba(255,255,255,0) 38%);opacity:.35}
 
 /* ---- cabecera flotante (píldora) */
 body.modo-pasajero #cabecera{top:var(--hueco);left:var(--hueco);right:var(--hueco);margin:0 auto;max-width:1180px;
@@ -212,8 +154,10 @@ body.modo-pasajero #galeria.oculto{display:none}
 .tarjeta{grid-area:1/1;width:min(440px,72vw);height:100%;max-height:680px;border-radius:var(--radio-tarjeta);overflow:hidden;
   display:flex;flex-direction:column;transform-style:preserve-3d;will-change:transform;cursor:pointer;
   transition:width .35s ease,max-height .35s ease}
-.tarjeta.lateral{filter:blur(var(--desenfoque));-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(250,248,245,.55)}
-body.escena-oscura .tarjeta.lateral{background:rgba(28,24,22,.6)}
+/* tarjetas laterales: sin desenfoque (ni de fondo ni propio). Vidrio «sólido» translúcido con un degradado suave */
+.tarjeta.lateral{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  background:linear-gradient(180deg,rgba(252,250,247,.9),rgba(240,233,228,.84))}
+body.escena-oscura .tarjeta.lateral{background:linear-gradient(180deg,rgba(44,38,35,.9),rgba(28,24,22,.86))}
 .tarjeta-visor{position:relative;flex:1 1 52%;min-height:0;margin:10px 10px 0;border-radius:calc(var(--radio-tarjeta) - 8px);overflow:hidden;
   background:radial-gradient(circle at 50% 38%,#fbf8f5 0%,#efe6df 55%,#e3d6cc 100%)}
 body.escena-oscura .tarjeta-visor{background:radial-gradient(circle at 50% 38%,#4a3f39 0%,#2d2522 70%)}
@@ -265,8 +209,7 @@ body.modo-pasajero #dock{display:flex;position:fixed;left:50%;bottom:var(--hueco
 #dock #btn-audio{border-radius:999px}
 #dock #btn-audio.activo{background:rgba(102,63,52,.14);color:var(--castano);box-shadow:inset 0 0 0 2px var(--castano)}
 body.escena-oscura #dock #btn-audio.activo{background:rgba(242,235,231,.12);color:var(--crema);box-shadow:inset 0 0 0 2px var(--crema)}
-/* en la galería, el vagón de fondo se ve algo desenfocado, como un fondo de museo */
-body.modo-pasajero[data-vista="galeria"] #escena{filter:blur(3px) saturate(1.05);transform:scale(1.02)}
+/* en la galería, el vagón de fondo se dibuja una vez a baja resolución (main.js): se ve suave sin filtros CSS */
 @media (max-width:760px){#dock button{padding:0 14px;font-size:0;gap:0}#dock button [data-icono] svg{width:26px;height:26px}}
 
 /* ---- panel de audio y narración de ruta */
@@ -286,9 +229,8 @@ body.modo-pasajero #panel-audio .cerrar{background:rgba(255,255,255,.4);color:va
 body.modo-pasajero #aviso{bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 70px);background:rgba(74,44,36,.82);
   -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.2);border-radius:999px;z-index:32}
 body.modo-pasajero[data-vista="galeria"] #aviso{bottom:auto;top:calc(var(--hueco) + 84px)}
-body.modo-pasajero #ayuda-tactil{top:calc(var(--hueco) + 84px);background:rgba(28,24,22,.6);
-  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.2)}
-body.modo-pasajero .etiqueta span.t{background:var(--vidrio-fondo);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:var(--vidrio-texto)}
+body.modo-pasajero #ayuda-tactil{top:calc(var(--hueco) + 84px);background:rgba(28,24,22,.8);border:1px solid rgba(255,255,255,.2)}
+body.modo-pasajero .etiqueta span.t{background:rgba(250,248,245,.94);color:var(--tinta)}
 
 @media (max-width:900px){
   .tarjeta{width:min(440px,80vw)}
@@ -436,3 +378,250 @@ body.modo-pasajero #btn-audio:active{transform:scale(.94)}
 body.modo-pasajero #btn-audio.activo{background:var(--castano);color:var(--crema)}
 body.modo-pasajero #panel-audio{left:auto;right:22px;bottom:calc(var(--hueco) + 54px + 12px);transform:none;width:min(520px,calc(100% - 44px))}
 body.modo-pasajero #panel-audio.oculto{transform:translateY(12px)}
+
+/* =====================================================================
+   RENDIMIENTO · LIQUID GLASS LIGERO
+   El desenfoque de fondo (backdrop-filter) se reserva para la tarjeta central, la píldora de avisos y las
+   barras flotantes (dock, audio). Botones pequeños, etiquetas y avisos usan vidrio translúcido sin desenfoque.
+   ===================================================================== */
+body.modo-pasajero .boton-flotante{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(250,248,245,.88)}
+body.modo-pasajero.escena-oscura .boton-flotante{background:rgba(40,34,31,.88)}
+.tarjeta.ahora .tarjeta-num::after{content:attr(data-ahora)}
+
+/* =====================================================================
+   WEB DEL PASAJERO · PÍLDORA DE PRÓXIMA PARADA (tipo «isla»)
+   Arriba en el centro, entre el logo y el contador. No tapa el 3D ni obliga a nada.
+   En modo calma no late (body.calma ya anula las animaciones).
+   ===================================================================== */
+#pildora{display:none}
+body.modo-pasajero #pildora{display:flex;position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:35;align-items:center;gap:8px;
+  min-height:52px;max-width:min(600px,calc(100% - 440px));padding:5px 5px 5px 16px;border-radius:999px;
+  background:rgba(34,34,35,.7);color:var(--crema);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 14px 34px rgba(20,12,9,.32);
+  transition:opacity .3s ease,transform .45s cubic-bezier(.2,.9,.25,1.15)}
+body.modo-pasajero #pildora.oculta{opacity:0;transform:translateX(-50%) scale(.55);pointer-events:none}
+.pildora-punto{flex:none;width:9px;height:9px;border-radius:50%;background:var(--oliva)}
+.pildora-punto.pulso{animation:pildora-latido 2.2s ease-in-out infinite}
+@keyframes pildora-latido{0%,100%{box-shadow:0 0 0 0 rgba(180,169,31,.55)}50%{box-shadow:0 0 0 6px rgba(180,169,31,0)}}
+.pildora-texto{display:flex;flex-direction:column;min-width:0;line-height:1.25;margin-right:4px}
+.pildora-etiqueta{font-family:var(--fuente-titulo);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(242,235,231,.7)}
+.pildora-titulo{font-weight:400;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pildora.cambio .pildora-texto{animation:pildora-cambio .5s ease}
+@keyframes pildora-cambio{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
+#pildora button{flex:none;border:0;cursor:pointer;touch-action:manipulation;display:grid;place-items:center;position:relative}
+#pildora button:active{transform:scale(.95)}
+#pildora button::after{content:"";position:absolute;inset:-4px}
+.pildora-ver{height:42px;padding:0 16px;border-radius:999px;background:var(--crema);color:var(--castano);font-size:13.5px}
+.pildora-icono{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);color:var(--crema)}
+.pildora-icono svg{width:18px;height:18px}
+@media (max-width:820px){body.modo-pasajero #pildora{top:82px;max-width:calc(100% - 24px)}}
+/* marcador numerado del módulo de la intervención: aro suave (sin latido en modo calma) */
+body.modo-pasajero .etiqueta.intervencion .num{background:var(--oliva);color:var(--tinta);animation:etiqueta-aro 2.4s ease-in-out infinite}
+@keyframes etiqueta-aro{0%,100%{box-shadow:0 0 0 3px rgba(255,255,255,.85)}50%{box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 0 10px rgba(180,169,31,.25)}}
+
+/* =====================================================================
+   WEB DE GESTIÓN · CENTRO DE CONTROL POR CAPAS (sin scroll)
+   Cabecera y barra de capas arriba, paneles a los lados, línea de ruta abajo; el vagón en el centro.
+   Solo las barras (cabecera, capas, ruta) llevan desenfoque; los paneles son translúcidos sin desenfoque.
+   Colores de capa: --capa-* (los mismos que CAPAS en codigo/src/gestion.js).
+   ===================================================================== */
+body.modo-gestion{--capa-general:#7a6a63;--capa-iluminacion:#D99B26;--capa-modulos:#673C33;--capa-mantenimiento:#3D5A45;--capa-clima:#5B84B1;
+  --naranja:#D24C19;--ok:#3D5A45;--aviso:#c98a1a;--mal:#D24C19;
+  --g-hueco:12px;--g-cab:56px;--g-ruta:74px;--g-izq:300px;--g-der:320px;--g-top:calc(var(--g-hueco) * 2 + var(--g-cab));
+  --acento:var(--capa-general)}
+body.modo-gestion[data-capa="iluminacion"]{--acento:var(--capa-iluminacion)}
+body.modo-gestion[data-capa="modulos"]{--acento:var(--capa-modulos)}
+body.modo-gestion[data-capa="mantenimiento"]{--acento:var(--capa-mantenimiento)}
+body.modo-gestion[data-capa="clima"]{--acento:var(--capa-clima)}
+body.modo-gestion .vidrio-g{background:rgba(250,248,245,.74);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+  border:1px solid rgba(255,255,255,.6);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 30px rgba(40,24,18,.14)}
+
+/* cabecera */
+body.modo-gestion #cabecera{top:var(--g-hueco);left:var(--g-hueco);right:var(--g-hueco);height:var(--g-cab);border-radius:999px;padding:0 10px 0 24px;
+  flex-wrap:nowrap;gap:18px;border-bottom:1px solid rgba(255,255,255,.6)}
+body.modo-gestion .marca{flex-direction:row;align-items:center;gap:12px;margin-right:0}
+body.modo-gestion .marca strong{width:96px;height:18px;margin:0}
+body.modo-gestion .marca span{font-family:var(--fuente-titulo);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--castano);
+  padding-left:12px;border-left:1px solid var(--linea);white-space:nowrap}
+.convoy{display:flex;gap:6px;margin-left:auto}
+.convoy .dato{display:flex;align-items:baseline;gap:5px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.55)}
+.convoy small{font-size:11px;color:var(--gris)}
+.convoy b{font-family:var(--fuente-titulo);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
+.convoy b[data-estado="aviso"]{color:var(--aviso)}
+.sync{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--gris);white-space:nowrap}
+.sync i{width:9px;height:9px;border-radius:50%;background:#b9aea7}
+.sync.conectada{color:var(--ok)}
+.sync.conectada i{background:#4f9a5e;box-shadow:0 0 0 3px rgba(79,154,94,.2)}
+body.modo-gestion .acciones{flex-wrap:nowrap}
+body.modo-gestion .boton{font-size:13px;padding:8px 14px;background:rgba(255,255,255,.7)}
+body.modo-gestion .boton.primario{background:var(--castano);color:var(--crema);border-color:var(--castano)}
+body.modo-gestion .boton:disabled{opacity:.45;cursor:default}
+
+/* barra de capas */
+#capas{display:none}
+body.modo-gestion #capas{display:flex;position:fixed;z-index:11;top:var(--g-top);left:50%;transform:translateX(-50%);
+  margin-left:calc((var(--g-izq) - var(--g-der)) / 2);gap:2px;padding:4px;border-radius:999px}
+#capas button{display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer;
+  white-space:nowrap;color:var(--tinta);transition:background .2s,color .2s}
+#capas button i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+#capas [data-capa="general"]{--c:var(--capa-general)}#capas [data-capa="iluminacion"]{--c:var(--capa-iluminacion)}
+#capas [data-capa="modulos"]{--c:var(--capa-modulos)}#capas [data-capa="mantenimiento"]{--c:linear-gradient(90deg,var(--capa-mantenimiento) 50%,var(--naranja) 50%)}
+#capas [data-capa="clima"]{--c:var(--capa-clima)}
+@media (hover:hover){#capas button:not(.activo):hover{background:rgba(255,255,255,.7)}}
+#capas button.activo{background:var(--tinta);color:var(--crema)}
+#capas button.activo i{box-shadow:0 0 0 2px rgba(242,235,231,.35)}
+
+/* paneles laterales: altura fija, sin scroll; solo se ve la sección de la capa activa */
+.panel-g{display:none}
+body.modo-gestion .panel-g{display:block;position:fixed;z-index:9;top:var(--g-top);bottom:calc(var(--g-hueco) * 2 + var(--g-ruta));
+  padding:16px;border-radius:22px;background:rgba(252,250,247,.9);border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 30px rgba(40,24,18,.12);overflow:hidden}
+#panel-izq{left:var(--g-hueco);width:var(--g-izq)}
+#panel-der{right:var(--g-hueco);width:var(--g-der)}
+.panel-g section{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0}
+.panel-g section[hidden]{display:none}
+.panel-g h3{margin:2px 0 0;font-family:var(--fuente-titulo);font-size:9.5px;font-weight:400;text-transform:uppercase;letter-spacing:.14em;color:var(--acento);
+  display:flex;align-items:baseline;gap:8px}
+body.modo-gestion[data-capa="general"] .panel-g h3{color:var(--castano)}
+.panel-g h3 small{font-family:var(--fuente-texto);text-transform:none;letter-spacing:0;color:var(--gris);font-size:11px}
+.tarjeta-g{background:#fff;border:1px solid #efe7e1;border-radius:16px;padding:11px 13px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.rotulo{font-size:11.5px;color:var(--gris)}
+.valor-fila{display:flex;align-items:baseline;gap:6px}
+.valor-fila b,.vital b{font-family:var(--fuente-titulo);font-weight:400;font-size:17px;font-variant-numeric:tabular-nums}
+.valor-fila .rotulo{margin-right:auto}
+.valor-fila small{font-size:11.5px;color:var(--gris)}
+.nota-g{font-size:11.5px;color:var(--gris);line-height:1.4;margin:0}
+.panel-g .barra{display:block;width:100%;height:6px;margin:0;border-radius:3px;background:#efe7e1}
+.panel-g .barra i{background:var(--acento);border-radius:3px;transition:width .4s}
+.panel-g .barra.grande{height:10px;border-radius:5px}
+.estado{margin-left:auto;font-size:11px;padding:2px 9px;border-radius:999px;background:#eef3ee;color:var(--ok)}
+.estado[data-estado="aviso"]{background:#fbf1de;color:#9a6a12}
+.estado[data-estado="mal"]{background:#fbe6de;color:var(--mal)}
+/* General */
+.vital{flex-direction:row;align-items:center;gap:14px}
+.vital > div{display:flex;flex-direction:column;gap:2px}
+.vital small{font-size:11.5px;color:var(--gris)}
+.anillo{width:60px;height:60px;flex:none;transform:rotate(-90deg)}
+.anillo circle{fill:none;stroke-width:7}
+.pista-anillo{stroke:#efe7e1}
+.anillo .arco{stroke:var(--castano);stroke-linecap:round;transition:stroke-dasharray .4s}
+.anillo .arco[data-estado="aviso"]{stroke:var(--aviso)}.anillo .arco[data-estado="mal"]{stroke:var(--mal)}
+.escala{position:relative}
+.marca-umbral{position:absolute;top:-3px;width:2px;height:12px;background:var(--mal);border-radius:1px}
+.escala-txt{display:flex;justify-content:space-between;font-size:10px;color:var(--gris)}
+.doble-barra{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#g-temp-barra{background:#c98a5a!important}#g-hum-barra{background:var(--capa-clima)!important}
+.viaje-g{flex-direction:row;align-items:center;gap:10px}
+.viaje-g #mapa{width:92px;height:92px;flex:none}
+.viaje-g dl{grid-template-columns:1fr;gap:1px}
+.viaje-g dt{font-size:10.5px;margin-top:4px}
+.viaje-g dt:first-child{margin-top:0}
+.panel-g dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px}
+.panel-g dt{color:var(--gris)}
+.panel-g dd{margin:0;font-variant-numeric:tabular-nums}
+#registro{flex:1;min-height:0;max-height:none;overflow:hidden;font-size:12px;-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
+#registro li{padding:5px 0;border-top:1px solid #efe7e1;line-height:1.35}
+/* Iluminación */
+.escenas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.escenas button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:16px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:12.5px}
+.escenas button.activo{border-color:var(--capa-iluminacion);box-shadow:0 0 0 2px var(--capa-iluminacion) inset;background:#fdf6e9}
+.muestra{width:34px;height:34px;border-radius:50%}
+.muestra.dia{background:radial-gradient(circle at 35% 35%,#fffaf0,#f3dfb4)}
+.muestra.noche{background:radial-gradient(circle at 35% 35%,#7a5a3a,#2a2724)}
+.muestra.calma{background:radial-gradient(circle at 35% 35%,#f6e7d2,#d9c3a3)}
+.regulador{display:flex;align-items:center;gap:10px}
+.regulador input{flex:1;accent-color:var(--capa-iluminacion)}
+.regulador b{font-family:var(--fuente-titulo);font-weight:400;font-size:13px;min-width:4.5ch;text-align:right}
+.caja-grafica{position:relative;height:96px}
+canvas.grafica{width:100%;height:100%;display:block;cursor:crosshair}
+.grafica-vacia{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-size:11.5px;color:var(--gris)}
+.grafica-vacia[hidden]{display:none}
+.grafica-tip{position:fixed;z-index:60;transform:translate(-50%,-100%);background:var(--tinta);color:var(--crema);font-size:11.5px;padding:4px 9px;border-radius:8px;pointer-events:none;white-space:nowrap}
+.grafica-tip[hidden]{display:none}
+.inspector h4{margin:0;font-family:var(--fuente-titulo);font-weight:400;font-size:12.5px;line-height:1.35;color:var(--tinta)}
+.inspector .vacio{margin:0;font-size:12px;color:var(--gris);line-height:1.45}
+/* Módulos */
+.opciones-g{display:flex;flex-direction:column;gap:6px}
+.opciones-g button{text-align:left;padding:9px 13px;border-radius:12px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:13px}
+.opciones-g button.activo{border-color:var(--capa-modulos);box-shadow:0 0 0 1.5px var(--capa-modulos) inset;color:var(--capa-modulos)}
+.lista-modulos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden}
+.lista-modulos button{display:flex;align-items:center;gap:10px;width:100%;padding:4px 8px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:12.5px;text-align:left}
+.lista-modulos button:disabled{opacity:.4;cursor:default}
+.lista-modulos button.activo{background:#f3ebe7}
+@media (hover:hover){.lista-modulos button:not(:disabled):hover{background:#f7f2ef}}
+.lista-modulos .num,.insp-cab .num{width:24px;height:24px;font-size:9px;background:var(--capa-modulos)}
+.lista-modulos .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.insp-cab{display:flex;gap:10px;align-items:center}
+.insp-cab small{font-size:11px;color:var(--gris)}
+.insp-texto{margin:0;font-size:12.5px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+.destino-aviso{margin:0;font-size:13.5px}
+.boton.ancho{width:100%;white-space:normal}
+/* Materiales y mantenimiento */
+.tabla-g{width:100%;border-collapse:collapse;font-size:12.5px}
+.tabla-g th{text-align:left;font-weight:400;color:var(--gris);font-size:10.5px;padding:0 4px 6px}
+.tabla-g td{padding:9px 4px;border-top:1px solid #efe7e1}
+.tabla-g tr[data-clave]{cursor:pointer}
+.tabla-g tr.activo td{background:#f2f5f2}
+@media (hover:hover){.tabla-g tr[data-clave]:hover td{background:#f7f5f2}}
+.tabla-g td.nombre{line-height:1.25}
+.tabla-g td:nth-child(2){width:62px}
+.tabla-g .pct,.tabla-g .dias{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.tabla-g .dias[data-estado="aviso"]{color:#9a6a12}.tabla-g .dias[data-estado="mal"]{color:var(--mal)}
+.leyenda-g{display:flex;gap:12px;font-size:11px;color:var(--gris);margin-top:auto}
+.leyenda-g i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.leyenda-g i.ok{background:var(--capa-mantenimiento)}.leyenda-g i.aviso{background:#8a5a2a}.leyenda-g i.mal{background:var(--naranja)}
+.detalle-barra{display:flex;align-items:center;gap:10px}
+.detalle-barra b{font-family:var(--fuente-titulo);font-weight:400;font-size:15px;white-space:nowrap}
+.inspector .boton{align-self:flex-start;margin-top:4px}
+/* Clima */
+.interruptor-fila{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.interruptor-fila > div{display:flex;flex-direction:column;gap:2px}
+.interruptor{width:50px;height:28px;border-radius:999px;border:0;background:#ddd3cc;position:relative;cursor:pointer;flex:none;transition:background .2s}
+.interruptor span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.interruptor.activo{background:var(--capa-clima)}
+.interruptor.activo span{left:25px}
+
+/* línea de ruta (abajo) */
+body.modo-gestion #viaje{left:var(--g-hueco);right:var(--g-hueco);bottom:var(--g-hueco);height:var(--g-ruta);border-radius:999px;padding:0 22px 0 12px;gap:10px;z-index:10}
+body.modo-gestion #viaje .segmentado button{padding:6px 11px;font-size:12.5px}
+body.modo-gestion #viaje .segmentado button.activo{background:var(--tinta);color:var(--crema)}
+body.modo-gestion #btn-play{min-width:116px}
+body.modo-gestion .boton.icono{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:13px}
+body.modo-gestion #pista{height:46px;margin:0 6px}
+body.modo-gestion #pista::before,body.modo-gestion #pista-relleno{top:12px}
+body.modo-gestion #tren-marca{top:6px}
+body.modo-gestion .parada{top:8px}
+body.modo-gestion .poi{top:10px}
+body.modo-gestion .parada-nombre{top:24px;cursor:pointer;padding:2px 4px;border-radius:6px}
+@media (hover:hover){body.modo-gestion .parada-nombre:hover{color:var(--castano);background:rgba(255,255,255,.7)}}
+body.modo-gestion .viaje-info{min-width:150px}
+body.modo-gestion #aviso{bottom:calc(var(--g-hueco) * 2 + var(--g-ruta) + 8px);border-radius:999px;font-size:13px;padding:9px 18px;background:var(--tinta);color:var(--crema);z-index:30}
+/* etiquetas numeradas: solo en la capa Módulos */
+body.modo-gestion .etiqueta .num{background:var(--capa-modulos);box-shadow:0 0 0 2px #fff}
+body.modo-gestion .etiqueta.activo .num{background:var(--crema);color:var(--capa-modulos);box-shadow:0 0 0 3px var(--capa-modulos)}
+body.modo-gestion #marca-destino{box-shadow:0 0 0 3px var(--acento)}
+
+/* pantallas más bajas o estrechas: todo más compacto, sigue sin scroll */
+@media (max-height:760px){
+  body.modo-gestion{--g-cab:50px;--g-ruta:66px;--g-hueco:10px}
+  .panel-g{padding:12px!important}
+  .panel-g section{gap:7px}
+  .tarjeta-g{padding:8px 11px;gap:4px}
+  .caja-grafica{height:72px}
+  .anillo{width:50px;height:50px}
+  .tabla-g td{padding:6px 4px}
+  .escenas button{padding:8px 4px}
+  .muestra{width:26px;height:26px}
+  .insp-texto{-webkit-line-clamp:3;line-clamp:3}
+}
+@media (max-width:1280px){
+  body.modo-gestion{--g-izq:272px;--g-der:290px}
+  .sync span{display:none}
+  .convoy small:first-child{display:none}
+  #capas button{padding:8px 11px}
+}
+@media (max-width:1060px){
+  body.modo-gestion .marca span{display:none}
+  #capas{top:auto!important;bottom:calc(var(--g-hueco) * 2 + var(--g-ruta));margin-left:0!important}
+}
+/* la ayuda táctil del pasajero, por debajo de la píldora de avisos */
+body.modo-pasajero #ayuda-tactil{top:84px}

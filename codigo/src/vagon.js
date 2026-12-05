@@ -22,7 +22,12 @@ export const COLORES = {
   suelo: 0x9c8a78, vestibulo: 0x6f6a66, aluminio: 0xb9bcbf, puerta: 0x8d9296, vidrio: 0x9fc4dc
 };
 
-export function materiales() {
+// Acabado «clay» (maqueta blanca sin texturas) para la web de GESTIÓN: blanco roto para carcasa y suelo,
+// arena cálida para la base hasta 1,05 m. La web del PASAJERO mantiene las texturas realistas.
+export const CLAY = { claro: 0xF2EFE9, arena: 0xD8CFC6 };
+
+export function materiales({ clay = false } = {}) {
+  if (clay) return materialesClay();
   return {
     madera: new THREE.MeshStandardMaterial({ color: 0xe0ad84, roughness: 0.62, map: texturaMadera() }),
     pared: new THREE.MeshStandardMaterial({ color: COLORES.crema, roughness: 0.9, side: THREE.FrontSide }),
@@ -36,6 +41,27 @@ export function materiales() {
     foco: new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0xfff1d6, emissiveIntensity: 1.2 }),
     exterior: new THREE.MeshStandardMaterial({ color: 0xdcd9d3, roughness: 0.7, side: THREE.DoubleSide }),
     seccion: new THREE.MeshBasicMaterial({ color: COLOR_SECCION, side: THREE.DoubleSide })
+  };
+}
+
+function materialesClay() {
+  const mate = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, metalness: 0, ...extra });
+  return {
+    clay: true,
+    madera: mate(CLAY.arena),
+    pared: mate(CLAY.claro, { side: THREE.FrontSide }),
+    maderaOsc: mate(0xcdc3b8),
+    crema: mate(CLAY.claro, { side: THREE.DoubleSide }),
+    cremaOsc: mate(0xe7e1d9),
+    aluminio: mate(0xdedad4),
+    puerta: mate(0xe4dfd7),
+    ventana: new THREE.MeshStandardMaterial({ color: 0xb9c3ca, emissive: 0xe6eef3, emissiveIntensity: 0.55, roughness: 0.4 }),
+    vidrio: new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false }),
+    foco: mate(0xe9e4dc, { emissive: 0xfff6e8, emissiveIntensity: 0.4 }),
+    exterior: mate(CLAY.claro, { side: THREE.DoubleSide }),
+    seccion: new THREE.MeshBasicMaterial({ color: COLOR_SECCION, side: THREE.DoubleSide }),
+    suelo: mate(CLAY.claro), vestibulo: mate(0xe6e1da),
+    cojin: mate(CLAY.arena), pantalla: mate(0xd0c8be), rejilla: new THREE.LineBasicMaterial({ color: 0xd6cec4 })
   };
 }
 
@@ -120,7 +146,8 @@ export function construirVagon(M) {
 
   // Revestimiento interior recto bajo 1,05 (madera) y repisa superior
   for (const s of [1, -1]) {
-    const mw = M.madera.clone(); mw.map = M.madera.map.clone(); mw.map.repeat.set(14, 1); mw.map.needsUpdate = true;
+    let mw = M.madera;
+    if (M.madera.map) { mw = M.madera.clone(); mw.map = M.madera.map.clone(); mw.map.repeat.set(14, 1); mw.map.needsUpdate = true; }
     const w = new THREE.Mesh(new THREE.PlaneGeometry(L, COTA), mw);
     w.position.set(0, COTA / 2, s * 1.4); w.rotation.y = s > 0 ? Math.PI : 0;
     g.add(w);
@@ -187,12 +214,25 @@ export function construirVagon(M) {
   tapa.userData.tapaSeccion = true; tapa.raycast = () => {};
   g.add(tapa);
 
-  // Suelo: rejilla a 45° en la zona útil, vestíbulos lisos
-  const tex = texturaRejilla(); tex.repeat.set((2 * ZONA) / 0.7, 2.8 / 0.7);
-  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2.8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
-  suelo.rotation.x = -Math.PI / 2; suelo.name = 'suelo'; g.add(suelo);
+  // Suelo: rejilla a 45° en la zona útil, vestíbulos lisos. En clay, sin textura: la rejilla se dibuja con líneas finas.
+  let suelo;
+  if (M.clay) {
+    suelo = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2.8), M.suelo);
+    const pts = [];
+    // rectas x = c + sg·z, recortadas a |z| ≤ 1,4 y |x| ≤ ZONA
+    for (const sg of [1, -1]) for (let c = -ZONA - 3; c <= ZONA + 3; c += 0.7) {
+      const za = Math.max(-1.4, sg > 0 ? -ZONA - c : c - ZONA), zb = Math.min(1.4, sg > 0 ? ZONA - c : c + ZONA);
+      if (zb - za > 0.05) pts.push(c + sg * za, 0.003, za, c + sg * zb, 0.003, zb);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const lineas = new THREE.LineSegments(geo, M.rejilla); lineas.raycast = () => {}; g.add(lineas);
+  } else {
+    const tex = texturaRejilla(); tex.repeat.set((2 * ZONA) / 0.7, 2.8 / 0.7);
+    suelo = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2.8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+  }
+  suelo.rotation.x = -Math.PI / 2; suelo.name = 'suelo'; suelo.userData.pieza = 'baldosas'; g.add(suelo);
   for (const e of [1, -1]) {
-    const v = new THREE.Mesh(new THREE.PlaneGeometry(VEST, 2.8), new THREE.MeshStandardMaterial({ color: COLORES.vestibulo, roughness: 0.9 }));
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(VEST, 2.8), M.vestibulo || new THREE.MeshStandardMaterial({ color: COLORES.vestibulo, roughness: 0.9 }));
     v.rotation.x = -Math.PI / 2; v.position.x = e * (ZONA + VEST / 2); v.name = 'suelo'; g.add(v);
   }
 
@@ -224,13 +264,37 @@ export function construirVagon(M) {
     o.rotation.set(0, -Math.atan2(p1.y - p0.y, p1.x - p0.x), 0);
     o.scale.set(p0.distanceTo(p1), 1, 1); o.updateMatrix(); mRail.setMatrixAt(k, o.matrix);
   });
+  mRail.userData.sistema = 'iluminacion';
+  mRail.userData.descripcion = 'Raíl electrificado 48 V DC · aluminio extruido 22 × 16 mm, a 45°';
   railes.add(mRail);
   const posFocos = [];
   for (let i = -28; i <= 28; i += 4) for (const j of [-2, 0, 2]) posFocos.push([i * PASO, j * PASO]);
   const mFoco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 0.09, 12), M.foco, posFocos.length);
   posFocos.forEach(([x, z], k) => { o.position.set(x, TECHO_RAILES - 0.05, z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); mFoco.setMatrixAt(k, o.matrix); });
+  mFoco.userData.sistema = 'iluminacion'; mFoco.userData.pieza = 'focos';
+  mFoco.userData.descripcion = 'Foco LED orientable sobre raíl de 48 V';
   railes.add(mFoco);
   g.add(railes);
+
+  // Climatización: conductos de impulsión sobre el tamiz y sensores ambientales en las paredes
+  const clima = new THREE.Group(); clima.name = 'clima';
+  const matConducto = M.cremaOsc;
+  for (const s of [1, -1]) {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(2 * ZONA, 0.14, 0.28), matConducto);
+    c.position.set(0, 2.42, s * 1.0); c.name = 'conducto';
+    c.userData.sistema = 'clima';
+    c.userData.descripcion = `Conducto de impulsión de climatización · lado ${s > 0 ? 'izquierdo' : 'derecho'}`;
+    clima.add(c);
+  }
+  let nSensor = 0;
+  for (const x of [-7, 0, 7]) for (const s of [1, -1]) {
+    const se = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.03), M.cremaOsc);
+    se.position.set(x, 1.75, s * (semiancho(1.75) - 0.02)); se.name = 'sensor';
+    se.userData.sistema = 'clima'; se.userData.pieza = 'sensores'; se.userData.sensor = ++nSensor;
+    se.userData.descripcion = `Sensor ambiental nº ${nSensor} (CO₂, temperatura y humedad)`;
+    clima.add(se);
+  }
+  g.add(clima);
   return g;
 }
 
@@ -253,10 +317,11 @@ export function construirModulo(def, ficha, M) {
     const base = rombo(CELDA, 0.82, M.madera); g.add(base);
     const pant = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.3),
       new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x3d6f9a, emissiveIntensity: 0.9 }));
-    pant.position.y = 0.84; pant.rotation.set(-0.35 * Math.sign(def.j || 1), Math.PI / 2, 0); g.add(pant);
+    pant.position.y = 0.84; pant.rotation.set(-0.35 * Math.sign(def.j || 1), Math.PI / 2, 0); pant.userData.pieza = 'pantallas'; g.add(pant);
     const maq = maqueta(ficha?.maqueta || 'gaita', M); maq.position.y = 0.86; maq.scale.setScalar(0.7);
     maq.position.x = 0.12; g.add(maq);
   } else if (tipo === 'grua') {
+    g.userData.pieza = 'garra';
     g.add(rombo(CELDA, 0.95, M.madera));
     const vit = rombo(0.42, 0.7, M.vidrio); vit.position.y = 0.95 + 0.35; g.add(vit);
     const tapa = rombo(CELDA, 0.12, M.cremaOsc); tapa.position.y = 1.71; g.add(tapa);
@@ -286,8 +351,8 @@ export function construirPanel(p, M) {
 export function construirBanco(b, M) {
   const g = new THREE.Group();
   g.add(rombo(CELDA, 0.42, M.madera));
-  const cojin = rombo(CELDA - 0.04, 0.05, new THREE.MeshStandardMaterial({ color: 0x5f6e5a, roughness: 1 }));
-  cojin.position.y = 0.445; g.add(cojin);
+  const cojin = rombo(CELDA - 0.04, 0.05, M.cojin || new THREE.MeshStandardMaterial({ color: 0x5f6e5a, roughness: 1 }));
+  cojin.position.y = 0.445; cojin.userData.pieza = 'tapiceria'; g.add(cojin);
   g.position.set(b.i * PASO, 0, b.j * PASO);
   return g;
 }
