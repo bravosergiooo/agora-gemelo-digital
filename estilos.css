@@ -6,7 +6,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 #escena canvas{display:block;touch-action:none}
 button,select{font:inherit;color:inherit}
 .boton{background:#fff;border:1px solid var(--linea);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap;font-size:14px}
-.boton:hover{border-color:var(--castano-c)}
+@media (hover:hover){.boton:hover{border-color:var(--castano-c)}}
+a.boton{text-decoration:none;display:inline-block;color:inherit}
 .boton.primario{background:var(--castano);border-color:var(--castano);color:#fff}
 .boton.activo{background:var(--castano);color:#fff;border-color:var(--castano)}
 .segmentado{display:inline-flex;background:var(--crema-2);border-radius:9px;padding:3px}
@@ -23,7 +24,8 @@ button,select{font:inherit;color:inherit}
 #panel-piezas{left:16px;top:84px;width:240px;padding:14px;max-height:calc(100% - 180px);overflow:auto}
 #lista-piezas{list-style:none;margin:0;padding:0}
 #lista-piezas li{display:flex;gap:10px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer;font-size:14px}
-#lista-piezas li:hover,#lista-piezas li.activo{background:var(--crema)}
+#lista-piezas li.activo{background:var(--crema)}
+@media (hover:hover){#lista-piezas li:hover{background:var(--crema)}}
 .num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--castano);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
 .nota{font-size:12px;color:var(--gris);margin:8px 0 0}
 #ficha{right:16px;top:84px;width:360px;padding:18px 18px 16px;max-height:calc(100% - 180px);overflow:auto;transition:transform .25s,opacity .25s}
@@ -65,7 +67,8 @@ td{padding:5px 2px;border-top:1px solid var(--crema-2)}
 #viaje{position:fixed;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.95);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--sombra);padding:10px 14px;z-index:10}
 body.modo-gestion #viaje{right:392px}
 #sel-velocidad{padding:6px;border-radius:7px;border:1px solid var(--linea);background:#fff}
-#pista{position:relative;flex:1;height:44px;cursor:pointer;min-width:200px}
+#pista{position:relative;flex:1;height:44px;min-width:200px}
+#pista.interactiva{cursor:pointer}
 #pista::before{content:"";position:absolute;left:0;right:0;top:14px;height:4px;background:var(--crema-2);border-radius:2px}
 #pista-relleno{position:absolute;left:0;top:14px;height:4px;background:var(--castano);border-radius:2px;width:0}
 #tren-marca{position:absolute;top:8px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:3px solid var(--castano);box-shadow:0 1px 4px rgba(0,0,0,.25)}
@@ -80,17 +83,65 @@ body.modo-gestion #viaje{right:392px}
 .etiqueta{position:absolute;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px}
 .etiqueta .num{box-shadow:0 0 0 3px rgba(255,255,255,.85)}
 .etiqueta span.t{background:rgba(255,255,255,.95);padding:3px 8px;border-radius:6px;font-size:12px;display:none;white-space:nowrap}
-.etiqueta:hover span.t,.etiqueta.activo span.t{display:block}
+.etiqueta.activo span.t{display:block}
+@media (hover:hover){.etiqueta:hover span.t{display:block}}
 .etiqueta.activo .num{background:#d9822b}
 #mandos-paseo{position:fixed;left:16px;bottom:92px;display:flex;align-items:center;gap:4px;z-index:9}
 #mandos-paseo div{display:flex;flex-direction:column;gap:4px}
 #mandos-paseo button{width:44px;height:44px;border-radius:10px;border:1px solid var(--linea);background:rgba(255,255,255,.95);font-size:16px;cursor:pointer}
 #mandos-paseo.oculto{display:none}
-body.modo-pasajero .solo-gestion,body.modo-gestion .solo-pasajero{display:none!important}
-body.modo-gestion #panel-piezas{display:none}
 #soltar{position:fixed;inset:0;background:rgba(122,74,43,.35);color:#fff;font-size:28px;display:grid;place-items:center;z-index:50}
 #soltar.oculto{display:none}
 body.calma *{transition:none!important;animation:none!important}
+/* ---------- comunes a las dos webs ---------- */
+.insignia{background:var(--tinta);color:#fff;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:6px}
+#marca-destino{position:fixed;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px var(--castano);pointer-events:none;z-index:6}
+#marca-destino.oculto{display:none}
+#marca-destino.activa{animation:onda .7s ease-out forwards}
+@keyframes onda{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
+
+/* ---------- web del PASAJERO: pantalla táctil del asiento ----------
+   Objetivos táctiles de 48 px o más, sin depender de hover ni teclado. */
+body.modo-pasajero{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+body.modo-pasajero button,body.modo-pasajero .boton,body.modo-pasajero li{touch-action:manipulation}
+body.modo-pasajero #cabecera{padding:10px 18px;gap:14px;flex-wrap:nowrap}
+body.modo-pasajero .acciones{flex-wrap:nowrap}
+@media (max-width:1200px){body.modo-pasajero .marca span{display:none}body.modo-pasajero .boton,body.modo-pasajero .segmentado button{padding-left:14px;padding-right:14px}}
+body.modo-pasajero .marca strong{font-size:24px}
+body.modo-pasajero .marca span{font-size:14px}
+body.modo-pasajero .boton{min-height:52px;padding:10px 18px;font-size:17px;border-radius:12px}
+body.modo-pasajero .segmentado{padding:4px;border-radius:13px}
+body.modo-pasajero .segmentado button{min-height:48px;padding:8px 20px;font-size:17px;border-radius:10px}
+body.modo-pasajero .boton:active,body.modo-pasajero .segmentado button:active,body.modo-pasajero #lista-piezas li:active{transform:scale(.97)}
+body.modo-pasajero #panel-piezas{top:96px;width:280px;max-height:calc(100% - 200px)}
+body.modo-pasajero #lista-piezas li{min-height:56px;font-size:16px;padding:8px 8px}
+body.modo-pasajero .num{width:32px;height:32px;font-size:15px}
+body.modo-pasajero .nota{font-size:14px}
+body.modo-pasajero #ficha{top:96px;width:400px;max-height:calc(100% - 210px);padding:22px 22px 18px}
+body.modo-pasajero #ficha h2{font-size:26px;padding-right:44px}
+body.modo-pasajero #ficha p{font-size:17px;line-height:1.55}
+body.modo-pasajero .ficha-num{font-size:14px}
+body.modo-pasajero .ficha-lugar{font-size:15px}
+body.modo-pasajero .cerrar{width:52px;height:52px;right:6px;top:6px;font-size:32px;border-radius:12px}
+body.modo-pasajero .etiqueta{padding:6px}  /* amplía la zona que se puede tocar */
+body.modo-pasajero .etiqueta .num{width:40px;height:40px;font-size:17px}
+body.modo-pasajero .etiqueta span.t{font-size:15px;padding:5px 10px}
+body.modo-pasajero #viaje{padding:12px 18px}
+body.modo-pasajero .parada-nombre{font-size:13px}
+body.modo-pasajero .viaje-info b{font-size:20px}
+body.modo-pasajero .viaje-info span{font-size:15px}
+body.modo-pasajero #aviso{font-size:18px;bottom:104px;max-width:640px;padding:14px 22px}
+#ayuda-tactil{position:fixed;left:50%;top:96px;transform:translateX(-50%);background:rgba(43,38,34,.82);color:#fff;font-size:16px;padding:10px 18px;border-radius:24px;z-index:8;pointer-events:none;transition:opacity .4s;text-align:center;max-width:min(520px,calc(100% - 32px))}
+#ayuda-tactil.oculto{opacity:0}
+#bienvenida{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(43,38,34,.55);backdrop-filter:blur(3px);cursor:pointer}
+#bienvenida.oculto{display:none}
+.bienvenida-caja{background:var(--crema);border-radius:20px;padding:36px 40px;max-width:520px;margin:16px;text-align:center;box-shadow:var(--sombra)}
+.bienvenida-caja strong{display:block;font-size:44px;letter-spacing:.1em;color:var(--castano)}
+.bienvenida-caja p{font-size:20px;margin:8px 0 18px}
+.bienvenida-caja ul{list-style:none;padding:0;margin:0 0 26px;text-align:left;font-size:18px;line-height:2}
+.bienvenida-caja li b{color:var(--castano)}
+.boton.grande{font-size:20px;padding:14px 30px;min-height:56px;display:inline-block}
+
 @media (max-width:900px){
   #panel-piezas{display:none}
   #ficha{left:12px;right:12px;width:auto;top:auto;bottom:90px;max-height:50%}
@@ -99,4 +150,5 @@ body.calma *{transition:none!important;animation:none!important}
   body.modo-gestion #viaje{right:16px}
   .viaje-info{min-width:0}
   .marca span{display:none}
+  body.modo-pasajero #ficha{width:auto;top:auto;max-height:55%}
 }

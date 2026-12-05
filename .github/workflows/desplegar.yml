@@ -33,7 +33,7 @@ jobs:
       - name: Preparar carpeta web
         run: |
           mkdir -p _sitio
-          cp -r index.html app.js contenidos.js estilos.css draco modelos _sitio/
+          cp -r index.html gestion app.js contenidos.js estilos.css draco modelos _sitio/
           [ -d media ] && cp -r media _sitio/ || true
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'

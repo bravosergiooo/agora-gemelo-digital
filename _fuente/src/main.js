@@ -11,6 +11,12 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const fichaPorId = Object.fromEntries(CFG.fichas.map((f, n) => [f.id, { ...f, n: n + 1 }]));
 const ES_ARCHIVO = location.protocol === 'file:';
+// Qué web es: la del pasajero (index.html, pantalla táctil del asiento) o la de gestión (gestion/index.html)
+const APP = document.body.dataset.app === 'gestion' ? 'gestion' : 'pasajero';
+const ES_PASAJERO = APP === 'pasajero', ES_GESTION = !ES_PASAJERO;
+document.body.classList.add('modo-' + APP);
+// Enlaza un evento solo si el elemento existe en esta página
+const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); return el; };
 
 // ------------------------------------------------------------------ escena
 const contenedor = $('#escena');
@@ -221,13 +227,15 @@ function cargarArchivo(file) {
     e => alertaSuave('No se pudo leer el archivo: ' + (e?.message || e)));
   r.readAsArrayBuffer(file);
 }
-$('#input-glb').addEventListener('change', e => { const f = e.target.files[0]; if (f) cargarArchivo(f); });
-addEventListener('dragover', e => { e.preventDefault(); $('#soltar').classList.remove('oculto'); });
-addEventListener('dragleave', e => { if (e.target === $('#soltar')) $('#soltar').classList.add('oculto'); });
-addEventListener('drop', e => {
-  e.preventDefault(); $('#soltar').classList.add('oculto');
-  const f = e.dataTransfer.files[0]; if (f) cargarArchivo(f);
-});
+if (ES_GESTION) {
+  on('#input-glb', 'change', e => { const f = e.target.files[0]; if (f) cargarArchivo(f); });
+  addEventListener('dragover', e => { e.preventDefault(); $('#soltar').classList.remove('oculto'); });
+  addEventListener('dragleave', e => { if (e.target === $('#soltar')) $('#soltar').classList.add('oculto'); });
+  addEventListener('drop', e => {
+    e.preventDefault(); $('#soltar').classList.add('oculto');
+    const f = e.dataTransfer.files[0]; if (f) cargarArchivo(f);
+  });
+}
 
 // ------------------------------------------------------------------ cámara
 let vista = 'aerea';
@@ -235,18 +243,27 @@ const orbita = new OrbitControls(camera, renderer.domElement);
 orbita.enableDamping = true; orbita.maxPolarAngle = Math.PI * 0.47; orbita.minDistance = 2; orbita.maxDistance = 30;
 orbita.target.set(0, 0.6, 0);
 camera.position.set(-9, 8.5, 9);
+if (ES_PASAJERO) {
+  // Pantalla táctil: un dedo gira, dos dedos pellizcan para acercar (sin desplazamiento lateral)
+  orbita.enablePan = false;
+  orbita.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  orbita.minDistance = 3; orbita.maxDistance = 22;
+}
 
 const paseo = { yaw: 0, pitch: -0.08, pos: new THREE.Vector3(-HL + 1, 1.6, 0), destino: null, mirarA: null, teclas: {} };
 
 function ponerVista(v) {
   vista = v;
   $$('#selector-vista button').forEach(b => b.classList.toggle('activo', b.dataset.vista === v));
-  $('#mandos-paseo').classList.toggle('oculto', v !== 'paseo');
+  $('#mandos-paseo')?.classList.toggle('oculto', v !== 'paseo');
   renderer.clippingPlanes = v === 'aerea' ? [corte] : [];
   orbita.enabled = v === 'aerea';
   if (v === 'aerea') { camera.position.set(-9, 8.5, 9); orbita.target.set(0, 0.6, 0); }
   else { paseo.pos.set(-HL + 1.2, 1.6, 0); paseo.yaw = 0; paseo.pitch = -0.08; paseo.destino = null; }
   aplicarLuz(); colocarPersonas(false);
+  if (ES_PASAJERO) mostrarAyuda(v === 'paseo'
+    ? 'Toca el suelo para ir hasta allí · Arrastra para mirar · Pellizca para avanzar o retroceder'
+    : 'Toca una pieza para ver su historia · Arrastra para girar · Pellizca para acercar');
 }
 $$('#selector-vista button').forEach(b => b.onclick = () => ponerVista(b.dataset.vista));
 
@@ -280,39 +297,71 @@ function moverPaseo(dt) {
   camera.lookAt(paseo.pos.clone().add(new THREE.Vector3(Math.cos(paseo.yaw) * Math.cos(paseo.pitch), Math.sin(paseo.pitch), Math.sin(paseo.yaw) * Math.cos(paseo.pitch))));
 }
 
-const MAPA_TECLAS = { ArrowUp: 'del', KeyW: 'del', ArrowDown: 'atr', KeyS: 'atr', ArrowLeft: 'izq', KeyA: 'izq', ArrowRight: 'der', KeyD: 'der' };
-addEventListener('keydown', e => { if (MAPA_TECLAS[e.code] && vista === 'paseo' && !/INPUT|SELECT/.test(e.target.tagName)) { paseo.teclas[MAPA_TECLAS[e.code]] = true; e.preventDefault(); } });
-addEventListener('keyup', e => { if (MAPA_TECLAS[e.code]) paseo.teclas[MAPA_TECLAS[e.code]] = false; });
-$$('#mandos-paseo button').forEach(b => {
-  const k = b.dataset.mov;
-  b.addEventListener('pointerdown', () => paseo.teclas[k] = true);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => paseo.teclas[k] = false));
-});
+// Teclado y cruceta en pantalla: solo en gestión (el pasajero usa la pantalla táctil)
+if (ES_GESTION) {
+  const MAPA_TECLAS = { ArrowUp: 'del', KeyW: 'del', ArrowDown: 'atr', KeyS: 'atr', ArrowLeft: 'izq', KeyA: 'izq', ArrowRight: 'der', KeyD: 'der' };
+  addEventListener('keydown', e => { if (MAPA_TECLAS[e.code] && vista === 'paseo' && !/INPUT|SELECT/.test(e.target.tagName)) { paseo.teclas[MAPA_TECLAS[e.code]] = true; e.preventDefault(); } });
+  addEventListener('keyup', e => { if (MAPA_TECLAS[e.code]) paseo.teclas[MAPA_TECLAS[e.code]] = false; });
+  $$('#mandos-paseo button').forEach(b => {
+    const k = b.dataset.mov;
+    b.addEventListener('pointerdown', () => paseo.teclas[k] = true);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => paseo.teclas[k] = false));
+  });
+}
 
-// Arrastrar para mirar (paseo) y clic para seleccionar (ambas vistas)
+// Gestos sobre la escena (ratón y táctil):
+//  - tocar/clic: abre la ficha de un módulo o, en el paseo, camina hasta el punto del suelo
+//  - arrastrar con un dedo: mirar alrededor (paseo); en la vista aérea gira OrbitControls
+//  - pellizcar con dos dedos: avanzar/retroceder (paseo); en la vista aérea acerca OrbitControls
 const ray = new THREE.Raycaster();
-let pulsado = null;
-renderer.domElement.addEventListener('pointerdown', e => { pulsado = { x: e.clientX, y: e.clientY, yaw: paseo.yaw, pitch: paseo.pitch, mov: 0 }; });
+const dedos = new Map();   // pointerId -> {x, y}
+let pulsado = null, pellizco = null;
+const distDedos = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+renderer.domElement.addEventListener('pointerdown', e => {
+  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (dedos.size === 1) {
+    pulsado = { x: e.clientX, y: e.clientY, yaw: paseo.yaw, pitch: paseo.pitch, mov: 0, tactil: e.pointerType === 'touch' };
+  } else {
+    pulsado = null; // con dos dedos ya no es un toque
+    if (dedos.size === 2) pellizco = { d: distDedos() };
+  }
+});
 addEventListener('pointermove', e => {
+  if (dedos.has(e.pointerId)) dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pellizco && dedos.size === 2 && vista === 'paseo') {
+    const d = distDedos(), delta = d - pellizco.d;
+    if (Math.abs(delta) > 2) {
+      const dir = new THREE.Vector3(Math.cos(paseo.yaw), 0, Math.sin(paseo.yaw));
+      paseo.pos.addScaledVector(dir, delta * 0.01); limitar(paseo.pos);
+      paseo.destino = null; paseo.mirarA = null; pellizco.d = d;
+    }
+    return;
+  }
   if (!pulsado) return;
   const dx = e.clientX - pulsado.x, dy = e.clientY - pulsado.y;
   pulsado.mov = Math.max(pulsado.mov, Math.hypot(dx, dy));
-  if (vista === 'paseo' && pulsado.mov > 4) {
-    paseo.mirarA = null;
-    paseo.yaw = pulsado.yaw + dx * 0.004;
-    paseo.pitch = THREE.MathUtils.clamp(pulsado.pitch - dy * 0.004, -1.1, 1.1);
+  if (vista === 'paseo' && pulsado.mov > 6) {
+    const k = pulsado.tactil ? 0.006 : 0.004; // en táctil, el dedo "arrastra" el paisaje
+    paseo.mirarA = null; paseo.destino = null;
+    paseo.yaw = pulsado.yaw + dx * k * (pulsado.tactil ? -1 : 1);
+    paseo.pitch = THREE.MathUtils.clamp(pulsado.pitch + dy * k * (pulsado.tactil ? 1 : -1), -1.1, 1.1);
   }
 });
-addEventListener('pointerup', e => {
-  if (pulsado && pulsado.mov < 5 && e.target === renderer.domElement) clicEscena(e);
-  pulsado = null;
-});
+const soltarDedo = e => {
+  dedos.delete(e.pointerId);
+  if (dedos.size < 2) pellizco = null;
+  if (e.type === 'pointerup' && pulsado && pulsado.mov < (pulsado.tactil ? 12 : 5) && e.target === renderer.domElement) clicEscena(e);
+  if (dedos.size === 0) pulsado = null;
+};
+addEventListener('pointerup', soltarDedo);
+addEventListener('pointercancel', soltarDedo);
 renderer.domElement.addEventListener('wheel', e => {
   if (vista !== 'paseo') return;
   const dir = new THREE.Vector3(Math.cos(paseo.yaw), 0, Math.sin(paseo.yaw));
   paseo.destino = paseo.pos.clone().addScaledVector(dir, -Math.sign(e.deltaY) * 0.6); limitar(paseo.destino);
   paseo.mirarA = null;
 }, { passive: true });
+addEventListener('contextmenu', e => { if (ES_PASAJERO) e.preventDefault(); });
 
 function clicEscena(e) {
   const p = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -324,8 +373,9 @@ function clicEscena(e) {
   if (!h) return;
   let o = h.object; while (o && !o.userData.modulo) o = o.parent;
   if (o && modulos[o.userData.modulo]) { seleccionar(o.userData.modulo, { acercar: true }); return; }
-  if (vista === 'paseo' && h.object.name === 'suelo' || (vista === 'paseo' && h.point.y < 0.05)) {
+  if (vista === 'paseo' && (h.object.name === 'suelo' || h.point.y < 0.05)) {
     paseo.destino = new THREE.Vector3(h.point.x, 1.6, h.point.z); limitar(paseo.destino); paseo.mirarA = null;
+    marcarDestino(e.clientX, e.clientY);
   }
 }
 
@@ -358,6 +408,7 @@ function seleccionar(id, { acercar = false, narrar = false } = {}) {
   const img = $('#ficha-imagen');
   if (f.imagen) { img.src = f.imagen; img.hidden = false; } else img.hidden = true;
   $('#ficha').classList.remove('oculto');
+  $('#ayuda-tactil')?.classList.add('oculto');
   $$('#lista-piezas li').forEach(li => li.classList.toggle('activo', li.dataset.id === id));
   $$('.etiqueta').forEach(el => el.classList.toggle('activo', el.dataset.id === id));
   if (m && acercar) {
@@ -381,6 +432,21 @@ function vecina(d) {
 }
 $('#ficha-anterior').onclick = () => vecina(-1);
 $('#ficha-siguiente').onclick = () => vecina(1);
+
+// Círculo que confirma dónde se ha tocado para caminar
+let marcaTimer = null;
+function marcarDestino(x, y) {
+  const m = $('#marca-destino'); if (!m) return;
+  m.style.left = x + 'px'; m.style.top = y + 'px';
+  m.classList.remove('oculto'); void m.offsetWidth; m.classList.add('activa');
+  clearTimeout(marcaTimer); marcaTimer = setTimeout(() => { m.classList.remove('activa'); m.classList.add('oculto'); }, 700);
+}
+let ayudaTimer = null;
+function mostrarAyuda(txt) {
+  const a = $('#ayuda-tactil'); if (!a) return;
+  a.textContent = txt; a.classList.remove('oculto');
+  clearTimeout(ayudaTimer); ayudaTimer = setTimeout(() => a.classList.add('oculto'), 7000);
+}
 
 let animOrbita = null;
 function animarOrbita(target, pos) { animOrbita = { target, pos }; }
@@ -411,7 +477,7 @@ function moverEtiquetas() {
 }
 
 function rehacerListaPiezas() {
-  const ol = $('#lista-piezas'); ol.innerHTML = '';
+  const ol = $('#lista-piezas'); if (!ol) return; ol.innerHTML = '';
   CFG.fichas.forEach(f => {
     const n = fichaPorId[f.id].n;
     const li = document.createElement('li'); li.dataset.id = f.id;
@@ -450,17 +516,25 @@ function hablar(f, forzar = false, alTerminar) {
   u.onerror = () => alTerminar && alTerminar();
   speechSynthesis.speak(u);
 }
-$('#btn-voz').onclick = () => { vozActiva = !vozActiva; $('#btn-voz').textContent = vozActiva ? 'Voz: sí' : 'Voz: no'; if (!vozActiva) callar(); };
+function ponerVoz(v) {
+  vozActiva = v; const b = $('#btn-voz');
+  b.textContent = v ? 'Voz: sí' : 'Voz: no'; b.setAttribute('aria-pressed', v); if (!v) callar();
+}
+$('#btn-voz').onclick = () => ponerVoz(!vozActiva);
 
 function ponerPerfil(p) {
   perfilActual = p; calma = p === 'calma';
   document.body.classList.toggle('calma', calma);
-  $('#btn-calma').classList.toggle('activo', calma);
-  $('#sel-ambiente').value = p;
+  $('#btn-calma')?.classList.toggle('activo', calma);
+  $('#btn-calma')?.setAttribute('aria-pressed', calma);
+  if ($('#sel-ambiente')) $('#sel-ambiente').value = p;
   aplicarLuz();
 }
-$('#btn-calma').onclick = () => { ponerPerfil(calma ? 'dia' : 'calma'); registrar(calma ? 'Pasajero activa el modo calma' : 'Modo calma desactivado'); };
-$('#sel-ambiente').onchange = e => { ponerPerfil(e.target.value); registrar(`Perfil de ambiente: ${e.target.selectedOptions[0].text}`); };
+// El modo calma del pasajero solo cambia su pantalla; el perfil de ambiente de gestión cambia el vagón
+let calmaPasajero = false;
+on('#btn-calma', 'click', () => { calmaPasajero = !calma; ponerPerfil(calmaPasajero ? 'calma' : perfilVagon); });
+let perfilVagon = 'dia';
+on('#sel-ambiente', 'change', e => { perfilVagon = e.target.value; ponerPerfil(perfilVagon); registrar(`Perfil de ambiente: ${e.target.selectedOptions[0].text}`); emitirEstado(); });
 
 // ------------------------------------------------------------------ viaje y sensores
 const viaje = new Viaje(CFG);
@@ -480,19 +554,23 @@ function construirPista() {
   (CFG.puntosInteres || []).forEach(p => {
     const d = document.createElement('div'); d.className = 'poi'; d.style.left = (p.minuto / viaje.fin) * 100 + '%'; d.title = p.nombre; pista.appendChild(d);
   });
-  pista.addEventListener('click', e => {
+  if (ES_GESTION) pista.addEventListener('click', e => {
     const r = pista.getBoundingClientRect();
     viaje.saltar(((e.clientX - r.left) / r.width) * viaje.fin);
-    terminarFoco(); actualizarViajeUI();
+    terminarFoco(); actualizarViajeUI(); emitirEstado();
   });
 }
 
-$('#btn-play').onclick = () => {
+on('#btn-play', 'click', () => {
   if (viaje.t >= viaje.fin) { viaje.saltar(0); sensores.ocupacion = 4; sensores.objetivo = 6; }
   enMarcha = !enMarcha;
   $('#btn-play').textContent = enMarcha ? '❚❚ Pausa' : '▶ Continuar';
   if (enMarcha && viaje.t === 0) registrar(`Salida desde ${viaje.paradas[0].nombre}`);
-};
+  emitirEstado();
+});
+// Segundos de viaje simulados por segundo real (en el pasajero lo marca gestión o va a x60)
+let factorViaje = 60;
+on('#sel-velocidad', 'change', e => { factorViaje = Number(e.target.value); emitirEstado(); });
 
 // Cola de narraciones para que no se pisen
 const cola = []; let narrando = false;
@@ -528,7 +606,11 @@ function procesarEvento(e) {
     registrar(`Llegada a ${e.parada.nombre} · puertas abiertas`);
     sensores.trasParada(e.k, final);
     if (!narrando) mostrarAviso(`Llegamos a <b>${e.parada.nombre}</b>${final ? ' · Final de trayecto' : ''}`, 5000);
-    if (final) { enMarcha = false; $('#btn-play').textContent = '↺ Repetir viaje'; }
+    if (final) {
+      enMarcha = false;
+      if ($('#btn-play')) $('#btn-play').textContent = '↺ Repetir viaje';
+      if (ES_PASAJERO && !sincronizado()) setTimeout(reiniciarViajeDemo, 20000); // demostración en bucle
+    }
   } else if (e.tipo === 'salida') {
     if (e.k > 0) registrar(`Salida de ${e.parada.nombre} · puertas cerradas`);
     sensores.trasParada(e.k, false);
@@ -558,6 +640,7 @@ function actualizarViajeUI() {
 // ------------------------------------------------------------------ panel de gestión
 const registroUl = $('#registro');
 function registrar(txt, clase = '') {
+  if (!registroUl) return;
   const li = document.createElement('li'); if (clase) li.className = clase;
   li.innerHTML = `<time>${hora(viaje?.t || 0)}</time>${txt}`;
   registroUl.prepend(li);
@@ -565,13 +648,13 @@ function registrar(txt, clase = '') {
 }
 
 function actualizarSelectorDistribucion() {
-  const sel = $('#sel-distribucion'); sel.innerHTML = '';
+  const sel = $('#sel-distribucion'); if (!sel) return; sel.innerHTML = '';
   CFG.distribuciones.forEach(d => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.nombre; sel.appendChild(o); });
   sel.value = distribucionActual;
 }
-$('#sel-distribucion').onchange = async e => {
-  const id = e.target.value, url = CFG.modelo?.distribuciones?.[id];
-  const nombre = e.target.selectedOptions[0].text;
+async function cambiarDistribucion(id) {
+  const url = CFG.modelo?.distribuciones?.[id];
+  const nombre = CFG.distribuciones.find(d => d.id === id)?.nombre || id;
   if (modulosDeGLB && url && !ES_ARCHIVO) {
     try { usarModulosGLB(await cargarURL(url), id); registrar(`Distribución cambiada a «${nombre}»`); return; } catch { /* sigue */ }
   }
@@ -582,21 +665,22 @@ $('#sel-distribucion').onchange = async e => {
   construirDistribucion(id);
   registrar(`Distribución cambiada a «${nombre}»`);
   if (seleccionado && !modulos[seleccionado]) $('#ficha-cerrar').click();
-};
+}
+on('#sel-distribucion', 'change', async e => { await cambiarDistribucion(e.target.value); emitirEstado(); });
 
-$('#btn-vent').onclick = () => {
+on('#btn-vent', 'click', () => {
   sensores.ventReforzada = !sensores.ventReforzada; sensores.ventAuto = false;
   registrar(`Orden enviada al vagón: ventilación ${sensores.ventReforzada ? 'reforzada' : 'normal'}`);
-};
-$('#btn-aviso').onclick = () => {
+});
+on('#btn-aviso', 'click', () => {
   const est = viaje.estado();
   const destino = est.prox?.nombre || est.actual?.nombre;
   registrar(`Aviso enviado al personal de ${destino}: revisar y reponer la zona expositiva`);
   mostrarAviso(`Aviso enviado al personal de <b>${destino}</b>`, 3500);
-};
+});
 
 // Mapa de la ruta
-const mapa = $('#mapa');
+const mapa = $('#mapa') || document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 const lats = viaje.paradas.map(p => p.lat), lons = viaje.paradas.map(p => p.lon);
 const [la0, la1, lo0, lo1] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
 const escMapa = 100 / Math.max(la1 - la0, (lo1 - lo0) * 0.74);
@@ -616,7 +700,7 @@ function sparkline(canvas, datos, min, max, color, umbral) {
 }
 
 function actualizarPiezas() {
-  const tb = $('#tabla-piezas tbody');
+  const tb = $('#tabla-piezas tbody'); if (!tb) return;
   const horasViaje = viaje.t / 60;
   tb.innerHTML = CFG.piezas.map(p => {
     const uso = p.horasUso + horasViaje;
@@ -629,6 +713,7 @@ function actualizarPiezas() {
 
 let ultimaAlertaAforo = -99;
 function actualizarGestion(est) {
+  if (ES_PASAJERO) return;
   const s = sensores;
   $('#g-vel').textContent = Math.round(est.v);
   $('#g-gps').innerHTML = `${est.lat.toFixed(3)}°N<br>${Math.abs(est.lon).toFixed(3)}°W`;
@@ -654,14 +739,52 @@ function reglasAutomaticas() {
   if (s.ocupacion > s.aforo * 0.9 && viaje.t - ultimaAlertaAforo > 15) { ultimaAlertaAforo = viaje.t; registrar('Aforo casi completo: aviso en las pantallas de los coches contiguos', 'auto'); }
 }
 
-// ------------------------------------------------------------------ modo
-function ponerModo(m) {
-  document.body.classList.toggle('modo-pasajero', m === 'pasajero');
-  document.body.classList.toggle('modo-gestion', m === 'gestion');
-  $$('#selector-modo button').forEach(b => b.classList.toggle('activo', b.dataset.modo === m));
-  setTimeout(redimensionar, 0);
+// ------------------------------------------------------------------ enlace entre las dos webs
+// Si gestión y pasajero están abiertas en el mismo navegador (p. ej. para la presentación),
+// la web del pasajero sigue el viaje, la distribución y el perfil de ambiente que marca gestión.
+// En el tren real esto llegaría del servidor del vagón por la red IoT.
+const canal = 'BroadcastChannel' in window ? new BroadcastChannel('agora-gemelo') : null;
+let ultimoMensaje = -1e9, perfilRecibido = null, distRecibida = null;
+const sincronizado = () => performance.now() - ultimoMensaje < 4000;
+function emitirEstado() {
+  if (!canal || ES_PASAJERO) return;
+  canal.postMessage({ t: viaje.t, enMarcha, factor: factorViaje, perfil: perfilVagon, dist: distribucionActual });
 }
-$$('#selector-modo button').forEach(b => b.onclick = () => ponerModo(b.dataset.modo));
+if (canal && ES_PASAJERO) canal.onmessage = async ({ data: m }) => {
+  ultimoMensaje = performance.now();
+  if (Math.abs(m.t - viaje.t) > 0.5) { viaje.saltar(m.t); terminarFoco(); }
+  enMarcha = m.enMarcha; factorViaje = m.factor;
+  if (m.perfil !== perfilRecibido) { perfilRecibido = perfilVagon = m.perfil; if (!calmaPasajero) ponerPerfil(m.perfil); }
+  if (m.dist !== distRecibida) { distRecibida = m.dist; if (m.dist !== distribucionActual) await cambiarDistribucion(m.dist); }
+};
+
+// ------------------------------------------------------------------ kiosco (solo pasajero)
+// Sin gestión conectada, el viaje de demostración arranca solo y se repite.
+function reiniciarViajeDemo() {
+  if (sincronizado()) return;
+  viaje.saltar(0); sensores.ocupacion = 4; sensores.objetivo = 6; enMarcha = true;
+}
+const INACTIVIDAD_MS = 90 * 1000; // tras 90 s sin tocar la pantalla, vuelve al inicio
+let ultimoToque = performance.now();
+function volverAlInicio({ bienvenida = false } = {}) {
+  if (seleccionado) $('#ficha-cerrar').click();
+  ponerVista('aerea');
+  calmaPasajero = false; ponerPerfil(perfilVagon);
+  ponerVoz(true);
+  if (bienvenida) $('#bienvenida').classList.remove('oculto');
+}
+if (ES_PASAJERO) {
+  ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { ultimoToque = performance.now(); }, true));
+  on('#btn-inicio', 'click', () => volverAlInicio());
+  const cerrarBienvenida = () => { $('#bienvenida').classList.add('oculto'); ponerVista(vista); };
+  on('#bienvenida', 'click', cerrarBienvenida);
+  on('#bienvenida', 'keydown', e => { if (e.key === 'Enter' || e.key === ' ') cerrarBienvenida(); });
+  setInterval(() => {
+    const libre = performance.now() - ultimoToque > INACTIVIDAD_MS;
+    if (libre && !narrando && $('#bienvenida').classList.contains('oculto')) volverAlInicio({ bienvenida: true });
+  }, 5000);
+  $('#bienvenida-titulo').textContent = CFG.proyecto?.nombre || 'ÁGORA';
+}
 
 function redimensionar() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -675,8 +798,7 @@ let acumUI = 0;
 function bucle() {
   const dt = Math.min(0.1, reloj.getDelta());
   if (enMarcha) {
-    const factor = Number($('#sel-velocidad').value); // segundos de viaje por segundo real
-    const dMin = dt * factor / 60;
+    const dMin = dt * factorViaje / 60;
     viaje.avanzar(dMin).forEach(procesarEvento);
     sensores.paso(dMin, viaje.estado());
     reglasAutomaticas();
@@ -686,6 +808,7 @@ function bucle() {
     acumUI = 0;
     const est = actualizarViajeUI();
     actualizarGestion(est);
+    if (ES_GESTION && Math.random() < 0.15) emitirEstado();
     colocarPersonas(false);
     if (Math.random() < 0.1) actualizarPiezas();
   }
@@ -709,7 +832,9 @@ function bucle() {
 
 // ------------------------------------------------------------------ inicio
 $('#nombre-proyecto').textContent = CFG.proyecto?.nombre || 'ÁGORA';
-$('#subtitulo').textContent = `${CFG.proyecto?.subtitulo || ''} · ${CFG.proyecto?.ruta || ''}`;
+$('#subtitulo').textContent = ES_GESTION
+  ? `Gestión del vagón · ${CFG.proyecto?.ruta || ''}`
+  : `${CFG.proyecto?.subtitulo || ''} · ${CFG.proyecto?.ruta || ''}`;
 construirDistribucion(distribucionActual);
 actualizarSelectorDistribucion();
 construirPista();
@@ -718,5 +843,6 @@ ponerPerfil('dia');
 actualizarPiezas();
 registrar('Gemelo digital iniciado · datos de sensores simulados');
 cargarAutomatico();
+if (ES_PASAJERO) { $('#bienvenida').classList.remove('oculto'); setTimeout(reiniciarViajeDemo, 1500); }
 bucle();
-window.__agora = { viaje, sensores, seleccionar, ponerVista, ponerModo, ponerPerfil, cargarArchivo };
+window.__agora = { APP, viaje, sensores, seleccionar, ponerVista, ponerPerfil, cargarArchivo, volverAlInicio };

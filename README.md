@@ -1,6 +1,7 @@
 # ÁGORA · Vagón cultural modular y su gemelo digital
 
-**Web del gemelo digital:** https://bravosergiooo.github.io/agora-gemelo-digital/
+**Web del pasajero:** https://bravosergiooo.github.io/agora-gemelo-digital/  
+**Web de gestión (interna):** https://bravosergiooo.github.io/agora-gemelo-digital/gestion/
 
 ÁGORA es un proyecto universitario de diseño de producto: el diseño interior de un **vagón
 cultural y museístico** que viaja integrado en trenes regulares de alta velocidad, y la réplica
@@ -47,18 +48,20 @@ El espacio se divide horizontalmente a **1.050 mm**, la cota inferior de las ven
 
 ## El gemelo digital
 
-Una réplica web en 3D del vagón, accesible desde cualquier navegador. Tiene dos modos:
+Una réplica web en 3D del vagón, accesible desde cualquier navegador. Son dos webs que comparten el
+mismo modelo y los mismos contenidos:
 
-### Modo Pasajero
-Pensado para las pantallas de los asientos convencionales: personas con movilidad reducida o
-que prefieren no levantarse.
+### Web del pasajero
+Pensada para las pantallas táctiles de los asientos convencionales: personas con movilidad reducida o
+que prefieren no levantarse. Se maneja solo con el dedo (tocar, arrastrar y pellizcar) y funciona
+como un kiosco: si nadie la usa durante un rato, vuelve sola al inicio.
 - **Vista aérea** del vagón y **paseo** en primera persona.
 - **Fichas de cada pieza** con texto, imagen y audio (o lectura en voz alta).
 - **Narración geolocalizada:** unos 20 minutos antes de cada parada se ilumina y se narra la pieza
   relacionada con esa ciudad.
 - **Modo calma**, para una experiencia con menos estímulos.
 
-### Modo Gestión
+### Web de gestión
 Herramienta interna para el personal del tren:
 - Estado del viaje: velocidad, posición y puertas.
 - **Sensores ambientales:** ocupación, CO₂, temperatura, humedad y consumo.

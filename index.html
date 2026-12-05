@@ -2,35 +2,35 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>ÁGORA · Gemelo digital</title>
+<!-- Web del PASAJERO: pensada para la pantalla táctil del asiento (modo kiosco).
+     La herramienta interna del personal está en gestion/index.html (sin enlace desde aquí). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f6f1e8">
+<title>ÁGORA · Vagón cultural</title>
 <link rel="stylesheet" href="estilos.css">
 </head>
-<body class="modo-pasajero">
+<body data-app="pasajero">
 <div id="escena"></div>
 <div id="etiquetas"></div>
+<div id="marca-destino" class="oculto"></div>
 
 <header id="cabecera">
-  <div class="marca"><strong id="nombre-proyecto">ÁGORA</strong><span id="subtitulo">Gemelo digital del vagón cultural</span></div>
-  <div class="segmentado" id="selector-modo" role="tablist">
-    <button data-modo="pasajero" class="activo">Pasajero</button>
-    <button data-modo="gestion">Gestión</button>
-  </div>
+  <div class="marca"><strong id="nombre-proyecto">ÁGORA</strong><span id="subtitulo">Vagón cultural</span></div>
   <div class="acciones">
     <div class="segmentado" id="selector-vista">
-      <button data-vista="aerea" class="activo" title="Ver todo el vagón desde arriba">Vista aérea</button>
-      <button data-vista="paseo" title="Recorrer el vagón a la altura de los ojos">Paseo</button>
+      <button data-vista="aerea" class="activo">Vista aérea</button>
+      <button data-vista="paseo">Pasear</button>
     </div>
-    <button id="btn-calma" class="boton solo-pasajero" title="Luz tenue, sin animaciones y volumen bajo">Modo calma</button>
-    <button id="btn-voz" class="boton" title="Narraciones por voz">Voz: sí</button>
-    <label class="boton" title="Cargar un modelo .glb exportado de Blender">Cargar modelo<input type="file" id="input-glb" accept=".glb,.gltf" hidden></label>
+    <button id="btn-calma" class="boton" aria-pressed="false">Modo calma</button>
+    <button id="btn-voz" class="boton" aria-pressed="true">Voz: sí</button>
+    <button id="btn-inicio" class="boton" aria-label="Volver al inicio">⌂ Inicio</button>
   </div>
 </header>
 
-<aside id="panel-piezas" class="panel solo-pasajero">
+<aside id="panel-piezas" class="panel">
   <h3>Piezas de la exposición</h3>
   <ol id="lista-piezas"></ol>
-  <p class="nota">Pulsad una pieza o su número en el vagón.</p>
+  <p class="nota">Toca una pieza o su número en el vagón.</p>
 </aside>
 
 <aside id="ficha" class="panel oculto" aria-live="polite">
@@ -47,67 +47,26 @@
   </div>
 </aside>
 
-<aside id="panel-gestion" class="panel solo-gestion">
-  <section>
-    <h3>Viaje</h3>
-    <svg id="mapa" viewBox="0 0 120 120" aria-label="Mapa de la ruta"></svg>
-    <div class="kpis">
-      <div class="kpi"><span>Velocidad</span><b id="g-vel">0</b><small>km/h</small></div>
-      <div class="kpi"><span>Posición</span><b id="g-gps" class="peq">–</b></div>
-      <div class="kpi"><span>Puertas</span><b id="g-puertas">–</b></div>
-    </div>
-  </section>
-  <section>
-    <h3>Ambiente <small>(sensores simulados)</small></h3>
-    <div class="kpis">
-      <div class="kpi"><span>Ocupación</span><b id="g-ocu">0</b><small id="g-aforo"></small><canvas class="mini" id="sp-ocu" width="120" height="28"></canvas></div>
-      <div class="kpi"><span>CO2</span><b id="g-co2">0</b><small>ppm</small><canvas class="mini" id="sp-co2" width="120" height="28"></canvas></div>
-      <div class="kpi"><span>Temperatura</span><b id="g-temp">0</b><small>°C</small></div>
-      <div class="kpi"><span>Humedad</span><b id="g-hum">0</b><small>%</small></div>
-      <div class="kpi"><span>Consumo</span><b id="g-kw">0</b><small>kW</small></div>
-      <div class="kpi"><span>Ventilación</span><b id="g-vent">Normal</b></div>
-    </div>
-  </section>
-  <section>
-    <h3>Control</h3>
-    <label class="campo">Distribución <select id="sel-distribucion"></select></label>
-    <label class="campo">Perfil de ambiente
-      <select id="sel-ambiente">
-        <option value="dia">Día</option><option value="noche">Noche</option><option value="calma">Calma (TEA)</option>
-      </select></label>
-    <div class="fila">
-      <button class="boton" id="btn-vent">Ventilación reforzada</button>
-      <button class="boton" id="btn-aviso">Avisar a la próxima estación</button>
-    </div>
-  </section>
-  <section>
-    <h3>Mantenimiento predictivo</h3>
-    <table id="tabla-piezas"><thead><tr><th>Pieza</th><th>Desgaste</th><th>Sustituir en</th></tr></thead><tbody></tbody></table>
-  </section>
-  <section>
-    <h3>Registro</h3>
-    <ul id="registro"></ul>
-  </section>
-</aside>
-
+<div id="ayuda-tactil" class="oculto"></div>
 <div id="aviso" class="oculto"></div>
 
-<div id="mandos-paseo" class="oculto">
-  <button data-mov="izq" aria-label="Izquierda">◀</button>
-  <div><button data-mov="del" aria-label="Avanzar">▲</button><button data-mov="atr" aria-label="Retroceder">▼</button></div>
-  <button data-mov="der" aria-label="Derecha">▶</button>
-</div>
-
 <footer id="viaje">
-  <button id="btn-play" class="boton primario" aria-label="Iniciar viaje">▶ Iniciar viaje</button>
-  <select id="sel-velocidad" title="Velocidad de la simulación">
-    <option value="30">x30</option><option value="60" selected>x60</option><option value="120">x120</option>
-  </select>
   <div id="pista"><div id="pista-relleno"></div><div id="tren-marca"></div></div>
   <div class="viaje-info"><b id="v-hora">10:00</b><span id="v-prox">En A Coruña</span></div>
 </footer>
 
-<div id="soltar" class="oculto">Suelta aquí el archivo .glb</div>
+<div id="bienvenida" class="oculto" role="button" tabindex="0">
+  <div class="bienvenida-caja">
+    <strong id="bienvenida-titulo">ÁGORA</strong>
+    <p>Explora el vagón cultural desde tu asiento.</p>
+    <ul>
+      <li><b>Toca</b> una pieza para conocer su historia</li>
+      <li><b>Arrastra</b> con un dedo para mirar alrededor</li>
+      <li><b>Pellizca</b> con dos dedos para acercarte</li>
+    </ul>
+    <span class="boton primario grande">Toca para empezar</span>
+  </div>
+</div>
 
 <script src="contenidos.js"></script>
 <script src="app.js"></script>
