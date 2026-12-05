@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Web del PASAJERO: pensada para la pantalla táctil del asiento (modo kiosco).
      La herramienta interna del personal está en gestion/index.html (sin enlace desde aquí).
-     Vista inicial: galería de tarjetas 3D. Barra inferior (dock): Galería · Pasear · Vista aérea · Audio. -->
+     Vista inicial: galería de tarjetas 3D. Barra inferior (dock): Galería · Pasear · Vista aérea. Audio, suelto en la esquina inferior derecha. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#663F34">
 <title>ÁGORA · Vagón cultural</title>
@@ -37,7 +37,7 @@
   </div>
 </section>
 
-<!-- Audio y narración de la ruta (se abre desde el dock) -->
+<!-- Audio y narración de la ruta (se abre desde el botón de la esquina inferior derecha) -->
 <aside id="panel-audio" class="vidrio oculto" aria-label="Audio y narración de ruta">
   <button class="cerrar" id="audio-cerrar" aria-label="Cerrar">×</button>
   <h3>Narración de ruta</h3>
@@ -61,8 +61,9 @@
     <button data-vista="paseo"><span data-icono="paseo"></span>Pasear</button>
     <button data-vista="aerea"><span data-icono="aerea"></span>Vista aérea</button>
   </div>
-  <button id="btn-audio" aria-expanded="false" aria-controls="panel-audio"><span data-icono="audio"></span>Audio</button>
 </nav>
+<!-- Audio: botón suelto en la esquina inferior derecha; su panel se despliega encima -->
+<button id="btn-audio" class="vidrio" aria-expanded="false" aria-controls="panel-audio" aria-label="Audio y narración" title="Audio"><span data-icono="audio"></span></button>
 
 <script src="contenidos.js"></script>
 <script src="app.js"></script>
