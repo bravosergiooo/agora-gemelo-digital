@@ -1,38 +1,94 @@
-# ÁGORA · Gemelo digital
+# ÁGORA · Vagón cultural modular y su gemelo digital
 
-Prototipo web del gemelo digital del vagón cultural ÁGORA. Cómo abrirlo, editar contenidos y poner
-vuestro modelo 3D: ver [LEEME.md](LEEME.md).
+**Web del gemelo digital:** https://bravosergiooo.github.io/agora-gemelo-digital/
 
-**Web publicada:** https://bravosergiooo.github.io/agora-gemelo-digital/
+ÁGORA es un proyecto universitario de diseño de producto: el diseño interior de un **vagón
+cultural y museístico** que viaja integrado en trenes regulares de alta velocidad, y la réplica
+digital interactiva que lo acompaña.
 
-## Cómo colaborar (dos personas, cada una con su Claude)
+## La idea
 
-### 1. Dar acceso al compañero (lo hace quien creó el repositorio, una sola vez)
-1. En GitHub, abrid este repositorio > **Settings** > **Collaborators** > **Add people**.
-2. Escribid el usuario de GitHub del compañero y enviad la invitación.
-3. El compañero acepta la invitación desde el correo o desde https://github.com/notifications.
+Los trayectos largos en tren son tiempo muerto. ÁGORA propone convertir uno de cada tres coches
+en un pequeño museo itinerante que cuenta el territorio que se está atravesando: sus pueblos, su
+patrimonio, su paisaje y su gente.
 
-### 2. Conectar GitHub en Claude (cada uno en su cuenta)
-1. Entrad en https://claude.ai/connect-github e iniciad sesión con vuestra cuenta de GitHub.
-2. Si os lo pide, instalad la app de Claude en GitHub y dadle acceso a este repositorio.
-3. En vuestro proyecto de Claude, añadid este repositorio y pedidle los cambios con normalidad
-   ("cambia el texto de la parada de Vigo", "añade un sensor de ruido"...).
+- **Plataforma:** coche de pasajeros del **Siemens Velaro Novo**, vaciado y reconfigurado.
+  Interior útil de unos 23,8 m de largo y 2,8 m de ancho a la altura del suelo.
+- **Proporción 1:2:** un vagón temático por cada dos convencionales, para no reducir la capacidad
+  ni la frecuencia del servicio.
+- **Sistema genérico:** no está atado a una ruta. La exposición es modular y se reconfigura para
+  cada trayecto. El **Eje Atlántico gallego** (A Coruña · Santiago · Vigo) se usa solo como caso
+  de ejemplo.
 
-### 3. Trabajar mediante pull requests
-- Nadie sube directamente a `main`. Cada cambio va en una **rama** y se propone con una **pull request (PR)**.
-- Claude crea la rama y la PR por vosotros; las instrucciones que sigue están en [CLAUDE.md](CLAUDE.md).
-- **Contexto compartido:** antes de trabajar, cada Claude descarga lo último de `main` y lee [NOTAS.md](NOTAS.md); al terminar, anota ahí lo que hizo. Así el Claude de cada uno sabe lo que hizo el otro.
-- En cada PR, GitHub comprueba automáticamente que el código compila (marca verde ✓).
-- El otro compañero revisa la PR (pestaña **Files changed**) y, si está bien, pulsa **Merge**.
-- Al fusionar en `main`, la web pública se actualiza sola en uno o dos minutos.
-- Para no pisaros: una PR por tema, y si los dos vais a tocar el mismo archivo, avisaos antes.
+## El vagón-museo (físico)
 
-## Estructura
+### Flujo de "válvula de Tesla"
+El mobiliario expositivo se dispone **en zigzag**, imitando la geometría de una válvula de Tesla.
+Se crean **remansos laterales** donde el visitante se detiene a observar maquetas, objetos o
+pantallas, mientras el **pasillo central queda siempre libre** para quien solo cruza el coche y
+para la evacuación. Los vestíbulos de entrada de cada extremo (1,5 m) quedan despejados.
+
+### Rejilla a 45°
+Todo el suelo se organiza sobre un **bastidor metálico** con una cuadrícula de celdas de
+495 × 495 mm **girada 45°** respecto al eje del tren (paso de 350 mm entre centros). Cada celda
+admite un módulo expositivo o una baldosa de suelo. Contra las paredes se rematan con medios
+módulos triangulares. Así la misma estructura permite muchas distribuciones distintas
+(estándar, evento, vacía...).
+
+### Techo técnico
+En la bóveda se integran un **tamiz de techo** y una **retícula de raíles electrificados de
+48 V** que repite la rejilla a 45° del suelo, con focos orientables y superficies acústicas y de
+proyección. Se garantiza una altura libre mínima de 1,95 m en todo el recorrido.
+
+### Dos estratos de material
+El espacio se divide horizontalmente a **1.050 mm**, la cota inferior de las ventanas:
+- **Por debajo, madera de castaño:** estrato cálido, táctil y expositivo, donde se toca y se mira de cerca.
+- **Por encima, blanco roto y crema:** estrato luminoso que amplía visualmente un espacio estrecho.
+
+## El gemelo digital
+
+Una réplica web en 3D del vagón, accesible desde cualquier navegador. Tiene dos modos:
+
+### Modo Pasajero
+Pensado para las pantallas de los asientos convencionales: personas con movilidad reducida o
+que prefieren no levantarse.
+- **Vista aérea** del vagón y **paseo** en primera persona.
+- **Fichas de cada pieza** con texto, imagen y audio (o lectura en voz alta).
+- **Narración geolocalizada:** unos 20 minutos antes de cada parada se ilumina y se narra la pieza
+  relacionada con esa ciudad.
+- **Modo calma**, para una experiencia con menos estímulos.
+
+### Modo Gestión
+Herramienta interna para el personal del tren:
+- Estado del viaje: velocidad, posición y puertas.
+- **Sensores ambientales:** ocupación, CO₂, temperatura, humedad y consumo.
+- **Control** de la distribución de módulos y de escenas de iluminación (Día, Noche, Calma para
+  personas con TEA), ventilación reforzada y aviso a la próxima estación.
+- **Mantenimiento predictivo** de las piezas y registro de eventos.
+
+> El modelo, las fichas y la interacción son reales. El viaje, el GPS y los sensores son **datos
+> simulados**. En un servicio real llegarían de la red IoT del vagón sin cambiar la interfaz.
+
+## Estado del proyecto
+- Prototipo web del gemelo funcionando, con un vagón generado a partir de las medidas del proyecto.
+- Textos y piezas de ejemplo en `contenidos.js`, pendientes de revisar.
+- Pendiente: sustituir el vagón generado por el modelo de Autodesk Fusion exportado a `.glb`.
+
+El día a día del proyecto se apunta en [NOTAS.md](NOTAS.md).
+
+## Contenido del repositorio
 | Ruta | Qué es |
 |---|---|
 | `index.html`, `estilos.css` | Página y estilos |
-| `contenidos.js` | Textos, paradas, distribuciones y fichas (editable a mano) |
-| `_fuente/src/` | Código fuente; genera `app.js` con `npm run build` |
+| `contenidos.js` | Textos, paradas, distribuciones y fichas (se edita a mano) |
+| `_fuente/src/` | Código fuente (three.js). Genera `app.js` con `npm run build` |
 | `app.js` | Código compilado (no editar a mano) |
 | `modelos/` | Modelos `.glb` del vagón |
 | `draco/` | Decodificador 3D de terceros |
+
+Cómo abrirlo en local, cambiar textos o cargar el modelo 3D: [LEEME.md](LEEME.md).
+
+## Colaborar
+Trabajamos dos personas, cada una con su Claude, mediante pull requests. Al fusionar en `main`,
+la web se actualiza sola. Los pasos están en [COLABORAR.md](COLABORAR.md), y las reglas que sigue
+Claude en [CLAUDE.md](CLAUDE.md).
