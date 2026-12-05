@@ -13,6 +13,7 @@ import { crearGaleria, crearPildora, ICONO } from './pasajero.js';
 import { crearGestion, etiquetarPorNombre } from './gestion.js';
 import { crearIluminacion } from './iluminacion.js';
 import { crearExterior } from './exterior.js';
+import { crearNavegacion, puntosRutaDe } from './navegacion.js';
 
 const CFG = window.AGORA;
 const $ = (s) => document.querySelector(s);
@@ -121,7 +122,7 @@ function registrarModulo(id, grupo) {
 
 // Tras cualquier cambio de modelo o distribución
 function modeloCambiado() {
-  obstaculos = null;
+  obstaculos = null; navSucio = true;
   ilum?.colocarFocos([grupoVagon, grupoModulos], modulos);  // LUZ_FOCO_ del modelo o, si no hay, uno sobre cada módulo
   rehacerEtiquetas();
   gestion?.modeloCambiado();
@@ -300,7 +301,8 @@ if (ES_PASAJERO) {
   orbita.minDistance = 3; orbita.maxDistance = 22;
 }
 
-const paseo = { yaw: 0, pitch: -0.08, pos: new THREE.Vector3(-HL + 1, 1.6, 0), destino: null, mirarA: null };
+// ruta: puntos que quedan del camino calculado (navegacion.js); iniciado: false = la próxima entrada al paseo empieza en el vestíbulo
+const paseo = { yaw: 0, pitch: -0.08, pos: new THREE.Vector3(-HL + 1, 1.6, 0), destino: null, mirarA: null, ruta: [], iniciado: false };
 
 // En la galería el vagón queda detrás de las tarjetas: se dibuja una sola vez y a baja resolución
 // (el escalado del navegador lo suaviza como un fondo desenfocado, sin filtros CSS que recalcular).
@@ -356,7 +358,13 @@ function ponerVista(v, { camara = null } = {}) {
     // Fondo de la galería: el interior del vagón visto desde el vestíbulo, quieto
     camera.position.set(-HL + 1.2, 1.55, 0); camera.lookAt(0, 1.35, 0);
   }
-  else { paseo.pos.set(-HL + 1.2, 1.6, 0); paseo.yaw = 0; paseo.pitch = -0.08; paseo.destino = null; }
+  else {
+    // Al volver de la galería (o de la vista aérea) el paseo sigue donde estaba y mirando a donde miraba.
+    // Solo se empieza en el vestíbulo la primera vez, tras volver al inicio o si la distribución ha ocupado ese sitio.
+    paseo.destino = null; paseo.ruta = []; paseo.mirarA = null;
+    if (!paseo.iniciado || !libre(paseo.pos.x, paseo.pos.z)) { paseo.pos.set(-HL + 1.2, 1.6, 0); paseo.yaw = 0; paseo.pitch = -0.08; }
+    paseo.iniciado = true;
+  }
   aplicarLuz();
   if (ES_PASAJERO && v === 'galeria') { $('#ayuda-tactil')?.classList.add('oculto'); return; }
   if (ES_PASAJERO) mostrarAyuda(v === 'paseo'
@@ -416,15 +424,28 @@ function limitar(p, desde) {
   return false;
 }
 
+// Búsqueda de camino: el grafo se rehace (sin prisa, al primer toque) tras cambiar de distribución o de modelo
+const nav = ES_PASAJERO ? crearNavegacion({ libre, limites: { x0: -HL + 0.4, x1: HL - 0.4, z0: -1.05, z1: 1.05 } }) : null;
+let navSucio = true;
+function caminarHasta(x, z) {
+  if (navSucio) { nav.reconstruir(puntosRutaDe([grupoVagon, grupoModulos])); navSucio = false; }
+  const pts = nav.camino(paseo.pos, { x, z });
+  if (!pts?.length) { paseo.destino = new THREE.Vector3(x, 1.6, z); limitar(paseo.destino); paseo.ruta = []; return; } // sin camino: como antes
+  paseo.ruta = pts.map(p => new THREE.Vector3(p.x, 1.6, p.z));
+  paseo.destino = paseo.ruta.shift();
+}
+
 // Devuelve true mientras el paseo siga en movimiento (camina o gira hacia un punto)
 function moverPaseo(dt) {
   const antes = paseo.pos.clone();
   if (paseo.destino) {
-    const d = paseo.destino.clone().sub(paseo.pos).multiplyScalar(Math.min(1, dt * 2.5));
-    d.clampLength(0, 3 * dt); // pasos cortos: así no se "salta" un panel fino
+    const intermedio = paseo.ruta.length > 0;
+    // Puntos intermedios del camino: velocidad constante (sin frenar en cada esquina). Último punto: llega frenando.
+    const d = paseo.destino.clone().sub(paseo.pos);
+    if (intermedio) d.clampLength(0, 1.8 * dt); else d.multiplyScalar(Math.min(1, dt * 2.5)).clampLength(0, 3 * dt); // pasos cortos: no se "salta" un panel fino
     paseo.pos.add(d);
-    if (paseo.pos.distanceTo(paseo.destino) < 0.02) paseo.destino = null;
-  }
+    if (paseo.pos.distanceTo(paseo.destino) < (intermedio ? 0.06 : 0.02)) paseo.destino = paseo.ruta.shift() || null;
+  } else paseo.ruta = [];
   if (paseo.mirarA) {
     const d = paseo.mirarA.clone().sub(paseo.pos);
     const yaw = Math.atan2(d.z, d.x), pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
@@ -432,7 +453,7 @@ function moverPaseo(dt) {
     paseo.yaw += dy * Math.min(1, dt * 3); paseo.pitch += (pitch - paseo.pitch) * Math.min(1, dt * 3);
     if (Math.abs(dy) < 0.002 && Math.abs(pitch - paseo.pitch) < 0.002) paseo.mirarA = null;
   }
-  if (!limitar(paseo.pos, antes) && paseo.destino && paseo.pos.distanceTo(antes) < 0.002) paseo.destino = null; // atascado contra un mueble
+  if (!limitar(paseo.pos, antes) && paseo.destino && paseo.pos.distanceTo(antes) < 0.002) { paseo.destino = null; paseo.ruta = []; } // atascado contra un mueble
   camera.position.copy(paseo.pos);
   camera.lookAt(paseo.pos.clone().add(new THREE.Vector3(Math.cos(paseo.yaw) * Math.cos(paseo.pitch), Math.sin(paseo.pitch), Math.sin(paseo.yaw) * Math.cos(paseo.pitch))));
   return !!(paseo.destino || paseo.mirarA);
@@ -464,7 +485,7 @@ addEventListener('pointermove', e => {
       const dir = new THREE.Vector3(Math.cos(paseo.yaw), 0, Math.sin(paseo.yaw));
       const antes = paseo.pos.clone();
       paseo.pos.addScaledVector(dir, delta * 0.01); limitar(paseo.pos, antes);
-      paseo.destino = null; paseo.mirarA = null; pellizco.d = d;
+      paseo.destino = null; paseo.ruta = []; paseo.mirarA = null; pellizco.d = d;
       despertar();
     }
     return;
@@ -474,7 +495,7 @@ addEventListener('pointermove', e => {
   pulsado.mov = Math.max(pulsado.mov, Math.hypot(dx, dy));
   if (vista === 'paseo' && pulsado.mov > 6) {
     const k = pulsado.tactil ? 0.006 : 0.004; // en táctil, el dedo "arrastra" el paisaje
-    paseo.mirarA = null; paseo.destino = null;
+    paseo.mirarA = null; paseo.destino = null; paseo.ruta = [];
     paseo.yaw = pulsado.yaw + dx * k * (pulsado.tactil ? -1 : 1);
     paseo.pitch = THREE.MathUtils.clamp(pulsado.pitch + dy * k * (pulsado.tactil ? 1 : -1), -1.1, 1.1);
     despertar();
@@ -491,7 +512,7 @@ addEventListener('pointercancel', soltarDedo);
 renderer.domElement.addEventListener('wheel', e => {
   if (vista !== 'paseo') return;
   const dir = new THREE.Vector3(Math.cos(paseo.yaw), 0, Math.sin(paseo.yaw));
-  paseo.destino = paseo.pos.clone().addScaledVector(dir, -Math.sign(e.deltaY) * 0.6); limitar(paseo.destino);
+  paseo.destino = paseo.pos.clone().addScaledVector(dir, -Math.sign(e.deltaY) * 0.6); limitar(paseo.destino); paseo.ruta = [];
   paseo.mirarA = null; despertar();
 }, { passive: true });
 addEventListener('contextmenu', e => { if (ES_PASAJERO) e.preventDefault(); });
@@ -510,7 +531,7 @@ function clicEscena(e) {
   let o = h.object; while (o && !o.userData.modulo) o = o.parent;
   if (o && modulos[o.userData.modulo]) { abrirEnGaleria(o.userData.modulo); return; }
   if (vista === 'paseo' && (h.object.name === 'suelo' || h.point.y < 0.05)) {
-    paseo.destino = new THREE.Vector3(h.point.x, 1.6, h.point.z); limitar(paseo.destino); paseo.mirarA = null;
+    caminarHasta(h.point.x, h.point.z); paseo.mirarA = null;
     marcarDestino(e.clientX, e.clientY); despertar();
   }
 }
@@ -926,6 +947,7 @@ function volverAlInicio({ bienvenida = false } = {}) {
       galeria?.cerrarAmpliada(); galeria?.ir(0, { instantaneo: true }); ponerVista('galeria'); enInicio = true;
     } else ponerVista('aerea');
     calmaPasajero = false; ponerPerfil(perfilVagon);
+    paseo.iniciado = false;  // la próxima vez que alguien pasee, empieza en el vestíbulo
     ponerVoz(true);
   };
   // Tras la inactividad se repite la entradilla del logo; la web se reinicia cuando ya está tapada.
@@ -1097,5 +1119,5 @@ window.__agora = {
   activarIntervencion, terminarIntervencion, intervencionProxima,
   get factor() { return factorViaje; }, set factor(v) { factorViaje = v; },
   get galeria() { return galeria; }, get gestion() { return gestion; }, get intervencion() { return interv; },
-  get renderizando() { return rafId !== 0; }, renderer, orbita, ilum, exterior, zoomYGaleria
+  get renderizando() { return rafId !== 0; }, renderer, orbita, nav, caminarHasta, ilum, exterior, zoomYGaleria
 };

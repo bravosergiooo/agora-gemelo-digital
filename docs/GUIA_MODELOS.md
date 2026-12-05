@@ -28,6 +28,8 @@ Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **
   - `CRISTAL_VENTANA...` : el vidrio de cada ventana, como cara o placa suelta. La web lo cambia por un vidrio
     transparente para que se vea el paisaje exterior. **El hueco de la ventana tiene que estar abierto** en la
     carcasa (interior y exterior); si la pared es maciza detrás del vidrio, no se verá el paisaje.
+  - `RUTA_01`, `RUTA_02`... (opcional): vacíos a ras de suelo por el pasillo que marcan el recorrido preferido del
+    paseo. Sin ellos, la web calcula sola los caminos alrededor de los muebles.
 - **Paredes con espesor (sólidos cerrados):** la carcasa debe ser un sólido de 100 mm, no una superficie
   suelta. La vista aérea corta el vagón a 1,10 m y pinta el macizo cortado (la "tapa" de sección);
   eso solo funciona bien con sólidos cerrados.
