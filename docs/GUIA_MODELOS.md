@@ -19,6 +19,15 @@ texturas y peso, y deja descargar una versión optimizada.
 Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **FBX** y se termina en Blender.
 - **Nombres:** cada módulo expositivo como componente `MOD_01_...`, `MOD_02_...` (el número es el `id`
   de su ficha en `web/contenidos.js`). La web los encuentra por ese nombre.
+- **Luces y vidrios por nombre** (la web del pasajero los reconoce solos; si no existen, usa los suyos):
+  - `LUZ_FOCO_01`, `LUZ_FOCO_02`... : un objeto vacío o una malla pequeña donde va cada foco. La web pone ahí
+    un foco cálido (3000 K) que apunta hacia abajo. Máximo 8 (los demás se ignoran). Sin ninguno, pone uno
+    sobre cada `MOD_`.
+  - `LUZ_ZOCALO...` y `LUZ_TECHO...` : tiras LED del zócalo y luminarias o tamiz del techo. Dadles un material
+    con **emisión** (Emission en Blender); la web solo sube o baja su brillo según la escena (día/noche/calma).
+  - `CRISTAL_VENTANA...` : el vidrio de cada ventana, como cara o placa suelta. La web lo cambia por un vidrio
+    transparente para que se vea el paisaje exterior. **El hueco de la ventana tiene que estar abierto** en la
+    carcasa (interior y exterior); si la pared es maciza detrás del vidrio, no se verá el paisaje.
 - **Paredes con espesor (sólidos cerrados):** la carcasa debe ser un sólido de 100 mm, no una superficie
   suelta. La vista aérea corta el vagón a 1,10 m y pinta el macizo cortado (la "tapa" de sección);
   eso solo funciona bien con sólidos cerrados.

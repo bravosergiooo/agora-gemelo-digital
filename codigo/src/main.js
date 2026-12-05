@@ -11,6 +11,8 @@ import { Viaje, Sensores } from './sim.js';
 import { reproducirEntradilla } from './entradilla.js';
 import { crearGaleria, crearPildora, ICONO } from './pasajero.js';
 import { crearGestion, etiquetarPorNombre } from './gestion.js';
+import { crearIluminacion } from './iluminacion.js';
+import { crearExterior } from './exterior.js';
 
 const CFG = window.AGORA;
 const $ = (s) => document.querySelector(s);
@@ -61,6 +63,10 @@ const hemi = new THREE.HemisphereLight(0xfff8ee, ES_GESTION ? 0xb8ab9c : 0x8a756
 scene.add(hemi);
 const sol = new THREE.DirectionalLight(0xffffff, 0.6); sol.position.set(-6, 10, 4); scene.add(sol);
 const techo = new THREE.DirectionalLight(0xfff1dc, 1.2); techo.position.set(3, 10, -2); scene.add(techo);
+// Pasajero: iluminación realista por escenas (entorno PMREM, focos cálidos sobre los módulos, emisión de zócalo y techo,
+// vidrio en las ventanas) y paisaje exterior con parallax. Gestión mantiene la maqueta clay con la luz neutra de siempre.
+const ilum = ES_PASAJERO ? crearIluminacion({ renderer, scene, hemi, techo, sol }) : null;
+const exterior = ES_PASAJERO ? crearExterior(scene) : null;
 
 const PERFILES = {
   dia:   { hemi: 1.25, techo: 1.25, color: 0xfff1dc, ventana: 0.55, fondo: 0xe9e3d8, expo: 1.0 },
@@ -71,11 +77,19 @@ let perfilActual = 'dia';
 let intensidad = 1;  // regulador de intensidad de la iluminación (capa Iluminación de gestión), 0,2 a 1
 function aplicarLuz() {
   const p = PERFILES[perfilActual];
-  hemi.intensity = p.hemi * (0.55 + 0.45 * intensidad);
-  techo.intensity = p.techo * intensidad; techo.color.setHex(p.color);
   M.ventana.emissiveIntensity = MV.ventana.emissiveIntensity = p.ventana;
-  scene.background.setHex(vista === 'aerea' ? p.fondo : 0x000000);
-  renderer.toneMappingExposure = p.expo;
+  if (ilum) {
+    ilum.aplicar(perfilActual, intensidad);
+    // Paisaje solo en paseo y galería; en la vista aérea en sección, fondo liso de maqueta
+    exterior.mostrar(vista !== 'aerea');
+    exterior.tintar(ilum.escena.exterior);
+    scene.background.setHex(vista === 'aerea' ? p.fondo : ilum.escena.fondo);
+  } else {
+    hemi.intensity = p.hemi * (0.55 + 0.45 * intensidad);
+    techo.intensity = p.techo * intensidad; techo.color.setHex(p.color);
+    scene.background.setHex(vista === 'aerea' ? p.fondo : 0x000000);
+    renderer.toneMappingExposure = p.expo;
+  }
   document.body.classList.toggle('escena-oscura', perfilActual === 'noche'); // paneles de vidrio oscuros
   sensores.perfil = perfilActual; sensores.intensidad = intensidad;
   pedirRender();
@@ -83,6 +97,7 @@ function aplicarLuz() {
 
 // ------------------------------------------------------------------ modelo
 let grupoVagon = construirVagon(MV);
+ilum?.prepararVagon(grupoVagon);   // vidrio de ventanas y emisivos (antes de prepararCorte: el vidrio también se corta)
 scene.add(grupoVagon);
 let grupoModulos = new THREE.Group(); scene.add(grupoModulos);
 let modulos = {};          // id -> { grupo, ficha }
@@ -107,6 +122,7 @@ function registrarModulo(id, grupo) {
 // Tras cualquier cambio de modelo o distribución
 function modeloCambiado() {
   obstaculos = null;
+  ilum?.colocarFocos([grupoVagon, grupoModulos], modulos);  // LUZ_FOCO_ del modelo o, si no hay, uno sobre cada módulo
   rehacerEtiquetas();
   gestion?.modeloCambiado();
   if (interv) resaltarSuave(interv.ficha, true);
@@ -207,6 +223,7 @@ function prepararGLB(raiz, { comoModulos = false } = {}) {
 function usarModeloCompleto(raiz, nombre) {
   const encontrados = prepararGLB(raiz);
   if (ES_GESTION) clayEnGLB(raiz);
+  ilum?.prepararVagon(raiz);
   scene.remove(grupoVagon);
   grupoVagon = raiz; grupoVagon.name = 'vagon_glb';
   prepararCorte(grupoVagon, { tapaFalsa: true }); activarCorte(vista === 'aerea');
@@ -292,9 +309,10 @@ function ajustarResolucion() {
   renderer.setSize(innerWidth, innerHeight);
 }
 
-function ponerVista(v) {
+function ponerVista(v, { camara = null } = {}) {
   if (ES_GESTION) v = 'aerea'; // gestión: solo vista aérea seccionada
   vista = v;
+  animOrbita = null; orbita.minDistance = ES_PASAJERO ? 3 : 2;  // por si venía del zoom a una pieza
   $$('#selector-vista button').forEach(b => b.classList.toggle('activo', b.dataset.vista === v));
   activarCorte(v === 'aerea');
   orbita.enabled = v === 'aerea';
@@ -304,6 +322,10 @@ function ponerVista(v) {
   }
   ajustarResolucion();
   if (v === 'aerea') { camera.position.copy(CAM_AEREA.pos); orbita.target.copy(CAM_AEREA.target); orbita.update(); }
+  else if (v === 'galeria' && camara) {
+    // Viene del zoom de la vista aérea: la pieza queda de fondo, desenfocada
+    camera.position.copy(camara.pos); camera.lookAt(camara.objetivo);
+  }
   else if (v === 'galeria') {
     // Fondo de la galería: el interior del vagón visto desde el vestíbulo, quieto
     camera.position.set(-HL + 1.2, 1.55, 0); camera.lookAt(0, 1.35, 0);
@@ -486,8 +508,34 @@ function resaltarSuave(id, on) {
 // Pasajero: del paseo o la vista aérea a la galería, con la tarjeta del módulo ya abierta
 function abrirEnGaleria(id) {
   if (!galeria) return;
+  if (vista === 'aerea' && modulos[id]) { zoomYGaleria(id); return; }
   ponerVista('galeria');
   galeria.ir(id, { instantaneo: true });
+}
+// Vista aérea: al tocar una pieza la cámara se acerca hasta ella y después aparecen las tarjetas de la galería poco a poco.
+// La cámara acaba dentro del vagón (bajo el techo), así al quitar el corte la pieza sigue de fondo, desenfocada.
+const reducirMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches || calma;
+let zoomEnCurso = false;
+function zoomYGaleria(id) {
+  if (zoomEnCurso) return;
+  const caja = new THREE.Box3().setFromObject(modulos[id].grupo), c = caja.getCenter(new THREE.Vector3());
+  const objetivo = new THREE.Vector3(c.x, caja.max.y - 0.12, c.z);
+  const dir = camera.position.clone().sub(objetivo); dir.y = 0;
+  if (dir.lengthSq() < 1e-4) dir.set(-1, 0, 0);
+  const pos = objetivo.clone().addScaledVector(dir.normalize(), 1.5);
+  pos.y = Math.min(2.05, objetivo.y + 0.85);
+  pos.x = THREE.MathUtils.clamp(pos.x, -HL + 0.4, HL - 0.4); pos.z = THREE.MathUtils.clamp(pos.z, -1.15, 1.15);
+  const llegar = () => {
+    zoomEnCurso = false;
+    ponerVista('galeria', { camara: { pos, objetivo } });
+    galeria.ir(id, { instantaneo: true });
+    galeria.entrar();
+  };
+  if (reducirMovimiento()) { llegar(); return; }
+  zoomEnCurso = true;
+  $('#etiquetas')?.classList.add('oculto');
+  orbita.minDistance = 0.3;
+  animarOrbita(objetivo, pos, { duracion: 1.3, alLlegar: () => { $('#etiquetas')?.classList.remove('oculto'); llegar(); } });
 }
 
 // Círculo que confirma dónde se ha tocado (paseo del pasajero, selección en gestión)
@@ -506,7 +554,11 @@ function mostrarAyuda(txt) {
 }
 
 let animOrbita = null;
-function animarOrbita(target, pos) { animOrbita = { target, pos }; despertar(); }
+// Sin duración: se acerca de forma exponencial (como siempre). Con duración (s): recorrido fijo con aceleración suave, igual en cualquier equipo.
+function animarOrbita(target, pos, { duracion = 0, alLlegar = null } = {}) {
+  animOrbita = { target, pos, duracion, alLlegar, t0: performance.now(), desdeT: orbita.target.clone(), desdeP: camera.position.clone() };
+  despertar();
+}
 
 // Etiquetas numeradas sobre los módulos
 let etiquetas = [];
@@ -928,6 +980,11 @@ function pasoSimulacion() {
   }
   const est = actualizarViajeUI();
   if (ES_PASAJERO) revisarIntervencion();
+  if (exterior) {
+    // Paisaje: se mueve con la velocidad simulada; parado en estación (puertas abiertas) o con el viaje en pausa
+    exterior.velocidad = enMarcha && !est.enEstacion ? est.v : 0;
+    if (vista === 'paseo' && exterior.enMovimiento()) despertar();
+  }
   gestion?.actualizar(est);
   if (ES_GESTION && ahora - ultimaEmision > 1000) emitirEstado();
 }
@@ -935,7 +992,7 @@ setInterval(pasoSimulacion, 200);
 
 // ------------------------------------------------------------------ bucle de dibujo (bajo demanda)
 const ultimaCamara = new THREE.Matrix4();
-let ultimoFrame = 0;
+let ultimoFrame = 0, ultimoRender = 0, ultimoAvance = 0;
 function bucle(ahora) {
   rafId = 0;
   const dt = reanudar ? 1 / 60 : Math.min(0.1, (ahora - ultimoFrame) / 1000);
@@ -943,23 +1000,41 @@ function bucle(ahora) {
   let sigue = false;
   if (vista === 'paseo') sigue = moverPaseo(dt) || !!pulsado || !!pellizco;
   else if (vista === 'aerea') {
+    let terminada = null;
     if (animOrbita) {
-      orbita.target.lerp(animOrbita.target, Math.min(1, dt * 2.5));
-      camera.position.lerp(animOrbita.pos, Math.min(1, dt * 2.5));
-      if (camera.position.distanceTo(animOrbita.pos) < 0.05) animOrbita = null;
+      const a = animOrbita;
+      if (a.duracion) {
+        const u = Math.min(1, (performance.now() - a.t0) / (a.duracion * 1000)), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        orbita.target.lerpVectors(a.desdeT, a.target, e); camera.position.lerpVectors(a.desdeP, a.pos, e);
+        if (u >= 1) animOrbita = null;
+      } else {
+        const k = Math.min(1, dt * 2.5);
+        orbita.target.lerp(a.target, k); camera.position.lerp(a.pos, k);
+        if (camera.position.distanceTo(a.pos) < 0.05) animOrbita = null;
+      }
       sigue = true;
+      if (!animOrbita) terminada = a;
     }
     if (orbita.update()) sigue = true;   // inercia de la cámara: sigue mientras se mueva
     if (orbitando) sigue = true;
+    terminada?.alLlegar?.();             // después de update(): puede cambiar de vista y de cámara
   }
   camera.updateMatrixWorld();
   const movida = !camera.matrixWorld.equals(ultimaCamara);
+  // Paisaje exterior (solo en el paseo): si es lo único que se mueve, se dibuja a 30 fps como máximo
+  let paisaje = false;
+  if (exterior && vista === 'paseo' && exterior.enMovimiento()) {
+    paisaje = true;
+    if (sucio || movida || ahora - ultimoRender >= 1000 / 30) {
+      exterior.avanzar(Math.min(0.1, (ahora - ultimoAvance) / 1000)); sucio = true; ultimoAvance = ahora;
+    }
+  } else ultimoAvance = ahora;
   if (sucio || movida) {
-    ultimaCamara.copy(camera.matrixWorld); sucio = false;
+    ultimaCamara.copy(camera.matrixWorld); sucio = false; ultimoRender = ahora;
     moverEtiquetas();
     renderer.render(scene, camera);
   }
-  if (sigue || movida) despertar(); else reanudar = true; // nada se mueve: el bucle se detiene hasta el próximo cambio
+  if (sigue || movida || paisaje) despertar(); else reanudar = true; // nada se mueve: el bucle se detiene hasta el próximo cambio
 }
 
 // ------------------------------------------------------------------ inicio
@@ -996,5 +1071,5 @@ window.__agora = {
   activarIntervencion, terminarIntervencion, intervencionProxima,
   get factor() { return factorViaje; }, set factor(v) { factorViaje = v; },
   get galeria() { return galeria; }, get gestion() { return gestion; }, get intervencion() { return interv; },
-  get renderizando() { return rafId !== 0; }, renderer
+  get renderizando() { return rafId !== 0; }, renderer, orbita, ilum, exterior, zoomYGaleria
 };
