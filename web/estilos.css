@@ -426,3 +426,13 @@ body.modo-pasajero #aviso b{color:inherit;font-weight:inherit}
 /* ---- dock: color propio de cada vista al estar activa (galería = azul, pasear = verde oliva de la marca) */
 #dock button[data-vista="galeria"].activo{background:var(--azul);color:var(--tinta);box-shadow:0 4px 12px rgba(123,164,219,.45)}
 #dock button[data-vista="paseo"].activo{background:var(--oliva);color:var(--tinta);box-shadow:0 4px 12px rgba(180,169,31,.45)}
+
+/* ---- audio: botón y panel en la esquina inferior derecha, fuera del dock */
+#btn-audio{display:none}
+body.modo-pasajero #btn-audio{display:grid;place-items:center;position:fixed;right:22px;bottom:var(--hueco);width:54px;height:54px;padding:0;
+  border:0;border-radius:50%;cursor:pointer;touch-action:manipulation;z-index:32;color:var(--vidrio-texto)}
+body.modo-pasajero #btn-audio [data-icono] svg{width:26px;height:26px}
+body.modo-pasajero #btn-audio:active{transform:scale(.94)}
+body.modo-pasajero #btn-audio.activo{background:var(--castano);color:var(--crema)}
+body.modo-pasajero #panel-audio{left:auto;right:22px;bottom:calc(var(--hueco) + 54px + 12px);transform:none;width:min(520px,calc(100% - 44px))}
+body.modo-pasajero #panel-audio.oculto{transform:translateY(12px)}

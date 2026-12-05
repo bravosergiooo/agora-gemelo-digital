@@ -57,6 +57,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Audio en la esquina inferior derecha, fuera del dock
+El botón de audio sale del dock (que queda con Galería · Pasear · Vista aérea) y pasa a ser un botón redondo de vidrio de 54 px en la esquina inferior derecha, solo con icono (`aria-label` «Audio y narración»). El panel de narración se despliega encima de él, anclado a la derecha (520 px máx.). Mismos ids y misma lógica en `main.js`; es cambio de HTML y CSS (el `app.js` se recompila igualmente).
+
 ### 2026-12-05 · identidad gráfica · Colores del dock: galería en azul y pasear en verde
 En el dock del pasajero, el botón activo de **Galería** va en azul de marca (#7BA4DB) y el de **Pasear** en verde oliva (#B4A91F), con el texto en tinta #222223 (el crema no tiene contraste suficiente sobre estos dos colores). Vista aérea y Audio siguen en marrón. Solo CSS (`web/estilos.css`), sin recompilar.
 
