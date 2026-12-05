@@ -625,3 +625,11 @@ body.modo-gestion #marca-destino{box-shadow:0 0 0 3px var(--acento)}
 }
 /* la ayuda táctil del pasajero, por debajo de la píldora de avisos */
 body.modo-pasajero #ayuda-tactil{top:84px}
+
+/* ---------- Entrada de la galería tras el zoom a una pieza desde la vista aérea (pasajero) ----------
+   Solo «from» y relleno hacia atrás: al terminar, cada tarjeta vuelve a la opacidad que le da la galería. */
+body.modo-pasajero #galeria.entrada .tarjeta{animation:tarjeta-entra .7s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(80ms + var(--orden,0) * 120ms)}
+body.modo-pasajero #galeria.entrada #galeria-flechas,body.modo-pasajero #galeria.entrada #galeria-nav{animation:galeria-aparece .5s ease backwards;animation-delay:.6s}
+@keyframes tarjeta-entra{from{opacity:0;translate:0 56px;scale:.9}}
+@keyframes galeria-aparece{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){body.modo-pasajero #galeria.entrada .tarjeta,body.modo-pasajero #galeria.entrada #galeria-flechas,body.modo-pasajero #galeria.entrada #galeria-nav{animation:none}}

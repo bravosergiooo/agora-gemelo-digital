@@ -15,8 +15,12 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Identidad visual aplicada a la UI: marrón #663F34, beige #F2EBE7, negro #222223, azul #7BA4DB y verde oliva #B4A91F; **Monument Extended** (títulos) y **Basier Square** (texto); botones en píldora; el logo sustituye al texto «ÁGORA» de la cabecera y la bienvenida.
 - **Gestión = centro de control por capas** (sin paseo ni panel con scroll): cabecera con estado del convoy y testigo de
   la pantalla del pasajero, barra de 5 capas, paneles laterales por capa y línea de ruta abajo. Vagón en maqueta clay.
-- **Rendimiento:** las dos webs dibujan bajo demanda (sin bucle continuo cuando nada se mueve). Avisos de próxima parada
+- **Rendimiento:** las dos webs dibujan bajo demanda (sin bucle continuo cuando nada se mueve; en el paseo con el tren en marcha, el paisaje dibuja a 30 fps como máximo). Avisos de próxima parada
   del pasajero en una píldora arriba (no bloquea).
+- **Iluminación realista y paisaje exterior (solo pasajero):** escenas Día / Noche / Calma con reflejos de entorno
+  ligeros, focos cálidos sobre los módulos, tiras LED de zócalo y techo, ventanas de vidrio y un paisaje con parallax
+  (colinas y ría, aldea gallega, postes de catenaria) que se mueve con la velocidad del tren y se para en estación.
+  En la vista aérea el paisaje se oculta. Al tocar una pieza en la vista aérea, zoom hasta ella y entran las tarjetas.
 - Web del pasajero **compacta y minimalista**: cabecera sin bloque, en crema (logo + contador de próxima parada + bombilla de modo calma), tarjetas más pequeñas con texto corto (el completo sale en «Ampliar»), botones del visor solo con icono, dock con nombre solo en la vista activa y panel de audio sin texto explicativo.
 
 ## Decisiones tomadas
@@ -76,7 +80,29 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   dist, intensidad}` cada segundo y `{tipo:'intervencion', ficha, k, nombre}` al lanzar un aviso; el pasajero manda
   `{tipo:'latido'}` cada 2 s (testigo de la cabecera de gestión). El pasajero sigue aceptando mensajes sin `tipo`.
 
+- **Iluminación del pasajero** (`codigo/src/iluminacion.js`): `scene.environment` con `RoomEnvironment` + `PMREMGenerator`
+  generado una vez (intensidad 0,45 de día), sin HDR ni sombras. Los valores de cada escena están en `ESCENAS` (cielo
+  #E4EEF8 / rebote #D8CFC6 de día, focos ~3000 K, emisión de zócalo y techo, haces visibles solo de noche). Esto sustituye a
+  «sin luces puntuales» **solo en el pasajero**: hay un número fijo de focos (`MAX_FOCOS = 8`, sin sombras) que se crean una vez
+  y se recolocan; los que sobran quedan a 0 (cambiar el número de luces obliga a recompilar shaders). Gestión no carga nada
+  de esto: sigue en clay con su luz neutra para que las capas se lean bien.
+- **Convención de nombres para el `.glb` definitivo** (detalle en `docs/GUIA_MODELOS.md`): `LUZ_FOCO_xx` (posición de cada
+  foco; sin ellos, uno sobre cada `MOD_`), `LUZ_ZOCALO...` y `LUZ_TECHO...` (mallas emisivas: solo se modula su brillo) y
+  `CRISTAL_VENTANA...` (vidrio: pasa a transparente, opacidad 0,22). El hueco de cada ventana debe estar abierto en la carcasa.
+  El vagón generado ya usa estos nombres (las paredes tienen huecos reales y marcos de 100 mm).
+- **Paisaje exterior** (`codigo/src/exterior.js`): 3 planos por lado (lejano z = 90 m, factor 0,05; medio 22 m, 0,25;
+  cercano 4 m, 1,0) con texturas de `<canvas>` en `RepeatWrapping`; solo se mueve `texture.offset.x`. Velocidad visual =
+  25 % de la real (`ESCALA_VELOCIDAD`), sin multiplicar por x10/x60. Parado en estación o en pausa (frena suave). Solo se
+  anima en el paseo y como mucho a 30 fps; en la galería queda quieto de fondo; oculto en la vista aérea. Con el tren parado
+  el bucle se vuelve a detener. Tinte y color del cielo según la escena (`ESCENAS.*.exterior` y `fondo`).
+- **Zoom a pieza** (pasajero): tocar un módulo o su número en la vista aérea acerca la cámara 1,3 s hasta la pieza
+  (`zoomYGaleria` en `main.js`) y abre la galería con esa pieza de fondo; las tarjetas entran escalonadas desde la central
+  (`galeria.entrar()`, clase `.entrada` en `estilos.css`). Sin animación con «reducir movimiento» o en modo calma.
+
 ## Pendiente / ideas
+- Con el `.glb` real: comprobar que trae los huecos de ventana abiertos y los nombres `LUZ_*` / `CRISTAL_VENTANA`, y ajustar
+  `ESCENAS` (intensidades) si los materiales reales salen más claros u oscuros.
+- Probar en la pantalla real el coste de los 8 focos; si va justo, bajar `MAX_FOCOS` en `iluminacion.js`.
 - Cuando lleguen los `.glb`, revisar que cada `MOD_..` se vea bien encuadrado en su tarjeta y que las colisiones encajen.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
@@ -87,6 +113,15 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · bravotori · Iluminación realista, paisaje exterior con parallax y zoom a pieza
+Pasajero: nuevo `iluminacion.js` (entorno PMREM, escenas Día/Noche/Calma, focos cálidos por `LUZ_FOCO_` o sobre cada
+`MOD_`, emisión de `LUZ_ZOCALO`/`LUZ_TECHO`, vidrio en `CRISTAL_VENTANA`) y `exterior.js` (3 planos por lado con parallax por
+`texture.offset.x`, acoplado a la velocidad simulada, parado en estación, oculto en la vista aérea). El vagón generado abre
+los huecos de las ventanas en la carcasa (interior y exterior), añade marcos, tira LED de zócalo y nombra tamiz y focos
+`LUZ_TECHO_*`. Los cambios de escena e intensidad de gestión ya llegan por `BroadcastChannel` y ahora mueven también luces
+y paisaje; la velocidad sale del viaje sincronizado (pausa o estación en gestión = paisaje quieto). Vista aérea: tocar una
+pieza hace zoom y las tarjetas entran poco a poco (petición de bravotori). Gestión sigue en clay sin cambios visibles.
+Convención de nombres añadida a `docs/GUIA_MODELOS.md`. `app.js` recompilado.
 ### 2026-12-05 · bravotori · Rendimiento, gestión por capas y avisos no invasivos
 Tres bloques pedidos juntos. (1) **Rendimiento:** render bajo demanda en las dos webs (el bucle se detiene en reposo y con la
 escena tapada por la galería), simulación en un temporizador aparte, visor de la galería solo para la tarjeta central y solo

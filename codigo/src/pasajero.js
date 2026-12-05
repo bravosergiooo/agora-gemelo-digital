@@ -15,6 +15,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
   const tarjetas = [];
   let actual = 0, offset = 0;              // offset: posición continua (actual + arrastre)
   let expandida = false;
+  let entradaTimer = 0;
 
   // ---- tarjetas
   fichas.forEach((f, k) => {
@@ -281,6 +282,14 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     get actual() { return actual; },
     get expandida() { return expandida; },
     cerrarAmpliada: () => expandida && expandir(false),
+    // Entrada animada (tras el zoom de la vista aérea): las tarjetas aparecen poco a poco, primero la central
+    entrar() {
+      if (reducido()) return;
+      raiz.classList.remove('entrada'); void raiz.offsetWidth;
+      tarjetas.forEach((t, k) => t.style.setProperty('--orden', Math.abs(k - actual)));
+      raiz.classList.add('entrada');
+      clearTimeout(entradaTimer); entradaTimer = setTimeout(() => raiz.classList.remove('entrada'), 1800);
+    },
     mostrar(si) { visible = si; raiz.classList.toggle('oculto', !si); if (si) requestAnimationFrame(() => { colocarVisor(); colocar(); despertarVisor(); }); else if (expandida) expandir(false); },
     // distintivo en la tarjeta de la pieza de la próxima parada («Próxima parada», «Al paso»)
     marcarAhora(id, texto = 'Próxima parada') { tarjetas.forEach(t => { const si = t.dataset.id === id; t.classList.toggle('ahora', si); if (si) t.dataset.ahora = texto; }); },

@@ -1,6 +1,7 @@
 // Vagón de prueba generado con las medidas del proyecto ÁGORA (en metros).
 // Ejes: X = a lo largo del tren, Y = altura, Z = a lo ancho (+Z = lado izquierdo).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const L = 23.8;              // longitud interior
 export const HL = L / 2;
@@ -16,6 +17,10 @@ export const COLOR_SECCION = 0x4a3f36; // color de la "tapa" del corte (macizo s
 // Semiancho interior según la altura (radio ~27 m): 1.400 a 0, 1.380 a 1.05, 1.294 a 2.4
 export const semiancho = (y) => 1.4 - 0.0184 * y * y;
 const Y_BOVEDA = 2.4, Y_CLAVE = 2.62;
+// Ventanas laterales: hueco de 1,45 × 0,62 m entre las cotas 1,11 y 1,73 (centro 1,42), una cada 2,1 m en la zona útil
+export const VENTANA = { ancho: 1.45, y0: 1.11, y1: 1.73, yc: 1.42 };
+export const VENTANAS_X = [];
+for (let x = -ZONA + 1.2; x <= ZONA - 1.2; x += 2.1) VENTANAS_X.push(+x.toFixed(3));
 
 export const COLORES = {
   castano: 0x8a5634, castanoOsc: 0x6b3f24, crema: 0xf3ede2, cremaOsc: 0xe2d8c6,
@@ -138,11 +143,43 @@ function extruir(pts, x0, x1, mat) {
   return new THREE.Mesh(geo, mat);
 }
 
+// Puntos de un costado entre dos cotas (s = +1 lado izquierdo, -1 derecho; e = desplazamiento hacia fuera)
+function costado(yA, yB, s, e, N = 4) {
+  const pts = [];
+  for (let k = 0; k <= N; k++) { const y = yA + (yB - yA) * k / N; pts.push([s * (semiancho(y) + e), y]); }
+  return pts;
+}
+// Pared (interior o exterior) con los huecos de las ventanas: franja baja, machones entre ventanas y bóveda.
+// Mismo orden de puntos que perfil(): costado izquierdo subiendo, bóveda, costado derecho bajando (normales hacia dentro).
+function paredConHuecos(e, yIni, amp, x0, x1, mat) {
+  const g = new THREE.Group();
+  const { y0, y1, ancho } = VENTANA;
+  g.add(extruir(costado(yIni, y0, 1, e), x0, x1, mat), extruir(costado(y0, yIni, -1, e), x0, x1, mat));
+  const tramos = []; let a = x0;
+  VENTANAS_X.forEach(x => { tramos.push([a, x - ancho / 2]); a = x + ancho / 2; });
+  tramos.push([a, x1]);
+  tramos.forEach(([xa, xb]) => g.add(extruir(costado(y0, y1, 1, e, 2), xa, xb, mat), extruir(costado(y1, y0, -1, e, 2), xa, xb, mat)));
+  const hb = semiancho(Y_BOVEDA) + e, arco = [];
+  for (let k = 1; k <= 24; k++) { const t = (k / 24) * Math.PI; arco.push([hb * Math.cos(t), Y_BOVEDA + amp * Math.sin(t)]); }
+  g.add(extruir([...costado(y1, Y_BOVEDA, 1, e, 6), ...arco, ...costado(Y_BOVEDA, y1, -1, e, 6).slice(1)], x0, x1, mat));
+  return g;
+}
+
 export function construirVagon(M) {
   const g = new THREE.Group(); g.name = 'vagon_generado';
 
-  // Bóveda y paredes superiores (crema) desde la cota 1,05
-  g.add(extruir(perfil(COTA), -HL, HL, M.pared));
+  // Bóveda y paredes superiores (crema) desde la cota 1,05, con los huecos de las ventanas
+  g.add(paredConHuecos(0, COTA, Y_CLAVE - Y_BOVEDA, -HL, HL, M.pared));
+  // Marcos de las ventanas (cubren el canto de la carcasa de 100 mm): una sola malla para todos
+  const barras = [];
+  const { ancho: va, y0: vy0, y1: vy1, yc: vyc } = VENTANA;
+  for (const s of [1, -1]) for (const x of VENTANAS_X) {
+    const z = s * (semiancho(vyc) + 0.05);
+    for (const [w, h, y, dx] of [[va + 0.08, 0.04, vy0, 0], [va + 0.08, 0.04, vy1, 0], [0.04, vy1 - vy0, vyc, -va / 2], [0.04, vy1 - vy0, vyc, va / 2]]) {
+      const b = new THREE.BoxGeometry(w, h, 0.14); b.translate(x + dx, y, z); barras.push(b);
+    }
+  }
+  const marcos = new THREE.Mesh(mergeGeometries(barras), M.cremaOsc); marcos.name = 'marcos_ventana'; g.add(marcos);
 
   // Revestimiento interior recto bajo 1,05 (madera) y repisa superior
   for (const s of [1, -1]) {
@@ -156,15 +193,19 @@ export function construirVagon(M) {
     // Pasamanos
     const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2 * ZONA, 12), M.aluminio);
     pm.rotation.z = Math.PI / 2; pm.position.set(0, 0.9, s * 1.34); g.add(pm);
-    // Zócalo
+    // Zócalo con tira LED cálida encima (LUZ_ZOCALO: la escena de iluminación modula su emisión)
     const zo = new THREE.Mesh(new THREE.BoxGeometry(2 * ZONA, 0.1, 0.02), M.maderaOsc);
     zo.position.set(0, 0.05, s * 1.39); g.add(zo);
-    // Ventanas en la franja superior
-    for (let x = -ZONA + 1.2; x <= ZONA - 1.2; x += 2.1) {
-      const v = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.62), M.ventana);
-      v.position.set(x, 1.42, s * (semiancho(1.42) - 0.012)); v.rotation.y = s > 0 ? Math.PI : 0;
+    const led = new THREE.Mesh(new THREE.BoxGeometry(2 * ZONA, 0.012, 0.014), M.clay ? M.foco
+      : new THREE.MeshStandardMaterial({ color: 0xfff3e2, emissive: 0xffd9a8, emissiveIntensity: 0.4, roughness: 0.5 }));
+    led.position.set(0, 0.106, s * 1.372); led.name = `LUZ_ZOCALO_${s > 0 ? 'izq' : 'der'}`; g.add(led);
+    // Vidrios de las ventanas, en mitad del espesor de la carcasa (CRISTAL_VENTANA: en el pasajero pasan a vidrio transparente)
+    VENTANAS_X.forEach((x, k) => {
+      const v = new THREE.Mesh(new THREE.PlaneGeometry(VENTANA.ancho, VENTANA.y1 - VENTANA.y0), M.ventana);
+      v.position.set(x, VENTANA.yc, s * (semiancho(VENTANA.yc) + 0.04)); v.rotation.y = s > 0 ? Math.PI : 0;
+      v.name = `CRISTAL_VENTANA_${s > 0 ? 'I' : 'D'}${k + 1}`;
       v.userData.ventana = true; g.add(v);
-    }
+    });
     // Puertas laterales en los vestíbulos
     for (const e of [1, -1]) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.0), M.puerta);
@@ -191,7 +232,7 @@ export function construirVagon(M) {
   // aérea, sin caras que aparecen y desaparecen según el ángulo.
   const ext = new THREE.Group(); ext.name = 'carcasa_exterior';
   const pe = perfilExterior(-ESPESOR);
-  ext.add(extruir(pe, -HL - ESPESOR, HL + ESPESOR, M.exterior));
+  ext.add(paredConHuecos(ESPESOR, -ESPESOR, Y_CLAVE + ESPESOR - Y_BOVEDA, -HL - ESPESOR, HL + ESPESOR, M.exterior));
   const formaExt = new THREE.Shape();
   formaExt.moveTo(pe[0][0], pe[0][1]); pe.slice(1).forEach(([z, y]) => formaExt.lineTo(z, y)); formaExt.closePath();
   for (const e of [1, -1]) {
@@ -239,8 +280,8 @@ export function construirVagon(M) {
   // Tamiz de techo (translúcido) y cuadrícula de raíles a 45°
   const hw = semiancho(TECHO_RAILES) - 0.12;
   const tamiz = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2 * hw + 0.1),
-    new THREE.MeshStandardMaterial({ color: COLORES.crema, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-  tamiz.rotation.x = Math.PI / 2; tamiz.position.y = TECHO_RAILES + 0.08; g.add(tamiz);
+    new THREE.MeshStandardMaterial({ color: COLORES.crema, transparent: true, opacity: 0.55, side: THREE.DoubleSide, emissive: M.clay ? 0x000000 : 0x8a7a68, emissiveIntensity: 0.3 }));
+  tamiz.rotation.x = Math.PI / 2; tamiz.position.y = TECHO_RAILES + 0.08; tamiz.name = 'LUZ_TECHO_tamiz'; g.add(tamiz);
   // Raíles y focos como InstancedMesh: un solo objeto para cada tipo (mucho más ligero de dibujar)
   const railes = new THREE.Group(); railes.name = 'railes';
   const tramos = [];
@@ -271,7 +312,7 @@ export function construirVagon(M) {
   for (let i = -28; i <= 28; i += 4) for (const j of [-2, 0, 2]) posFocos.push([i * PASO, j * PASO]);
   const mFoco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 0.09, 12), M.foco, posFocos.length);
   posFocos.forEach(([x, z], k) => { o.position.set(x, TECHO_RAILES - 0.05, z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); mFoco.setMatrixAt(k, o.matrix); });
-  mFoco.userData.sistema = 'iluminacion'; mFoco.userData.pieza = 'focos';
+  mFoco.name = 'LUZ_TECHO_focos'; mFoco.userData.sistema = 'iluminacion'; mFoco.userData.pieza = 'focos';
   mFoco.userData.descripcion = 'Foco LED orientable sobre raíl de 48 V';
   railes.add(mFoco);
   g.add(railes);
