@@ -1,4 +1,4 @@
-# Compila app.js desde _fuente/ y publica la web en GitHub Pages
+# Compila web/app.js desde codigo/ y publica la web en GitHub Pages
 # cada vez que se fusiona algo en main. En las pull requests solo comprueba que compila.
 name: Compilar y publicar
 
@@ -26,15 +26,14 @@ jobs:
         with:
           node-version: 20
       - name: Compilar app.js
-        working-directory: _fuente
+        working-directory: codigo
         run: |
           npm install --no-audit --no-fund
           npm run build
       - name: Preparar carpeta web
         run: |
-          mkdir -p _sitio
-          cp -r index.html gestion app.js contenidos.js estilos.css draco modelos _sitio/
-          [ -d media ] && cp -r media _sitio/ || true
+          # Se publica la carpeta web/ tal cual (todo lo que haya dentro: modelos, media, marca...)
+          cp -r web _sitio
           # Evita que el navegador mezcle una página nueva con un app.js antiguo guardado en caché:
           # añade la versión (commit) a los archivos propios en las páginas publicadas.
           V=${GITHUB_SHA::8}

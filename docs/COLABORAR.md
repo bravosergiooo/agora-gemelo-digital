@@ -15,8 +15,8 @@ Dos personas, cada una con su propio Claude, trabajando mediante pull requests.
 
 ## 3. Trabajar mediante pull requests
 - Nadie sube directamente a `main`. Cada cambio va en una **rama** y se propone con una **pull request (PR)**.
-- Claude crea la rama y la PR por vosotros; las instrucciones que sigue están en [CLAUDE.md](CLAUDE.md).
-- **Contexto compartido:** antes de trabajar, cada Claude descarga lo último de `main` y lee [NOTAS.md](NOTAS.md); al terminar, anota ahí lo que hizo. Así el Claude de cada uno sabe lo que hizo el otro.
+- Claude crea la rama y la PR por vosotros; las instrucciones que sigue están en [CLAUDE.md](../CLAUDE.md).
+- **Contexto compartido:** antes de trabajar, cada Claude descarga lo último de `main` y lee [NOTAS.md](../NOTAS.md); al terminar, anota ahí lo que hizo. Así el Claude de cada uno sabe lo que hizo el otro.
 - En cada PR, GitHub comprueba automáticamente que el código compila (marca verde ✓).
 - El otro compañero revisa la PR (pestaña **Files changed**) y, si está bien, pulsa **Merge**.
 - Al fusionar en `main`, la web pública se actualiza sola en uno o dos minutos.

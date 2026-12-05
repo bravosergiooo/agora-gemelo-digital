@@ -1,33 +1,34 @@
 # ÁGORA · Gemelo digital (prototipo web)
 
 ## Abrirlo
-- **En vuestro ordenador:** doble clic en `index.html` (Chrome o Edge). Funciona todo menos la carga
-  automática de los modelos de la carpeta `modelos/`: para ver vuestro modelo usad el botón
-  **Cargar modelo** o arrastrad el `.glb` encima de la página.
-- **Publicado con enlace:** entrad en https://app.netlify.com/drop y arrastrad esta carpeta entera.
-  En segundos os da un enlace público. Así sí se cargan solos los `.glb` de `modelos/`.
+Todo lo de la web está en la carpeta `web/`.
+- **Publicada:** https://bravosergiooo.github.io/agora-gemelo-digital/ (se actualiza sola al fusionar en `main`).
+  Así sí se cargan solos los `.glb` de `web/modelos/`.
+- **En vuestro ordenador:** doble clic en `web/index.html` (Chrome o Edge). Funciona todo menos la carga
+  automática de los modelos de `web/modelos/`: para ver vuestro modelo, abrid `web/gestion/index.html`
+  y usad el botón **Cargar modelo** o arrastrad el `.glb` encima de la página.
 
 ## Cambiar textos, paradas, distribuciones o piezas
-Todo está en `contenidos.js`. Se abre con el Bloc de notas (o VS Code), se cambia lo que hay entre
+Todo está en `web/contenidos.js`. Se abre con el Bloc de notas (o VS Code), se cambia lo que hay entre
 comillas y se guarda. Recargad la página para verlo. Respetad comas, comillas y llaves.
-- Audio propio para una ficha: guardad el MP3 en una carpeta `media/` y poned `audio: "media/horreo.mp3"`.
+- Audio propio para una ficha: guardad el MP3 en una carpeta `web/media/` y poned `audio: "media/horreo.mp3"`.
   Sin audio, la web lee el texto con la voz del navegador.
 - Foto: `imagen: "media/horreo.jpg"`.
 
 ## Poner vuestro modelo 3D
 Antes de exportar, leed [GUIA_MODELOS.md](GUIA_MODELOS.md): cómo aligerar el modelo para que vaya fluido.
 1. En Fusion, nombrad cada módulo expositivo `MOD_01_...`, `MOD_02_...` (el número debe coincidir con
-   el `id` de su ficha en `contenidos.js`).
+   el `id` de su ficha en `web/contenidos.js`).
 2. Exportad a FBX, abrid en Blender, simplificad y exportad como **glTF Binary (.glb)**.
    **Sin compresión Draco** (si la activáis, el archivo solo se verá publicado, no con doble clic).
-3. Guardadlo como `modelos/vagon.glb` (y si queréis, cada distribución en `modelos/modulos_estandar.glb`,
-   `modelos/modulos_evento.glb`).
+3. Guardadlo como `web/modelos/vagon.glb` (y si queréis, cada distribución en `web/modelos/modulos_estandar.glb`,
+   `web/modelos/modulos_evento.glb`).
 4. La web escala sola de mm o cm a metros, centra el vagón y pone el tren a lo largo.
    Si el modelo no trae módulos `MOD_`, se mantienen los módulos de prueba encima de vuestra carcasa.
 
 ## Dos webs
-- **Pasajero** (`index.html`, la dirección principal): para la pantalla táctil del asiento.
-- **Gestión** (`gestion/index.html`, la dirección principal + `/gestion/`): herramienta interna, para escritorio.
+- **Pasajero** (`web/index.html`, la dirección principal): para la pantalla táctil del asiento.
+- **Gestión** (`web/gestion/index.html`, la dirección principal + `/gestion/`): herramienta interna, para escritorio.
   Desde ahí, **Ver web del pasajero** abre la otra en una pestaña; esa pestaña sigue el viaje,
   el perfil de ambiente y la distribución que se elijan en gestión.
 
@@ -51,5 +52,5 @@ El modelo 3D, las fichas y la interacción son reales. El viaje, la posición GP
 sencillas. En la versión real llegarían de la red IoT del vagón sin cambiar la interfaz.
 
 ## Para quien programe (opcional)
-El código fuente está en `_fuente/`. Para recompilar `app.js`:
-`npm install` y luego `npm run build`.
+El código fuente está en `codigo/`. Para recompilar `web/app.js`:
+`cd codigo`, `npm install` y luego `npm run build`.

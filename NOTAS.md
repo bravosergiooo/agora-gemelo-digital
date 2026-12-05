@@ -4,8 +4,8 @@ Memoria común de los dos Claude (y de las dos personas). Cada Claude la lee **a
 añade una entrada **en la misma pull request** de cada cambio. Lo más reciente, arriba.
 
 ## Estado actual
-- Dos webs con el mismo código: **pasajero** en la raíz (`index.html`, pantalla táctil del asiento, modo kiosco)
-  y **gestión** en `gestion/index.html` (escritorio, uso interno). Sin enlace de pasajero a gestión.
+- Dos webs con el mismo código: **pasajero** en `web/index.html` (dirección principal, pantalla táctil del asiento, modo kiosco)
+  y **gestión** en `web/gestion/index.html` (escritorio, uso interno). Sin enlace de pasajero a gestión.
 - Prototipo web funcionando: vista aérea, paseo, fichas de módulos, viaje y sensores simulados.
 - Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`.
 - Publicación automática en GitHub Pages al fusionar en `main`.
@@ -13,10 +13,10 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Decisiones tomadas
 - Repositorio público + GitHub Pages (gratis, enlace abierto a cualquiera).
 - Todo cambio va por pull request; nadie sube directo a `main`.
-- `app.js` se genera desde `_fuente/` (no se edita a mano).
+- `web/app.js` se genera desde `codigo/` (no se edita a mano). Estructura: `web/`, `codigo/`, `docs/`.
 - Sin personas en el modelo. Vista aérea = sección fija a 1,10 m (`CORTE` en `vagon.js`).
 - Un solo `app.js` para las dos webs: cada página dice cuál es con `<body data-app="pasajero|gestion">`.
-  `gestion/index.html` usa `<base href="../">` para reutilizar `app.js`, `estilos.css`, `contenidos.js`, `modelos/`.
+  `web/gestion/index.html` usa `<base href="../">` para reutilizar `app.js`, `estilos.css`, `contenidos.js`, `modelos/`.
   Si añadís un botón que solo existe en una web, enlazadlo con `on('#id', ...)` (no falla si no está).
 - Web del pasajero solo táctil: sin teclado WASD ni cruceta, botones de 48 px o más, nada depende de hover.
   Tocar el suelo = ir, arrastrar = mirar, pellizcar = acercar/avanzar. Tras 90 s sin uso vuelve al inicio.
@@ -24,7 +24,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   si no, reproduce un viaje de demostración en bucle. En el tren real lo daría el servidor del vagón.
 
 ## Pendiente / ideas
-- Exportar el modelo de Fusion a `.glb` y nombrar los módulos `MOD_01_...`.
+- Exportar el modelo de Fusion a `web/modelos/vagon.glb` y nombrar los módulos `MOD_01_...`.
 - Estética propia de marca: esperar a las referencias del equipo antes de rehacer el estilo.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
@@ -32,6 +32,11 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · bravotori · Repositorio ordenado en carpetas
+Raíz limpia (README, CLAUDE.md, NOTAS.md). La web pasa a `web/` (se publica tal cual), el código fuente
+de `_fuente/` a `codigo/` y las guías a `docs/` (`LEEME.md` ahora es `docs/USO_WEB.md`). Quitado
+`netlify.toml`: publicamos con GitHub Pages. Las direcciones públicas no cambian.
+
 ### 2026-12-05 · bravotori · Sin personas, vista aérea en sección y web más fluida
 - Quitadas las personas (marcadores de ocupación) de las dos webs, a petición del equipo.
 - Vista aérea: antes se escondían las caras según el ángulo y desaparecía el techo, y quedaba raro.
@@ -40,7 +45,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   En los `.glb` la sección se pinta sola si las paredes son sólidos cerrados.
 - Rendimiento: solo se dibuja cuando algo cambia, resolución máxima 1,5x, 4 luces en vez de 7,
   raíles y focos como instancias, y la cámara aérea ya no baja a ras de suelo.
-- La web acepta `.glb` comprimidos con meshopt (también con doble clic). Nueva `GUIA_MODELOS.md`.
+- La web acepta `.glb` comprimidos con meshopt (también con doble clic). Nueva guía de modelos.
 
 ### 2026-12-05 · bravotori · Evitar que la caché del navegador rompa la web tras publicar
 Tras fusionar la separación de webs, algunos navegadores usaban el `app.js` antiguo (guardado en caché

@@ -18,7 +18,7 @@ texturas y peso, y deja descargar una versión optimizada.
 ## 1. En Fusion
 Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **FBX** y se termina en Blender.
 - **Nombres:** cada módulo expositivo como componente `MOD_01_...`, `MOD_02_...` (el número es el `id`
-  de su ficha en `contenidos.js`). La web los encuentra por ese nombre.
+  de su ficha en `web/contenidos.js`). La web los encuentra por ese nombre.
 - **Paredes con espesor (sólidos cerrados):** la carcasa debe ser un sólido de 100 mm, no una superficie
   suelta. La vista aérea corta el vagón a 1,10 m y pinta el macizo cortado (la "tapa" de sección);
   eso solo funciona bien con sólidos cerrados.
@@ -44,13 +44,13 @@ Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **
    *Apply Modifiers* activado, *+Y Up* activado, y **sin** compresión Draco.
 
 ## 3. Comprimir (recomendado)
-La web ya entiende la compresión **meshopt**, que funciona también al abrir `index.html` con doble clic
+La web ya entiende la compresión **meshopt**, que funciona también al abrir `web/index.html` con doble clic
 (Draco no). Con Node instalado:
 ```
 npx @gltf-transform/cli optimize vagon.glb vagon_opt.glb --compress meshopt --texture-compress webp
 ```
 Suele reducir el archivo entre 5 y 10 veces. También se puede hacer desde https://gltf.report
-(pestaña *Script* o *Export*). Guardad el resultado como `modelos/vagon.glb`.
+(pestaña *Script* o *Export*). Guardad el resultado como `web/modelos/vagon.glb`.
 
 ## 4. Qué hace ya la web para ir fluida
 - Solo dibuja cuando algo cambia (al mover la cámara, tocar una pieza, cambiar la luz...).
@@ -62,5 +62,5 @@ Suele reducir el archivo entre 5 y 10 veces. También se puede hacer desde https
 
 ## Si va a trompicones
 1. Mirad el modelo en https://gltf.report y comparadlo con el presupuesto de arriba.
-2. Probad la web sin modelo (sin `modelos/vagon.glb`): si va fluida, el problema es el modelo.
+2. Probad la web sin modelo (sin `web/modelos/vagon.glb`): si va fluida, el problema es el modelo.
 3. Lo que más suele pesar: mallas de CAD sin simplificar, cientos de objetos sueltos y texturas de 4K.
