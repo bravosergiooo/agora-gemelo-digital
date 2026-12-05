@@ -400,9 +400,3 @@ body.modo-pasajero .marca strong{width:126px;height:24px}
   -webkit-mask:url("marca/bombilla.png") center/contain no-repeat;mask:url("marca/bombilla.png") center/contain no-repeat}
 body.modo-pasajero #cabecera .boton{min-height:54px;width:54px}
 body.modo-pasajero #cabecera{top:14px}
-
-/* ---- vista ampliada: visor 3D grande, casi toda la pantalla */
-#galeria.expandida #galeria-pista{top:78px;bottom:calc(var(--dock-alto) + var(--hueco) * 2)}
-#galeria.expandida .tarjeta:not(.lateral){width:min(1500px,calc(100vw - 28px));max-height:none;height:100%}
-#galeria.expandida .tarjeta:not(.lateral) .tarjeta-visor{flex:1 1 auto}
-#galeria.expandida .tarjeta:not(.lateral) .tarjeta-texto{flex:0 0 auto;max-height:22%}

@@ -57,6 +57,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Visor 3D de la galería sin recortes y ampliación como antes
+El encuadre del visor 3D solo miraba el alto, así que en tarjetas estrechas (galería, móvil) la peana se salía por los lados, sobre todo al hacer zoom. Ahora `calcularEncuadre()` en `pasajero.js` tiene en cuenta el ancho (peana incluida), se recalcula al cambiar el tamaño del visor y el zoom mínimo es el encuadre completo (nunca recorta). Se revierte el tamaño de la vista ampliada de la PR anterior: vuelve a 920 px de ancho como antes. Formato de las tarjetas sin cambios.
+
 ### 2026-12-05 · identidad gráfica · Bombilla nueva, logo e icono +50 %, visor ampliado sin recortes
 Icono de modo calma = bombilla rellena (`web/marca/bombilla.png`, usada como máscara CSS `.bombilla` para heredar el color crema). Logo 84→126 px y botón de luz 36→54 px. Se elimina el aviso «Os contamos la historia de…» (la narración sigue; `siguienteNarracion` solo muestra aviso si hay texto). Vista ampliada de una tarjeta: ahora ocupa casi toda la pantalla (hasta 1500 px de ancho, debajo de la cabecera) y el visor 3D es mucho más grande. El zoom del visor (`zoomMinimo()` en `pasajero.js`) se recalcula según el tamaño del visor y llega solo hasta que la pieza llena el marco entera, para que no se recorte ni se vea el interior de la peana. Si se quiere zoom más profundo hay que bajar ese límite.
 
