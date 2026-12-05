@@ -712,7 +712,8 @@ function actualizarViajeUI() {
   $('#v-prox').textContent = est.enEstacion && est.actual
     ? (est.prox ? `En ${est.actual.nombre}` : `Final: ${est.actual.nombre}`)
     : `Próxima: ${est.prox.nombre} en ${Math.ceil(est.faltan)} min`;
-  const chip = $('#chip-viaje'); if (chip) chip.textContent = $('#v-prox').textContent;
+  const chip = $('#chip-viaje');
+  if (chip) { chip.textContent = est.enEstacion && est.actual ? '' : `${Math.ceil(est.faltan)} min`; chip.title = $('#v-prox').textContent; }
   return est;
 }
 

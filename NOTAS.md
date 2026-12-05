@@ -57,6 +57,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Cabecera del pasajero en las esquinas, sin degradado
+Se quita el degradado oscuro de la cabecera (se leía como un bloque) y el ancho máximo centrado: el logo va pegado a la esquina superior izquierda y el contador + bombilla a la derecha, en escritorio y móvil. El contador muestra solo los minutos («29 min», sin «Próxima: parada»; el texto completo queda en el `title`) y se oculta cuando el tren está en estación. El botón del panel de audio pasa de «Escuchar la próxima parada» a «Escuchar narración». Pendiente: en la vista aérea (fondo beige) el crema se lee mal; solo lleva sombra suave.
+
 ### 2026-12-05 · identidad gráfica · Cabecera del pasajero sin bloque, en crema y con bombilla
 La cabecera del pasajero ya no es una píldora de vidrio: solo logo (nuevo `web/marca/logo-crema.svg`), contador de próxima parada y botón de modo calma, todo en crema #F2EBE7, con un degradado oscuro muy suave arriba para que se lea sobre escenas claras. El botón pierde el texto «Modo calma» (queda `aria-label`/`title`) y su icono pasa de luna a **bombilla**. Se quitan los mensajes de «Próxima parada» (avisos de narración, aviso de «Escuchar la próxima parada» y la línea del panel de audio): el contador de la cabecera es el único, y ahora se ve también en móvil. Gestión no cambia.
 
