@@ -269,8 +269,8 @@ function ponerVista(v) {
   aplicarLuz();
   if (ES_PASAJERO && v === 'galeria') { $('#ayuda-tactil')?.classList.add('oculto'); return; }
   if (ES_PASAJERO) mostrarAyuda(v === 'paseo'
-    ? 'Toca el suelo para ir hasta allí · Toca una pieza para ver su tarjeta · Arrastra para mirar'
-    : 'Toca una pieza para ver su tarjeta · Arrastra para girar · Pellizca para acercar');
+    ? 'Toca el suelo para ir · Arrastra para mirar'
+    : 'Toca una pieza · Arrastra para girar');
 }
 $$('#selector-vista button').forEach(b => b.onclick = () => ponerVista(b.dataset.vista));
 
