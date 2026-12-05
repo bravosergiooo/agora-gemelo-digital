@@ -14,6 +14,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Repositorio público + GitHub Pages (gratis, enlace abierto a cualquiera).
 - Todo cambio va por pull request; nadie sube directo a `main`.
 - `app.js` se genera desde `_fuente/` (no se edita a mano).
+- Sin personas en el modelo. Vista aérea = sección fija a 1,10 m (`CORTE` en `vagon.js`).
 - Un solo `app.js` para las dos webs: cada página dice cuál es con `<body data-app="pasajero|gestion">`.
   `gestion/index.html` usa `<base href="../">` para reutilizar `app.js`, `estilos.css`, `contenidos.js`, `modelos/`.
   Si añadís un botón que solo existe en una web, enlazadlo con `on('#id', ...)` (no falla si no está).
@@ -24,12 +25,23 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 
 ## Pendiente / ideas
 - Exportar el modelo de Fusion a `.glb` y nombrar los módulos `MOD_01_...`.
+- Estética propia de marca: esperar a las referencias del equipo antes de rehacer el estilo.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
 
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · bravotori · Sin personas, vista aérea en sección y web más fluida
+- Quitadas las personas (marcadores de ocupación) de las dos webs, a petición del equipo.
+- Vista aérea: antes se escondían las caras según el ángulo y desaparecía el techo, y quedaba raro.
+  Ahora el vagón tiene carcasa exterior de 100 mm y se corta siempre a 1,10 m (cambio madera/crema)
+  con la sección pintada en oscuro, como una maqueta seccionada. Los módulos no se cortan.
+  En los `.glb` la sección se pinta sola si las paredes son sólidos cerrados.
+- Rendimiento: solo se dibuja cuando algo cambia, resolución máxima 1,5x, 4 luces en vez de 7,
+  raíles y focos como instancias, y la cámara aérea ya no baja a ras de suelo.
+- La web acepta `.glb` comprimidos con meshopt (también con doble clic). Nueva `GUIA_MODELOS.md`.
+
 ### 2026-12-05 · bravotori · Evitar que la caché del navegador rompa la web tras publicar
 Tras fusionar la separación de webs, algunos navegadores usaban el `app.js` antiguo (guardado en caché
 unos 10 minutos por GitHub Pages) con el `index.html` nuevo, y la web dejaba de cargar. Ahora el

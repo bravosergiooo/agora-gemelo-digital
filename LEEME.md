@@ -15,6 +15,7 @@ comillas y se guarda. Recargad la página para verlo. Respetad comas, comillas y
 - Foto: `imagen: "media/horreo.jpg"`.
 
 ## Poner vuestro modelo 3D
+Antes de exportar, leed [GUIA_MODELOS.md](GUIA_MODELOS.md): cómo aligerar el modelo para que vaya fluido.
 1. En Fusion, nombrad cada módulo expositivo `MOD_01_...`, `MOD_02_...` (el número debe coincidir con
    el `id` de su ficha en `contenidos.js`).
 2. Exportad a FBX, abrid en Blender, simplificad y exportad como **glTF Binary (.glb)**.
