@@ -682,7 +682,7 @@ const escMapa = 100 / Math.max(la1 - la0, (lo1 - lo0) * 0.74);
 const proy = (la, lo) => [10 + (lo - lo0) * 0.74 * escMapa + (100 - (lo1 - lo0) * 0.74 * escMapa) / 2, 10 + (la1 - la) * escMapa];
 mapa.innerHTML = `<polyline points="${viaje.paradas.map(p => proy(p.lat, p.lon).join(',')).join(' ')}" fill="none" stroke="#a8714a" stroke-width="2"/>` +
   viaje.paradas.map(p => { const [x, y] = proy(p.lat, p.lon); return `<circle cx="${x}" cy="${y}" r="3" fill="#fff" stroke="#776d64" stroke-width="1.5"><title>${p.nombre}</title></circle>`; }).join('') +
-  `<circle id="mapa-tren" r="5" fill="#7a4a2b" stroke="#fff" stroke-width="2"/>`;
+  `<circle id="mapa-tren" r="5" fill="#663F34" stroke="#fff" stroke-width="2"/>`;
 
 function sparkline(canvas, datos, min, max, color, umbral) {
   const g = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
@@ -722,7 +722,7 @@ function actualizarGestion(est) {
   $('#g-kw').textContent = s.consumo().toFixed(1);
   $('#g-vent').textContent = s.ventReforzada ? (s.ventAuto ? 'Reforzada (auto)' : 'Reforzada') : 'Normal';
   $('#btn-vent').classList.toggle('activo', s.ventReforzada);
-  sparkline($('#sp-ocu'), s.hist.ocu, 0, s.aforo, '#7a4a2b');
+  sparkline($('#sp-ocu'), s.hist.ocu, 0, s.aforo, '#663F34');
   sparkline($('#sp-co2'), s.hist.co2, 400, 1100, '#3d6f9a', 800);
   const [x, y] = proy(est.lat, est.lon); const mt = $('#mapa-tren'); mt.setAttribute('cx', x); mt.setAttribute('cy', y);
 }
