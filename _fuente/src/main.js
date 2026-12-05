@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { construirVagon, construirModulo, construirPanel, construirBanco, materiales, HL, ZONA, PASO, TECHO_RAILES } from './vagon.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { construirVagon, construirModulo, construirPanel, construirBanco, materiales, HL, PASO, TECHO_RAILES, CORTE, COLOR_SECCION } from './vagon.js';
 import { Viaje, Sensores } from './sim.js';
 
 const CFG = window.AGORA;
@@ -21,7 +22,8 @@ const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev,
 // ------------------------------------------------------------------ escena
 const contenedor = $('#escena');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Más de 1,5 píxeles por punto apenas se nota y cuesta mucho en pantallas pequeñas o integradas
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -31,17 +33,22 @@ contenedor.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xe9e3d8);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 200);
-const M = materiales();
+const M = materiales();      // módulos, paneles y bancos
+const MV = materiales();     // vagón (aparte, para poder cortarlo sin cortar los módulos)
 
-const corte = new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.05); // vista aérea: corta por encima de 2,05 m
+const corte = new THREE.Plane(new THREE.Vector3(0, -1, 0), CORTE); // vista aérea: sección horizontal fija
+
+// Render bajo demanda: solo se vuelve a dibujar cuando algo cambia (cámara, luces, selección...)
+let sucio = true;
+const pedirRender = () => { sucio = true; };
 
 // Luces
 const hemi = new THREE.HemisphereLight(0xfff8ee, 0x8a7560, 1.2);
 scene.add(hemi);
 const sol = new THREE.DirectionalLight(0xffffff, 0.6); sol.position.set(-6, 10, 4); scene.add(sol);
 const lucesTecho = [];
-for (let x = -9; x <= 9; x += 3) {
-  const l = new THREE.PointLight(0xfff1dc, 3, 6, 1.6); l.position.set(x, TECHO_RAILES - 0.15, 0);
+for (let x = -7.5; x <= 7.5; x += 5) {  // 4 luces puntuales (antes 7): cada luz encarece todos los píxeles
+  const l = new THREE.PointLight(0xfff1dc, 3.4, 8, 1.6); l.position.set(x, TECHO_RAILES - 0.15, 0);
   scene.add(l); lucesTecho.push(l);
 }
 const focoNarracion = new THREE.SpotLight(0xffe2b8, 0, 5, 0.32, 0.5, 1);
@@ -58,21 +65,20 @@ function aplicarLuz() {
   const f = enFoco ? 0.35 : 1;
   hemi.intensity = p.hemi * f;
   lucesTecho.forEach(l => { l.intensity = p.techo * f; l.color.setHex(p.color); });
-  M.ventana.emissiveIntensity = p.ventana;
+  M.ventana.emissiveIntensity = MV.ventana.emissiveIntensity = p.ventana;
   scene.background.setHex(vista === 'aerea' ? p.fondo : 0x000000);
   renderer.toneMappingExposure = p.expo;
   sensores.perfil = enFoco ? 'foco' : perfilActual;
+  pedirRender();
 }
 
 // ------------------------------------------------------------------ modelo
-let grupoVagon = construirVagon(M);
+let grupoVagon = construirVagon(MV);
 scene.add(grupoVagon);
 let grupoModulos = new THREE.Group(); scene.add(grupoModulos);
-let grupoPersonas = new THREE.Group(); scene.add(grupoPersonas);
 let modulos = {};          // id -> { grupo, ficha }
 let modulosDeGLB = false;  // true si los módulos vienen del modelo cargado
 let distribucionActual = CFG.distribuciones[0]?.id;
-let ocupados = [];         // posiciones ocupadas (para colocar personas)
 
 function registrarModulo(id, grupo) {
   const ficha = fichaPorId[id];
@@ -91,60 +97,52 @@ function registrarModulo(id, grupo) {
 function construirDistribucion(id) {
   scene.remove(grupoModulos);
   grupoModulos = new THREE.Group(); grupoModulos.name = 'modulos';
-  modulos = {}; ocupados = [];
+  modulos = {};
   const d = CFG.distribuciones.find(x => x.id === id) || CFG.distribuciones[0];
   distribucionActual = d.id;
   d.modulos.forEach(def => {
     const g = construirModulo(def, fichaPorId[def.id], M);
     grupoModulos.add(g); registrarModulo(def.id, g);
-    ocupados.push(new THREE.Vector2(def.i * PASO, def.j * PASO));
   });
-  d.paneles.forEach(p => {
-    grupoModulos.add(construirPanel(p, M));
-    const s = p.lado >= 0 ? 1 : -1;
-    for (let t = 0; t <= 1; t += 0.25) ocupados.push(new THREE.Vector2(p.i * PASO + 0.8 * t, s * (1.4 - 0.8 * t)));
-  });
-  d.bancos.forEach(b => { grupoModulos.add(construirBanco(b, M)); ocupados.push(new THREE.Vector2(b.i * PASO, b.j * PASO)); });
+  d.paneles.forEach(p => grupoModulos.add(construirPanel(p, M)));
+  d.bancos.forEach(b => grupoModulos.add(construirBanco(b, M)));
   scene.add(grupoModulos);
-  colocarPersonas(true);
   rehacerEtiquetas();
   rehacerListaPiezas();
-}
-
-// Personas (marcadores de ocupación)
-const PERSONA_COLORES = [0x6b7b8c, 0x8c6b5a, 0x5d7a63, 0x9a8a6a, 0x7a6b8c, 0x4f5f6f];
-const huecos = [];
-function colocarPersonas(recalcular) {
-  if (recalcular) {
-    huecos.length = 0;
-    let semilla = 7; const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
-    let intentos = 0;
-    while (huecos.length < 80 && intentos++ < 4000) {
-      const x = (rnd() * 2 - 1) * (ZONA - 0.4), z = (rnd() * 2 - 1) * 1.05;
-      const p = new THREE.Vector2(x, z);
-      if (ocupados.some(o => o.distanceTo(p) < 0.5)) continue;
-      if (huecos.some(o => o.distanceTo(p) < 0.45)) continue;
-      huecos.push(p);
-    }
-    scene.remove(grupoPersonas); grupoPersonas = new THREE.Group(); scene.add(grupoPersonas);
-    const geo = new THREE.CapsuleGeometry(0.15, 1.15, 4, 10);
-    const cab = new THREE.SphereGeometry(0.1, 12, 10);
-    huecos.forEach((h, n) => {
-      const mat = new THREE.MeshStandardMaterial({ color: PERSONA_COLORES[n % PERSONA_COLORES.length], roughness: 0.9 });
-      const g = new THREE.Group();
-      const c = new THREE.Mesh(geo, mat); c.position.y = 0.74; c.scale.set(1, 1, 0.65); g.add(c);
-      const k = new THREE.Mesh(cab, new THREE.MeshStandardMaterial({ color: 0xd8b99a })); k.position.y = 1.58; g.add(k);
-      g.position.set(h.x, 0, h.y); g.visible = false; g.userData.fase = n * 1.7;
-      grupoPersonas.add(g);
-    });
-  }
-  const n = Math.round(sensores.ocupacion);
-  grupoPersonas.children.forEach((p, i) => { p.visible = i < n && vista === 'aerea'; });
 }
 
 // ------------------------------------------------------------------ carga de GLB
 const draco = new DRACOLoader(); draco.setDecoderPath('draco/');
 const gltfLoader = new GLTFLoader(); gltfLoader.setDRACOLoader(draco);
+gltfLoader.setMeshoptDecoder(MeshoptDecoder); // modelos comprimidos con meshopt: funcionan también con doble clic
+
+// Corte de la vista aérea. Solo se corta el vagón (no los módulos). En los modelos .glb, las caras
+// interiores de los sólidos cortados se pintan del color de sección, así el corte se ve macizo.
+const uSeccion = { value: 0 };
+function prepararCorte(raiz, { tapaFalsa = false } = {}) {
+  raiz.traverse(o => {
+    if (!o.isMesh || o.userData.tapaSeccion) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      m.clippingPlanes = [corte];
+      if (tapaFalsa && !m.userData.conTapa) {
+        m.userData.conTapa = true; m.side = THREE.DoubleSide;
+        m.onBeforeCompile = sh => {
+          sh.uniforms.uSeccion = uSeccion;
+          sh.fragmentShader = 'uniform float uSeccion;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
+            `#include <dithering_fragment>\n if (uSeccion > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(vec3(${new THREE.Color(COLOR_SECCION).toArray().map(v => v.toFixed(3)).join(',')}), 1.0);`);
+        };
+        m.needsUpdate = true;
+      }
+    });
+  });
+}
+function activarCorte(on) {
+  corte.constant = on ? CORTE : 1000;       // 1000 m: en la práctica, sin corte
+  uSeccion.value = on ? 1 : 0;
+  grupoVagon.traverse(o => { if (o.userData.tapaSeccion) o.visible = on; });
+  pedirRender();
+}
+prepararCorte(grupoVagon);
 
 function prepararGLB(raiz, { comoModulos = false } = {}) {
   // Escala automática (mm o cm -> m) y orientación del tren a lo largo de X
@@ -168,7 +166,6 @@ function prepararGLB(raiz, { comoModulos = false } = {}) {
       const id = 'MOD_' + m[1].padStart(2, '0');
       if (!encontrados[id]) encontrados[id] = o; // el primero (el más alto en la jerarquía)
     }
-    if (o.isMesh) { o.material.side = THREE.DoubleSide; }
   });
   return encontrados;
 }
@@ -177,18 +174,17 @@ function usarModeloCompleto(raiz, nombre) {
   const encontrados = prepararGLB(raiz);
   scene.remove(grupoVagon);
   grupoVagon = raiz; grupoVagon.name = 'vagon_glb';
+  prepararCorte(grupoVagon, { tapaFalsa: true }); activarCorte(vista === 'aerea');
   scene.add(grupoVagon);
   const ids = Object.keys(encontrados);
   if (ids.length) {
     scene.remove(grupoModulos); grupoModulos = new THREE.Group(); scene.add(grupoModulos);
-    modulos = {}; ocupados = [];
-    ids.forEach(id => {
-      registrarModulo(id, encontrados[id]);
-      const p = encontrados[id].getWorldPosition(new THREE.Vector3()); ocupados.push(new THREE.Vector2(p.x, p.z));
-    });
+    modulos = {};
+    ids.forEach(id => registrarModulo(id, encontrados[id]));
     modulosDeGLB = true;
-    colocarPersonas(true); rehacerEtiquetas(); rehacerListaPiezas();
+    rehacerEtiquetas(); rehacerListaPiezas();
   }
+  pedirRender();
   actualizarSelectorDistribucion();
   registrar(`Modelo cargado: ${nombre}${ids.length ? ` (${ids.length} módulos)` : ' (se mantienen los módulos de prueba)'}`, 'auto');
 }
@@ -196,13 +192,10 @@ function usarModeloCompleto(raiz, nombre) {
 function usarModulosGLB(raiz, idDist) {
   const encontrados = prepararGLB(raiz, { comoModulos: true });
   scene.remove(grupoModulos); grupoModulos = raiz; scene.add(grupoModulos);
-  modulos = {}; ocupados = [];
-  Object.entries(encontrados).forEach(([id, o]) => {
-    registrarModulo(id, o);
-    const p = o.getWorldPosition(new THREE.Vector3()); ocupados.push(new THREE.Vector2(p.x, p.z));
-  });
+  modulos = {};
+  Object.entries(encontrados).forEach(([id, o]) => registrarModulo(id, o));
   modulosDeGLB = true; distribucionActual = idDist;
-  colocarPersonas(true); rehacerEtiquetas(); rehacerListaPiezas();
+  rehacerEtiquetas(); rehacerListaPiezas(); pedirRender();
 }
 
 function cargarURL(url) {
@@ -240,7 +233,7 @@ if (ES_GESTION) {
 // ------------------------------------------------------------------ cámara
 let vista = 'aerea';
 const orbita = new OrbitControls(camera, renderer.domElement);
-orbita.enableDamping = true; orbita.maxPolarAngle = Math.PI * 0.47; orbita.minDistance = 2; orbita.maxDistance = 30;
+orbita.enableDamping = true; orbita.maxPolarAngle = Math.PI * 0.38; orbita.minDistance = 2; orbita.maxDistance = 30; // siempre desde arriba
 orbita.target.set(0, 0.6, 0);
 camera.position.set(-9, 8.5, 9);
 if (ES_PASAJERO) {
@@ -256,11 +249,11 @@ function ponerVista(v) {
   vista = v;
   $$('#selector-vista button').forEach(b => b.classList.toggle('activo', b.dataset.vista === v));
   $('#mandos-paseo')?.classList.toggle('oculto', v !== 'paseo');
-  renderer.clippingPlanes = v === 'aerea' ? [corte] : [];
+  activarCorte(v === 'aerea');
   orbita.enabled = v === 'aerea';
   if (v === 'aerea') { camera.position.set(-9, 8.5, 9); orbita.target.set(0, 0.6, 0); }
   else { paseo.pos.set(-HL + 1.2, 1.6, 0); paseo.yaw = 0; paseo.pitch = -0.08; paseo.destino = null; }
-  aplicarLuz(); colocarPersonas(false);
+  aplicarLuz();
   if (ES_PASAJERO) mostrarAyuda(v === 'paseo'
     ? 'Toca el suelo para ir hasta allí · Arrastra para mirar · Pellizca para avanzar o retroceder'
     : 'Toca una pieza para ver su historia · Arrastra para girar · Pellizca para acercar');
@@ -368,7 +361,7 @@ function clicEscena(e) {
   ray.setFromCamera(p, camera);
   const objetivos = [grupoModulos, grupoVagon];
   let hits = ray.intersectObjects(objetivos, true);
-  if (vista === 'aerea') hits = hits.filter(h => h.point.y <= 2.05);
+  if (vista === 'aerea') hits = hits.filter(h => h.point.y <= CORTE);
   const h = hits[0];
   if (!h) return;
   let o = h.object; while (o && !o.userData.modulo) o = o.parent;
@@ -389,6 +382,7 @@ function resaltar(id, on) {
       o.material.emissiveIntensity = on ? 0.35 : o.userData.emisivoInt;
     }
   });
+  pedirRender();
 }
 function centroModulo(id) {
   const caja = new THREE.Box3().setFromObject(modulos[id].grupo);
@@ -463,6 +457,7 @@ function rehacerEtiquetas() {
     const c = centroModulo(id); const caja = new THREE.Box3().setFromObject(m.grupo);
     etiquetas.push({ el, pos: new THREE.Vector3(c.x, Math.min(caja.max.y + 0.25, 1.95), c.z) });
   });
+  pedirRender();
 }
 function moverEtiquetas() {
   const v = new THREE.Vector3();
@@ -789,11 +784,13 @@ if (ES_PASAJERO) {
 function redimensionar() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  pedirRender();
 }
 addEventListener('resize', redimensionar);
 
 // ------------------------------------------------------------------ bucle
 const reloj = new THREE.Clock();
+const ultimaCamara = new THREE.Matrix4(); let ultimoRender = -1;
 let acumUI = 0;
 function bucle() {
   const dt = Math.min(0.1, reloj.getDelta());
@@ -809,7 +806,6 @@ function bucle() {
     const est = actualizarViajeUI();
     actualizarGestion(est);
     if (ES_GESTION && Math.random() < 0.15) emitirEstado();
-    colocarPersonas(false);
     if (Math.random() < 0.1) actualizarPiezas();
   }
   if (vista === 'paseo') moverPaseo(dt);
@@ -821,12 +817,14 @@ function bucle() {
     }
     orbita.update();
   }
-  if (!calma) {
-    const t = reloj.elapsedTime;
-    grupoPersonas.children.forEach(p => { if (p.visible) p.rotation.y = Math.sin(t * 0.4 + p.userData.fase) * 0.6; });
+  // Solo dibuja si la cámara se ha movido o algo ha cambiado (y una vez por segundo por seguridad)
+  camera.updateMatrixWorld();
+  const movida = !camera.matrixWorld.equals(ultimaCamara);
+  if (sucio || movida || reloj.elapsedTime - ultimoRender > 1) {
+    ultimaCamara.copy(camera.matrixWorld); sucio = false; ultimoRender = reloj.elapsedTime;
+    moverEtiquetas();
+    renderer.render(scene, camera);
   }
-  moverEtiquetas();
-  renderer.render(scene, camera);
   requestAnimationFrame(bucle);
 }
 

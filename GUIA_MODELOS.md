@@ -1,0 +1,66 @@
+# Guía: preparar los modelos 3D para la web
+
+Objetivo: que el vagón se vea fluido en la pantalla del asiento (tabletas o pantallas con gráficos
+integrados), no solo en un ordenador potente. La regla de oro es **poco peso y pocos objetos**.
+
+## Presupuesto orientativo (todo el vagón cargado a la vez)
+| Qué | Objetivo | Máximo |
+|---|---|---|
+| Triángulos | 150.000 | 300.000 |
+| Objetos dibujados (mallas × materiales) | 150 | 300 |
+| Materiales distintos | 15–20 | 40 |
+| Texturas | 1024 px | 2048 px solo si se ven muy de cerca |
+| Peso del `.glb` | 5 MB | 15 MB |
+
+Para comprobarlo, arrastrad el `.glb` a https://gltf.report: muestra triángulos, mallas, materiales,
+texturas y peso, y deja descargar una versión optimizada.
+
+## 1. En Fusion
+Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **FBX** y se termina en Blender.
+- **Nombres:** cada módulo expositivo como componente `MOD_01_...`, `MOD_02_...` (el número es el `id`
+  de su ficha en `contenidos.js`). La web los encuentra por ese nombre.
+- **Paredes con espesor (sólidos cerrados):** la carcasa debe ser un sólido de 100 mm, no una superficie
+  suelta. La vista aérea corta el vagón a 1,10 m y pinta el macizo cortado (la "tapa" de sección);
+  eso solo funciona bien con sólidos cerrados.
+- **Quitad lo que no se ve:** tornillería, uniones, caras interiores ocultas, piezas detrás del revestimiento.
+- **Refinado del FBX:** en Exportar, calidad de malla **media** o baja. Las curvas grandes (la bóveda)
+  necesitan pocas divisiones; los detalles pequeños, menos aún.
+- **Un componente por material:** si una pieza tiene madera y metal, que sean dos cuerpos, no caras pintadas.
+
+## 2. En Blender
+1. **Importar** el FBX. Revisad la escala: la web pasa sola de mm o cm a metros.
+2. **Unir lo que no se mueve:** seleccionad todo lo fijo del vagón que comparte material y `Ctrl + J`.
+   Menos objetos = menos trabajo para la tarjeta gráfica. **No unáis los `MOD_`** (la web los necesita sueltos).
+3. **Simplificar:** modificador *Decimate* (proporción 0,3–0,6) en las piezas con muchos triángulos.
+   Revisad en vista sombreada que no se deforme. Las maquetas pequeñas pueden bajar mucho.
+4. **Repeticiones como instancias:** lo que se repite (focos, raíles, baldosas, asientos) mejor como
+   copias enlazadas (`Alt + D`) que como copias (`Shift + D`): el `.glb` guarda la forma una vez.
+5. **Materiales:** usad el *Principled BSDF* (es lo que entiende glTF). Reutilizad el mismo material
+   (Madera castaño, Crema, Aluminio...) en todas las piezas en lugar de tener uno por pieza.
+6. **Texturas:** máximo 1024 px salvo excepciones, en JPG (o WebP). Una textura de madera que se repite
+   pesa mucho menos que una enorme sin repetir. Si queréis luz "cocinada" (sombras suaves),
+   se puede hornear en Blender (*Bake*) a una textura: queda muy bien y no cuesta nada en la web.
+7. **Exportar:** *Archivo > Exportar > glTF 2.0*, formato **glTF Binary (.glb)**, con
+   *Apply Modifiers* activado, *+Y Up* activado, y **sin** compresión Draco.
+
+## 3. Comprimir (recomendado)
+La web ya entiende la compresión **meshopt**, que funciona también al abrir `index.html` con doble clic
+(Draco no). Con Node instalado:
+```
+npx @gltf-transform/cli optimize vagon.glb vagon_opt.glb --compress meshopt --texture-compress webp
+```
+Suele reducir el archivo entre 5 y 10 veces. También se puede hacer desde https://gltf.report
+(pestaña *Script* o *Export*). Guardad el resultado como `modelos/vagon.glb`.
+
+## 4. Qué hace ya la web para ir fluida
+- Solo dibuja cuando algo cambia (al mover la cámara, tocar una pieza, cambiar la luz...).
+- Limita la resolución a 1,5 píxeles por punto en pantallas de alta densidad.
+- Pocas luces (cada luz encarece toda la imagen) y sin sombras en tiempo real.
+- Raíles y focos del techo como instancias (un solo objeto para todos).
+- La vista aérea corta el vagón a 1,10 m (el cambio de madera a crema) con la sección pintada,
+  en vez de esconder caras según el ángulo.
+
+## Si va a trompicones
+1. Mirad el modelo en https://gltf.report y comparadlo con el presupuesto de arriba.
+2. Probad la web sin modelo (sin `modelos/vagon.glb`): si va fluida, el problema es el modelo.
+3. Lo que más suele pesar: mallas de CAD sin simplificar, cientos de objetos sueltos y texturas de 4K.

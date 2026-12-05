@@ -9,6 +9,9 @@ export const ZONA = HL - VEST;      // media longitud de la zona útil (10.4)
 export const PASO = 0.35;           // paso de la rejilla a 45°
 export const COTA = 1.05;           // cota de las ventanas / cambio de material
 export const TECHO_RAILES = 2.25;
+export const ESPESOR = 0.1;          // espesor de la carcasa (100 mm)
+export const CORTE = 1.10;           // altura del corte de la vista aérea: justo sobre la repisa de 1.050 mm (el cambio madera/crema)
+export const COLOR_SECCION = 0x4a3f36; // color de la "tapa" del corte (macizo seccionado)
 
 // Semiancho interior según la altura (radio ~27 m): 1.400 a 0, 1.380 a 1.05, 1.294 a 2.4
 export const semiancho = (y) => 1.4 - 0.0184 * y * y;
@@ -30,7 +33,9 @@ export function materiales() {
     puerta: new THREE.MeshStandardMaterial({ color: COLORES.puerta, metalness: 0.3, roughness: 0.5 }),
     ventana: new THREE.MeshStandardMaterial({ color: 0x24384a, emissive: 0x7fa9c9, emissiveIntensity: 0.55, roughness: 0.2 }),
     vidrio: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }),
-    foco: new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0xfff1d6, emissiveIntensity: 1.2 })
+    foco: new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0xfff1d6, emissiveIntensity: 1.2 }),
+    exterior: new THREE.MeshStandardMaterial({ color: 0xdcd9d3, roughness: 0.7, side: THREE.DoubleSide }),
+    seccion: new THREE.MeshBasicMaterial({ color: COLOR_SECCION, side: THREE.DoubleSide })
   };
 }
 
@@ -77,6 +82,19 @@ function perfil(y0) {
     pts.push([hb * Math.cos(a), Y_BOVEDA + (Y_CLAVE - Y_BOVEDA) * Math.sin(a)]);
   }
   for (let k = N - 1; k >= 0; k--) { const y = y0 + (Y_BOVEDA - y0) * k / N; pts.push([-semiancho(y), y]); }
+  return pts;
+}
+
+// Perfil exterior: el interior desplazado el espesor de la carcasa
+function perfilExterior(y0) {
+  const e = ESPESOR, pts = [], N = 10;
+  for (let k = 0; k <= N; k++) { const y = y0 + (Y_BOVEDA - y0) * k / N; pts.push([semiancho(y) + e, y]); }
+  const hb = semiancho(Y_BOVEDA) + e;
+  for (let k = 1; k <= 24; k++) {
+    const a = (k / 24) * Math.PI;
+    pts.push([hb * Math.cos(a), Y_BOVEDA + (Y_CLAVE + e - Y_BOVEDA) * Math.sin(a)]);
+  }
+  for (let k = N - 1; k >= 0; k--) { const y = y0 + (Y_BOVEDA - y0) * k / N; pts.push([-semiancho(y) - e, y]); }
   return pts;
 }
 
@@ -142,6 +160,33 @@ export function construirVagon(M) {
     p.rotation.y = e > 0 ? -Math.PI / 2 : Math.PI / 2; p.position.set(e * (HL - 0.01), 1.0, 0); g.add(p);
   }
 
+  // Carcasa exterior (piel de 100 mm por fuera): así el vagón se lee como un sólido desde la vista
+  // aérea, sin caras que aparecen y desaparecen según el ángulo.
+  const ext = new THREE.Group(); ext.name = 'carcasa_exterior';
+  const pe = perfilExterior(-ESPESOR);
+  ext.add(extruir(pe, -HL - ESPESOR, HL + ESPESOR, M.exterior));
+  const formaExt = new THREE.Shape();
+  formaExt.moveTo(pe[0][0], pe[0][1]); pe.slice(1).forEach(([z, y]) => formaExt.lineTo(z, y)); formaExt.closePath();
+  for (const e of [1, -1]) {
+    const t = new THREE.Mesh(new THREE.ShapeGeometry(formaExt), M.exterior);
+    t.rotation.y = Math.PI / 2; t.position.x = e * (HL + ESPESOR); ext.add(t);
+  }
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(2 * (HL + ESPESOR), 2 * (1.4 + ESPESOR)), M.exterior);
+  base.rotation.x = Math.PI / 2; base.position.y = -ESPESOR; ext.add(base);
+  g.add(ext);
+
+  // Tapa de la sección: el macizo de la carcasa cortado a la altura CORTE (solo en la vista aérea)
+  const wi = semiancho(CORTE), we = wi + ESPESOR;
+  const anillo = new THREE.Shape();
+  anillo.moveTo(-HL - ESPESOR, -we); anillo.lineTo(HL + ESPESOR, -we); anillo.lineTo(HL + ESPESOR, we); anillo.lineTo(-HL - ESPESOR, we); anillo.closePath();
+  const huecoTapa = new THREE.Path();
+  huecoTapa.moveTo(-HL, -wi); huecoTapa.lineTo(-HL, wi); huecoTapa.lineTo(HL, wi); huecoTapa.lineTo(HL, -wi); huecoTapa.closePath();
+  anillo.holes.push(huecoTapa);
+  const tapa = new THREE.Mesh(new THREE.ShapeGeometry(anillo), M.seccion);
+  tapa.rotation.x = Math.PI / 2; tapa.position.y = CORTE - 0.002; tapa.name = 'tapa_seccion';
+  tapa.userData.tapaSeccion = true; tapa.raycast = () => {};
+  g.add(tapa);
+
   // Suelo: rejilla a 45° en la zona útil, vestíbulos lisos
   const tex = texturaRejilla(); tex.repeat.set((2 * ZONA) / 0.7, 2.8 / 0.7);
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2.8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
@@ -156,34 +201,35 @@ export function construirVagon(M) {
   const tamiz = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2 * hw + 0.1),
     new THREE.MeshStandardMaterial({ color: COLORES.crema, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
   tamiz.rotation.x = Math.PI / 2; tamiz.position.y = TECHO_RAILES + 0.08; g.add(tamiz);
+  // Raíles y focos como InstancedMesh: un solo objeto para cada tipo (mucho más ligero de dibujar)
   const railes = new THREE.Group(); railes.name = 'railes';
-  const seg = new THREE.BoxGeometry(1, 0.016, 0.022);
+  const tramos = [];
   for (const sg of [1, -1]) {
     for (let c = -ZONA - 3; c <= ZONA + 3; c += 0.7) {
       // recta x - sg*z = c recortada a |z|<=hw y |x|<=ZONA
-      let za = -hw, zb = hw;
-      const xa = c + sg * za, xb = c + sg * zb;
-      let p0 = new THREE.Vector2(xa, za), p1 = new THREE.Vector2(xb, zb);
+      const za = -hw, zb = hw;
+      const p0 = new THREE.Vector2(c + sg * za, za), p1 = new THREE.Vector2(c + sg * zb, zb);
       const clip = (p, q) => {
         if (p.x < -ZONA) { const t = (-ZONA - p.x) / (q.x - p.x); p.set(-ZONA, p.y + t * (q.y - p.y)); }
         if (p.x > ZONA) { const t = (ZONA - p.x) / (q.x - p.x); p.set(ZONA, p.y + t * (q.y - p.y)); }
       };
       clip(p0, p1); clip(p1, p0);
-      const len = p0.distanceTo(p1);
-      if (len < 0.2) continue;
-      const m = new THREE.Mesh(seg, M.aluminio);
-      m.scale.x = len;
-      m.position.set((p0.x + p1.x) / 2, TECHO_RAILES, (p0.y + p1.y) / 2);
-      m.rotation.y = -Math.atan2(p1.y - p0.y, p1.x - p0.x);
-      railes.add(m);
+      if (p0.distanceTo(p1) >= 0.2) tramos.push([p0, p1]);
     }
   }
-  // Focos en algunas intersecciones
-  const focoGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.09, 12);
-  for (let i = -28; i <= 28; i += 4) for (const j of [-2, 0, 2]) {
-    const f = new THREE.Mesh(focoGeo, M.foco);
-    f.position.set(i * PASO, TECHO_RAILES - 0.05, j * PASO); railes.add(f);
-  }
+  const mRail = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.016, 0.022), M.aluminio, tramos.length);
+  const o = new THREE.Object3D();
+  tramos.forEach(([p0, p1], k) => {
+    o.position.set((p0.x + p1.x) / 2, TECHO_RAILES, (p0.y + p1.y) / 2);
+    o.rotation.set(0, -Math.atan2(p1.y - p0.y, p1.x - p0.x), 0);
+    o.scale.set(p0.distanceTo(p1), 1, 1); o.updateMatrix(); mRail.setMatrixAt(k, o.matrix);
+  });
+  railes.add(mRail);
+  const posFocos = [];
+  for (let i = -28; i <= 28; i += 4) for (const j of [-2, 0, 2]) posFocos.push([i * PASO, j * PASO]);
+  const mFoco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 0.09, 12), M.foco, posFocos.length);
+  posFocos.forEach(([x, z], k) => { o.position.set(x, TECHO_RAILES - 0.05, z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); mFoco.setMatrixAt(k, o.matrix); });
+  railes.add(mFoco);
   g.add(railes);
   return g;
 }
