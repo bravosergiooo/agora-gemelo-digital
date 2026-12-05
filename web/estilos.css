@@ -167,3 +167,134 @@ body.modo-pasajero #aviso{font-size:18px;bottom:104px;max-width:640px;padding:14
    El div va en index.html para que el marrón tape la web desde el primer pintado. */
 #entradilla{position:fixed;inset:0;z-index:100;background:var(--castano);touch-action:none;cursor:pointer}
 body.con-entradilla #bienvenida{opacity:0;pointer-events:none}
+
+/* =====================================================================
+   WEB DEL PASAJERO · LIQUID GLASS
+   Paneles de vidrio sobre la escena 3D, galería de tarjetas, dock inferior y panel de audio.
+   Todo va bajo body.modo-pasajero: la web de gestión no cambia.
+   Si la escena es oscura (perfil «noche»), body.escena-oscura cambia el vidrio a oscuro.
+   ===================================================================== */
+body.modo-pasajero{
+  --vidrio-fondo:rgba(250,248,245,.72);--vidrio-texto:var(--tinta);--vidrio-suave:rgba(34,34,35,.62);
+  --vidrio-borde:rgba(255,255,255,.35);--vidrio-brillo:rgba(255,255,255,.55);
+  --vidrio-sombra:0 1px 0 rgba(255,255,255,.45) inset,0 24px 60px rgba(40,24,18,.28),0 4px 14px rgba(40,24,18,.12);
+  --radio-tarjeta:24px;--dock-alto:76px;--hueco:18px;
+  background:#1d1714}
+body.modo-pasajero.escena-oscura{
+  --vidrio-fondo:rgba(28,24,22,.65);--vidrio-texto:var(--crema);--vidrio-suave:rgba(242,235,231,.7);
+  --vidrio-borde:rgba(255,255,255,.18);--vidrio-brillo:rgba(255,255,255,.22)}
+body.modo-pasajero .vidrio{position:relative;background:var(--vidrio-fondo);color:var(--vidrio-texto);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--vidrio-borde);box-shadow:var(--vidrio-sombra)}
+/* brillo especular: un reflejo fino en el borde superior */
+body.modo-pasajero .vidrio::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,var(--vidrio-brillo),rgba(255,255,255,0) 38%);opacity:.55;mix-blend-mode:soft-light}
+
+/* ---- cabecera flotante (píldora) */
+body.modo-pasajero #cabecera{top:var(--hueco);left:var(--hueco);right:var(--hueco);margin:0 auto;max-width:1180px;
+  border-radius:999px;padding:8px 10px 8px 26px;border-bottom:1px solid var(--vidrio-borde);background:var(--vidrio-fondo);z-index:20}
+body.modo-pasajero.escena-oscura .marca strong{filter:brightness(0) invert(.93)}
+body.modo-pasajero .marca span{color:var(--vidrio-suave)}
+body.modo-pasajero .chip{font-size:15px;color:var(--vidrio-suave);padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+body.modo-pasajero #cabecera .boton{background:rgba(255,255,255,.5);border-color:var(--vidrio-borde);display:inline-flex;align-items:center;gap:8px;color:var(--vidrio-texto)}
+body.modo-pasajero.escena-oscura #cabecera .boton{background:rgba(255,255,255,.08)}
+body.modo-pasajero #cabecera .boton.activo{background:var(--castano);border-color:var(--castano);color:#fff}
+body.modo-pasajero [data-icono]{display:inline-flex}
+body.modo-pasajero [data-icono]:empty{display:none}
+
+/* ---- galería: tarjetas en coverflow */
+#galeria{display:none}
+body.modo-pasajero #galeria{display:block;position:fixed;inset:0;z-index:12;perspective:1400px;touch-action:pan-y;
+  background:radial-gradient(ellipse at 50% 40%,rgba(29,23,20,0) 30%,rgba(29,23,20,.45) 100%)}
+body.modo-pasajero #galeria.oculto{display:none}
+#galeria-pista{position:absolute;left:0;right:0;top:calc(var(--hueco) + 84px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 64px);
+  display:grid;place-items:center;transform-style:preserve-3d}
+.tarjeta{grid-area:1/1;width:min(440px,72vw);height:100%;max-height:680px;border-radius:var(--radio-tarjeta);overflow:hidden;
+  display:flex;flex-direction:column;transform-style:preserve-3d;will-change:transform;cursor:pointer;
+  transition:width .35s ease,max-height .35s ease}
+.tarjeta.lateral{filter:blur(var(--desenfoque));-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(250,248,245,.55)}
+body.escena-oscura .tarjeta.lateral{background:rgba(28,24,22,.6)}
+.tarjeta-visor{position:relative;flex:1 1 52%;min-height:0;margin:10px 10px 0;border-radius:calc(var(--radio-tarjeta) - 8px);overflow:hidden;
+  background:radial-gradient(circle at 50% 38%,#fbf8f5 0%,#efe6df 55%,#e3d6cc 100%)}
+body.escena-oscura .tarjeta-visor{background:radial-gradient(circle at 50% 38%,#4a3f39 0%,#2d2522 70%)}
+.tarjeta-visor canvas,.tarjeta-foto{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+.tarjeta-visor canvas{touch-action:none;cursor:grab}
+.tarjeta:not(.lateral) .tarjeta-foto{visibility:hidden}
+.tarjeta.lateral .visor-botones,.tarjeta.lateral .visor-ayuda{display:none}
+.visor-botones{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.boton-flotante{pointer-events:auto;min-height:48px;padding:0 18px 0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;
+  font-size:16px;cursor:pointer;touch-action:manipulation}
+.boton-flotante:active{transform:scale(.96)}
+.visor-ayuda{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:13px;color:rgba(34,34,35,.55);pointer-events:none}
+body.escena-oscura .visor-ayuda{color:rgba(242,235,231,.6)}
+.tarjeta-texto{flex:0 1 auto;max-height:48%;overflow:auto;padding:16px 24px 22px}
+.tarjeta-num{font-family:var(--fuente-titulo);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--vidrio-suave)}
+.tarjeta h2{margin:6px 0 4px;font-family:var(--fuente-titulo);font-weight:400;font-size:21px;line-height:1.2;color:var(--castano)}
+body.escena-oscura .tarjeta h2{color:var(--crema)}
+.tarjeta-sub{font-size:15px;color:var(--vidrio-suave);margin-bottom:10px}
+.tarjeta-texto p{margin:0;font-size:17px;line-height:1.55}
+/* narración en curso de esta pieza */
+.tarjeta.ahora .tarjeta-num::after{content:"Narrando ahora";margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--castano);color:#fff;letter-spacing:.06em}
+/* vista ampliada de la pieza */
+#galeria.expandida .tarjeta:not(.lateral){width:min(1100px,94vw);max-height:none}
+#galeria.expandida .tarjeta:not(.lateral) .tarjeta-texto{max-height:24%}
+#galeria.expandida .tarjeta.lateral{opacity:0!important;pointer-events:none}
+#galeria.expandida #galeria-nav{opacity:0;pointer-events:none}
+#galeria.expandida #galeria-pista{bottom:calc(var(--dock-alto) + var(--hueco) * 2)}
+
+#galeria-nav{position:absolute;left:50%;bottom:calc(var(--dock-alto) + var(--hueco) * 2);transform:translateX(-50%);display:flex;align-items:center;gap:12px;transition:opacity .3s}
+.boton-redondo{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.boton-redondo:active{transform:scale(.94)}
+#galeria-puntos{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px}
+/* puntos con la forma de los recursos de marca (rectángulo muy redondeado de web/marca/recurso-*.svg) */
+#galeria-puntos .punto{width:28px;height:44px;border:0;background:transparent;cursor:pointer;position:relative;padding:0}
+#galeria-puntos .punto::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:8px;transform:translate(-50%,-50%);
+  border-radius:4px;background:var(--vidrio-suave);opacity:.45;transition:width .25s,opacity .25s,background .25s}
+#galeria-puntos .punto.activo::after{width:22px;opacity:1;background:var(--castano)}
+body.escena-oscura #galeria-puntos .punto.activo::after{background:var(--crema)}
+
+/* ---- dock inferior (píldora) */
+#dock{display:none}
+body.modo-pasajero #dock{display:flex;position:fixed;left:50%;bottom:var(--hueco);transform:translateX(-50%);z-index:30;
+  height:var(--dock-alto);padding:8px;gap:6px;border-radius:999px;align-items:center}
+#dock #selector-vista{display:flex;gap:6px}
+#dock button{white-space:nowrap;min-height:58px;min-width:58px;padding:0 22px 0 18px;border:0;border-radius:999px;background:transparent;color:var(--vidrio-texto);
+  display:inline-flex;align-items:center;gap:10px;font-size:17px;cursor:pointer;touch-action:manipulation;transition:background .2s,color .2s}
+#dock button:active{transform:scale(.96)}
+#dock button.activo{background:var(--castano);color:#fff;box-shadow:0 6px 16px rgba(102,63,52,.35)}
+#dock #btn-audio{border-radius:999px}
+#dock #btn-audio.activo{background:rgba(102,63,52,.14);color:var(--castano);box-shadow:inset 0 0 0 2px var(--castano)}
+body.escena-oscura #dock #btn-audio.activo{background:rgba(242,235,231,.12);color:var(--crema);box-shadow:inset 0 0 0 2px var(--crema)}
+/* en la galería, el vagón de fondo se ve algo desenfocado, como un fondo de museo */
+body.modo-pasajero[data-vista="galeria"] #escena{filter:blur(3px) saturate(1.05);transform:scale(1.02)}
+@media (max-width:760px){#dock button{padding:0 14px;font-size:0;gap:0}#dock button [data-icono] svg{width:26px;height:26px}}
+
+/* ---- panel de audio y narración de ruta */
+body.modo-pasajero #panel-audio{position:fixed;left:50%;bottom:calc(var(--dock-alto) + var(--hueco) * 2);transform:translateX(-50%);
+  width:min(760px,calc(100% - 32px));border-radius:var(--radio-tarjeta);padding:20px 22px 18px;z-index:31;transition:opacity .25s,transform .25s}
+body.modo-pasajero #panel-audio.oculto{opacity:0;transform:translate(-50%,12px);pointer-events:none}
+#panel-audio h3{margin:0 0 4px;font-family:var(--fuente-titulo);font-weight:400;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--castano)}
+body.escena-oscura #panel-audio h3{color:var(--crema)}
+#panel-audio .nota{margin:0 50px 12px 0;color:var(--vidrio-suave)}
+body.modo-pasajero #panel-audio #viaje{position:static;background:rgba(255,255,255,.35);border:1px solid var(--vidrio-borde);box-shadow:none;margin-bottom:14px;padding:12px 18px 30px}
+body.modo-pasajero.escena-oscura #panel-audio #viaje{background:rgba(255,255,255,.06)}
+#panel-audio .fila{display:flex;gap:10px;flex-wrap:wrap}
+#panel-audio .boton{display:inline-flex;align-items:center;gap:8px}
+body.modo-pasajero #panel-audio .cerrar{background:rgba(255,255,255,.4);color:var(--vidrio-texto)}
+
+/* ---- avisos y ayudas por encima del dock; nada de esto en la galería */
+body.modo-pasajero #aviso{bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 70px);background:rgba(74,44,36,.82);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.2);border-radius:999px;z-index:32}
+body.modo-pasajero[data-vista="galeria"] #aviso{bottom:auto;top:calc(var(--hueco) + 84px)}
+body.modo-pasajero #ayuda-tactil{top:calc(var(--hueco) + 84px);background:rgba(28,24,22,.6);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.2)}
+body.modo-pasajero .etiqueta span.t{background:var(--vidrio-fondo);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:var(--vidrio-texto)}
+
+@media (max-width:900px){
+  body.modo-pasajero .chip{display:none}
+  .tarjeta{width:min(440px,80vw)}
+}
+@media (max-height:700px){
+  #galeria-pista{top:calc(var(--hueco) + 72px);bottom:calc(var(--dock-alto) + var(--hueco) * 2 + 58px)}
+  .tarjeta-texto p{font-size:15px}
+}
