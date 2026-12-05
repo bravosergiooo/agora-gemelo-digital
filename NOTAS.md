@@ -9,7 +9,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Prototipo web funcionando: vista aérea, paseo, fichas de módulos, viaje y sensores simulados.
 - Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`.
 - Publicación automática en GitHub Pages al fusionar en `main`.
-- Identidad visual aplicada a la UI: marrón #663F34 + beige, **Hanken Grotesk** (texto) y **Unbounded** (títulos), botones en píldora.
+- Entradilla animada del logo al abrir la web del pasajero y tras la inactividad (se salta tocando la pantalla). En gestión no sale.
+- Identidad visual aplicada a la UI: marrón #663F34, beige #F2EBE7, negro #222223, azul #7BA4DB y verde oliva #B4A91F; **Monument Extended** (títulos) y **Basier Square** (texto); botones en píldora; el logo sustituye al texto «ÁGORA» de la cabecera y la bienvenida.
 
 ## Decisiones tomadas
 - Repositorio público + GitHub Pages (gratis, enlace abierto a cualquiera).
@@ -24,28 +25,37 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - El pasajero no controla el viaje: con gestión abierta en el mismo navegador la sigue (BroadcastChannel);
   si no, reproduce un viaje de demostración en bucle. En el tren real lo daría el servidor del vagón.
 
-- Tipografías autoalojadas en `web/fuentes/` (licencia OFL, sin depender de Google Fonts). Los colores y las fuentes están como
-  variables al inicio de `estilos.css` (`--castano`, `--crema`, `--fuente-texto`, `--fuente-titulo`...): se cambian en un solo sitio.
-- **Monument Extended** no se sube al repositorio (es de pago y el repo es público): `Unbounded` hace de sustituta en los títulos.
-  Si hay licencia web, añadir su `@font-face` y cambiar `--fuente-titulo`.
+- Tipografías en `web/fuentes/` (archivos `.otf` aportados por el equipo). **Solo existen en Regular**: no usar negritas (`font-synthesis: none`)
+  y marcar la jerarquía con tamaño, color y mayúsculas. Monument Extended es muy ancha: se reserva para títulos y números y se usa en tamaños pequeños.
+  Colores y fuentes son variables al inicio de `estilos.css` (`--castano`, `--crema`, `--azul`, `--oliva`, `--fuente-texto`, `--fuente-titulo`...).
+- **Licencias:** el repositorio es público y publica estas fuentes. Si «MonumentExtended-Regular» es la versión de prueba (solo uso personal),
+  conviene comprar la licencia web o sustituirla antes de la entrega final.
+
+- Entradilla: `codigo/src/entradilla.js` interpola los trazados de `web/marca/logo-5.svg` → `logo-6.svg` → `logo-4.svg` (la «O» se ensancha, luego se
+  alarga en dos filas mientras el color se invierte desde la O, y un zoom por su agujero descubre la web). Los datos salen de los SVG con
+  `cd codigo && npm run logo` (genera `src/logo-datos.js`) y después `npm run build`. Si se cambian los SVG, los tres deben conservar las mismas letras
+  y el mismo dibujo (el script avisa si no se pueden emparejar). Respeta «reducir movimiento» del sistema y el modo calma. Los tiempos están como
+  constantes al inicio del archivo.
 
 ## Pendiente / ideas
-- Entradilla animada del logo (fondo #663F34: recurso 5 → su "O" se transforma en el 6 → en el 4 → la "O" crece y deja ver la web
-  por el agujero). Falta recibir los SVG del logo; irá en `web/marca/` y en una PR aparte.
-- Sustituir los tonos aproximados por los hex exactos del `.ase` de Pantone (4105 C, 9285 C, 659 C, 7766 C, Neutral Black C):
-  hoy solo el marrón (#663F34) es oficial; beige, línea y gris están ajustados a ojo.
-- Exportar el modelo de Fusion a `web/modelos/vagon.glb` y nombrar los módulos `MOD_01_...`.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
 
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · identidad gráfica · Entradilla animada del logo
+Al abrir la web del pasajero (y al volver al inicio por inactividad) un fondo marrón #663F34 muestra el logo 5, su «O» se transforma en la del
+logo 6 y luego en la del logo 4 (dos filas) mientras la tinta beige se extiende desde la O invirtiendo los colores; después un zoom por el agujero
+de la O descubre la web y entonces aparece la pantalla de bienvenida. Dura unos 5 s y se salta tocando. Para que no parpadee la web antes de que
+cargue el JavaScript, `web/index.html` lleva un `<div id="entradilla">` marrón que cubre la pantalla desde el primer pintado. Los logos originales
+están en `web/marca/`. `volverAlInicio` en `main.js` reinicia la web ya tapada por el fundido. `app.js` recompilado.
 ### 2026-12-05 · identidad gráfica · Tipografía e identidad visual en la UI
-Nuevas tipografías autoalojadas (`web/fuentes/`): Hanken Grotesk para el texto y Unbounded para el nombre, títulos, números y
-etiquetas. Paleta basada en el marrón #663F34 con beige cálido; botones, selectores y paneles redondeados; la etiqueta activa de
-una pieza se invierte (beige con aro marrón) porque el naranja ya no forma parte de la identidad. Pantalla de bienvenida sobre
-marrón. El color del mapa y de los gráficos en `main.js` pasa a #663F34 (y `app.js` recompilado). No cambia ninguna lógica ni id.
+Tipografías oficiales (`web/fuentes/`): Monument Extended para títulos, números y etiquetas y Basier Square para el texto. Paleta con los hex
+del manual (#663F34, #F2EBE7, #222223, #7BA4DB, #B4A91F): el azul marca la pieza activa y los puntos de interés del viaje, el oliva resalta
+el aviso. Botones, selectores y paneles redondeados. El logo (`web/marca/logo-marron.svg`) sustituye al texto «ÁGORA» en la cabecera y en la
+bienvenida (el texto sigue ahí para lectores de pantalla). La etiqueta activa se invierte porque el naranja ya no es de la identidad.
+El color del mapa y de los gráficos en `main.js` pasa a #663F34. No cambia ninguna lógica ni id.
 ### 2026-12-05 · bravotori · Repositorio ordenado en carpetas
 Raíz limpia (README, CLAUDE.md, NOTAS.md). La web pasa a `web/` (se publica tal cual), el código fuente
 de `_fuente/` a `codigo/` y las guías a `docs/` (`LEEME.md` ahora es `docs/USO_WEB.md`). Quitado
