@@ -167,7 +167,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     new THREE.MeshBasicMaterial({ color: 0x3a2720, transparent: true, opacity: 0.18, depthWrite: false }));
   sombra.rotation.x = -Math.PI / 2;
   const soporte = new THREE.Group(); soporte.add(sombra, peana); escena.add(soporte);
-  let pieza = null, radio = 1, encuadreDist = 3;
+  let pieza = null, radio = 1, encuadreDist = 3, altoPieza = 1, anchoPieza = 1;
 
   function montarPieza(f) {
     if (pieza) escena.remove(pieza);
@@ -189,10 +189,19 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     controles.target.set(0, tam.y * esc * 0.45, 0);
     encuadreDist = radio / Math.sin(THREE.MathUtils.degToRad(camara.fov / 2)) * 1.05;
     camara.position.set(encuadreDist * 0.72, tam.y * esc * 0.45 + encuadreDist * 0.38, encuadreDist * 0.62);
-    controles.minDistance = encuadreDist * 0.45; controles.maxDistance = encuadreDist * 1.8;
+    altoPieza = tam.y * esc; anchoPieza = Math.max(tam.x, tam.z) * esc;
+    controles.maxDistance = encuadreDist * 1.8;
+    zoomMinimo();
     controles.update();
   }
 
+  // El zoom llega hasta que la pieza llena el visor entera: nunca se recorta por arriba, abajo ni a los lados.
+  function zoomMinimo() {
+    const t = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+    const ajuste = Math.max((altoPieza * 0.55) / t, (Math.max(anchoPieza, 0.9) * 0.55) / (t * Math.max(camara.aspect, 0.2)));
+    controles.minDistance = Math.min(encuadreDist * 0.95, Math.max(ajuste + anchoPieza * 0.5, encuadreDist * 0.55));
+    if (camara.position.distanceTo(controles.target) < controles.minDistance) controles.update();
+  }
   function tamVisor(el) {
     const r = el.getBoundingClientRect();
     return [Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height))];
@@ -201,6 +210,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     renderer.setSize(w, h, false);
     lienzo.style.width = '100%'; lienzo.style.height = '100%';
     camara.aspect = w / h; camara.updateProjectionMatrix();
+    zoomMinimo();
   }
 
   // Fotos fijas de cada pieza para las tarjetas laterales
@@ -273,5 +283,5 @@ export const ICONO = {
   cerrar: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   izq: svg('<path d="M15 5l-7 7 7 7"/>'),
   der: svg('<path d="M9 5l7 7-7 7"/>'),
-  calma: svg('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 21.5h4"/>')
+  calma: '<span class="bombilla" aria-hidden="true"></span>'
 };
