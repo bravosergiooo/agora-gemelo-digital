@@ -30,6 +30,12 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-05 · bravotori · Evitar que la caché del navegador rompa la web tras publicar
+Tras fusionar la separación de webs, algunos navegadores usaban el `app.js` antiguo (guardado en caché
+unos 10 minutos por GitHub Pages) con el `index.html` nuevo, y la web dejaba de cargar. Ahora el
+despliegue añade `?v=<commit>` a `app.js`, `estilos.css` y `contenidos.js` en las páginas publicadas.
+En el repositorio los HTML siguen sin `?v=` (no hace falta tocarlos a mano).
+
 ### 2026-12-05 · bravotori · Separar web del pasajero y de gestión, con controles táctiles
 La web única con selector Pasajero/Gestión pasa a ser dos páginas: la raíz para el pasajero (pantalla táctil
 del asiento) y `/gestion/` para el personal. Comparten `app.js`, estilos, contenidos y modelos.
