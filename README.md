@@ -74,24 +74,30 @@ Herramienta interna para el personal del tren:
 
 ## Estado del proyecto
 - Prototipo web del gemelo funcionando, con un vagón generado a partir de las medidas del proyecto.
-- Textos y piezas de ejemplo en `contenidos.js`, pendientes de revisar.
+- Textos y piezas de ejemplo en `web/contenidos.js`, pendientes de revisar.
 - Pendiente: sustituir el vagón generado por el modelo de Autodesk Fusion exportado a `.glb`.
 
 El día a día del proyecto se apunta en [NOTAS.md](NOTAS.md).
 
 ## Contenido del repositorio
-| Ruta | Qué es |
-|---|---|
-| `index.html`, `estilos.css` | Página y estilos |
-| `contenidos.js` | Textos, paradas, distribuciones y fichas (se edita a mano) |
-| `_fuente/src/` | Código fuente (three.js). Genera `app.js` con `npm run build` |
-| `app.js` | Código compilado (no editar a mano) |
-| `modelos/` | Modelos `.glb` del vagón |
-| `draco/` | Decodificador 3D de terceros |
+```
+README.md · CLAUDE.md · NOTAS.md    lo primero que hay que leer
+web/                                 la web tal cual se publica
+  index.html                         web del pasajero (doble clic para abrirla)
+  gestion/index.html                 web de gestión
+  contenidos.js                      textos, paradas, distribuciones y fichas (se edita a mano)
+  estilos.css                        estilos
+  modelos/                           modelos .glb del vagón
+  app.js                             código compilado (no editar a mano)
+  draco/                             decodificador 3D de terceros (no tocar)
+codigo/                              código fuente (three.js); genera web/app.js con npm run build
+docs/                                guías: uso de la web, modelos 3D, colaboración
+```
 
-Cómo abrirlo en local, cambiar textos o cargar el modelo 3D: [LEEME.md](LEEME.md).
+Cómo abrirlo en local, cambiar textos o cargar el modelo 3D: [docs/USO_WEB.md](docs/USO_WEB.md).
+Cómo preparar el modelo 3D: [docs/GUIA_MODELOS.md](docs/GUIA_MODELOS.md).
 
 ## Colaborar
 Trabajamos dos personas, cada una con su Claude, mediante pull requests. Al fusionar en `main`,
-la web se actualiza sola. Los pasos están en [COLABORAR.md](COLABORAR.md), y las reglas que sigue
+la web se actualiza sola. Los pasos están en [docs/COLABORAR.md](docs/COLABORAR.md), y las reglas que sigue
 Claude en [CLAUDE.md](CLAUDE.md).

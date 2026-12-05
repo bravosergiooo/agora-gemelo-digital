@@ -19,15 +19,18 @@ Lo editan dos personas, cada una con su propio Claude. Responde siempre en espa�
 - Antes de empezar, actualiza tu rama con `main` para no pisar el trabajo del compañero.
 
 ## Estructura
-- `index.html`: web del **pasajero** (pantalla táctil del asiento). `gestion/index.html`: web de **gestión**
-  (usa `<base href="../">`). Las dos cargan el mismo `app.js`; `<body data-app>` dice cuál es.
-- `estilos.css`: estilos de las dos webs (lo táctil va bajo `body.modo-pasajero`).
-- `contenidos.js`: textos, paradas, distribuciones y fichas de módulos (editable a mano).
-- `_fuente/src/*.js`: código fuente (three.js). **No edites `app.js` a mano**: se genera con
-  `cd _fuente && npm install && npm run build`. Si cambias `_fuente/`, recompila y sube también `app.js`
-  para que siga funcionando al abrir `index.html` con doble clic.
-- `modelos/`: modelos `.glb` (sin compresión Draco). Módulos nombrados `MOD_01_...` según su `id` en `contenidos.js`.
-- `draco/`: decodificador de terceros, no tocar.
+En la raíz solo van `README.md`, `CLAUDE.md` y `NOTAS.md`. No añadas archivos sueltos a la raíz.
+- `web/`: la web tal cual se publica (todo lo que haya dentro se publica).
+  - `web/index.html`: web del **pasajero** (pantalla táctil del asiento). `web/gestion/index.html`: web de
+    **gestión** (usa `<base href="../">`). Las dos cargan el mismo `app.js`; `<body data-app>` dice cuál es.
+  - `web/estilos.css`: estilos de las dos webs (lo táctil va bajo `body.modo-pasajero`).
+  - `web/contenidos.js`: textos, paradas, distribuciones y fichas de módulos (editable a mano).
+  - `web/modelos/`: modelos `.glb` (ver `docs/GUIA_MODELOS.md`). Módulos `MOD_01_...` según su `id` en `contenidos.js`.
+  - `web/draco/`: decodificador de terceros, no tocar. Imágenes, audios o recursos de marca: `web/media/`, `web/marca/`.
+- `codigo/src/*.js`: código fuente (three.js). **No edites `web/app.js` a mano**: se genera con
+  `cd codigo && npm install && npm run build`. Si cambias `codigo/`, recompila y sube también `web/app.js`
+  para que siga funcionando al abrir `web/index.html` con doble clic.
+- `docs/`: guías para personas (uso de la web, modelos 3D, colaboración).
 
 ## Despliegue
 Al fusionar en `main`, GitHub Actions compila y publica la web (ver `.github/workflows/desplegar.yml`).

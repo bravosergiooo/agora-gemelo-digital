@@ -1,4 +1,0 @@
-# Solo se usa si conectáis el repositorio a Netlify en lugar de GitHub Pages.
-[build]
-  command = "cd _fuente && npm install && npm run build && cd .. && mkdir -p _sitio && cp -r index.html gestion app.js contenidos.js estilos.css draco modelos _sitio/ && ([ -d media ] && cp -r media _sitio/ || true)"
-  publish = "_sitio"
