@@ -57,9 +57,6 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
-### 2026-12-05 · identidad gráfica · Voz de narración más natural
-Nuevo `codigo/src/voz.js`: elige la mejor voz en español del dispositivo (prefiere voces «Natural/Neural/Online» de Edge y Windows, «Google español» en Chrome y las mejoradas/premium de Apple; descarta voces compactas, eSpeak y las de broma de macOS) y trocea el texto en frases. `hablar()` en `main.js` lee frase a frase con una pausa tras el título y entre frases, ritmo 0,94 (0,86 en modo calma), y no se corta en voces de red. La calidad depende del dispositivo: la voz de la pantalla del asiento será la mejor que traiga su navegador/sistema. **Pendiente / mejor opción:** si se quiere una voz idéntica y realmente humana en todos los dispositivos, grabar o generar un mp3 por pieza, guardarlo en `web/media/` y poner su ruta en `audio:` de `contenidos.js` (ya soportado; si hay audio, no se usa la voz sintética).
-
 ### 2026-12-05 · identidad gráfica · Audio en la esquina inferior derecha, fuera del dock
 El botón de audio sale del dock (que queda con Galería · Pasear · Vista aérea) y pasa a ser un botón redondo de vidrio de 54 px en la esquina inferior derecha, solo con icono (`aria-label` «Audio y narración»). El panel de narración se despliega encima de él, anclado a la derecha (520 px máx.). Mismos ids y misma lógica en `main.js`; es cambio de HTML y CSS (el `app.js` se recompila igualmente).
 
