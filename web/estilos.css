@@ -385,3 +385,11 @@ body.modo-pasajero #cabecera .boton,body.modo-pasajero.escena-oscura #cabecera .
 body.modo-pasajero #cabecera .boton.activo{background:var(--crema);border-color:var(--crema);color:var(--castano)}
 /* el contador de la cabecera basta: fuera la «próxima parada» del panel de audio */
 body.modo-pasajero #panel-audio #v-prox{display:none}
+
+/* ---- cabecera: sin bloque ni degradado; logo en la esquina izquierda, contador y luz en la derecha */
+body.modo-pasajero #cabecera{left:22px;right:22px;top:18px;max-width:none;margin:0;padding:0;min-height:0;pointer-events:none}
+body.modo-pasajero #cabecera.vidrio::before{display:none}
+body.modo-pasajero #cabecera .boton{pointer-events:auto;filter:drop-shadow(0 1px 5px rgba(34,34,35,.55))}
+body.modo-pasajero .marca strong{filter:drop-shadow(0 1px 6px rgba(34,34,35,.7))}
+body.modo-pasajero .chip{font-size:15px;max-width:none;text-shadow:0 1px 8px rgba(34,34,35,.8),0 0 2px rgba(34,34,35,.5)}
+body.modo-pasajero .chip:empty{display:none}
