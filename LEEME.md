@@ -24,11 +24,24 @@ comillas y se guarda. Recargad la página para verlo. Respetad comas, comillas y
 4. La web escala sola de mm o cm a metros, centra el vagón y pone el tren a lo largo.
    Si el modelo no trae módulos `MOD_`, se mantienen los módulos de prueba encima de vuestra carcasa.
 
+## Dos webs
+- **Pasajero** (`index.html`, la dirección principal): para la pantalla táctil del asiento.
+- **Gestión** (`gestion/index.html`, la dirección principal + `/gestion/`): herramienta interna, para escritorio.
+  Desde ahí, **Ver web del pasajero** abre la otra en una pestaña; esa pestaña sigue el viaje,
+  el perfil de ambiente y la distribución que se elijan en gestión.
+
 ## Controles
-- **Vista aérea:** arrastrar para girar, rueda para acercar, clic derecho para desplazar.
-- **Paseo:** arrastrar para mirar, flechas o WASD (o los botones de pantalla) para andar,
+**Pasajero (táctil, también funciona con ratón):**
+- Tocar una pieza o su número: abre la ficha.
+- Vista aérea: arrastrar con un dedo para girar, pellizcar para acercar.
+- Pasear: tocar el suelo para ir a ese punto, arrastrar para mirar, pellizcar para avanzar o retroceder.
+- **Inicio** vuelve a la vista general. Tras 90 segundos sin tocar la pantalla vuelve sola al inicio.
+- El viaje avanza solo (o lo marca gestión); el pasajero no puede pararlo.
+
+**Gestión (escritorio):**
+- Vista aérea: arrastrar para girar, rueda para acercar, clic derecho para desplazar.
+- Paseo: arrastrar para mirar, flechas o WASD (o los botones de pantalla) para andar,
   rueda para avanzar, clic en el suelo para ir a ese punto.
-- Clic en un módulo o en su número: abre la ficha.
 - Barra inferior: iniciar/pausar el viaje, velocidad de simulación y clic en la barra para saltar a un momento.
 
 ## Qué es real y qué es simulado

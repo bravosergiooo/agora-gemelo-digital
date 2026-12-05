@@ -19,7 +19,9 @@ Lo editan dos personas, cada una con su propio Claude. Responde siempre en espa�
 - Antes de empezar, actualiza tu rama con `main` para no pisar el trabajo del compañero.
 
 ## Estructura
-- `index.html`, `estilos.css`: página y estilos.
+- `index.html`: web del **pasajero** (pantalla táctil del asiento). `gestion/index.html`: web de **gestión**
+  (usa `<base href="../">`). Las dos cargan el mismo `app.js`; `<body data-app>` dice cuál es.
+- `estilos.css`: estilos de las dos webs (lo táctil va bajo `body.modo-pasajero`).
 - `contenidos.js`: textos, paradas, distribuciones y fichas de módulos (editable a mano).
 - `_fuente/src/*.js`: código fuente (three.js). **No edites `app.js` a mano**: se genera con
   `cd _fuente && npm install && npm run build`. Si cambias `_fuente/`, recompila y sube también `app.js`
