@@ -34,10 +34,14 @@ Antes de exportar, leed [GUIA_MODELOS.md](GUIA_MODELOS.md): cómo aligerar el mo
 
 ## Controles
 **Pasajero (táctil, también funciona con ratón):**
-- Tocar una pieza o su número: abre la ficha.
-- Vista aérea: arrastrar con un dedo para girar, pellizcar para acercar.
-- Pasear: tocar el suelo para ir a ese punto, arrastrar para mirar, pellizcar para avanzar o retroceder.
-- **Inicio** vuelve a la vista general. Tras 90 segundos sin tocar la pantalla vuelve sola al inicio.
+- Al entrar (tras la entradilla del logo) se ve la **Galería**: una tarjeta por pieza. Desliza con el dedo, usa las
+  flechas o los puntos de abajo. Arriba de cada tarjeta, la pieza en 3D: gírala con el dedo y pellizca para acercar;
+  **Ampliar** la muestra a pantalla grande y **Escuchar** lee su audioguía.
+- Barra inferior (dock): **Galería**, **Pasear**, **Vista aérea** (sección a 1,10 m) y **Audio** (narración de la ruta).
+- Pasear: tocar el suelo para ir a ese punto, arrastrar para mirar, pellizcar para avanzar o retroceder. No se atraviesan
+  los muebles ni las paredes. Tocar una pieza (en el paseo o en la vista aérea) abre su tarjeta en la galería.
+- Audio: progreso del viaje, «Escuchar la próxima parada» y activar o quitar las narraciones automáticas.
+- Tras 90 segundos sin tocar la pantalla se repite la entradilla y vuelve a la primera tarjeta de la galería.
 - El viaje avanza solo (o lo marca gestión); el pasajero no puede pararlo.
 
 **Gestión (escritorio):**
