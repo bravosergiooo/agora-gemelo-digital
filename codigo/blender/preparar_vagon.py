@@ -39,7 +39,12 @@ MATERIALES = {  # nombre: (color base sRGB, metálico, rugosidad, emisión, alfa
     'MAT_TamizLuz':     ('#F2EBE7', 0.0, 0.80, ('#FFD9A8', 0.6), 1),
     'MAT_Acero':        ('#B8BBBE', 1.0, 0.30, None, 1),
     'MAT_Policarbonato': ('#E8EEF2', 0.0, 0.05, None, 0.25),
+    'MAT_Marco':        ('#4A3F3A', 0.6, 0.45, None, 1),     # aluminio anodizado bronce
+    'MAT_Vidrio':       ('#DDE8EE', 0.0, 0.05, None, 0.2),   # la web lo cambia por su vidrio (CRISTAL_VENTANA)
 }
+MARCO_ANCHO = 0.03    # cerco que forra el canto del hueco (m)
+MARCO_TAPA = 0.05     # tapajuntas sobre la cara interior
+MARCO_RESALTE = 0.02  # lo que sobresale hacia dentro
 
 
 def srgb(h):
@@ -166,6 +171,102 @@ def pintar_carcasa(me):
     me.update()
 
 
+# ------------------------------------------------------------------ huecos, marcos y cristales
+def _huecos_en(arbol, eje, signo, us, zs, paso):
+    """Rejilla de rayos desde el interior hacia una pared: celdas por las que el rayo sale fuera.
+    Devuelve las cajas (u0, u1, z0, z1) de cada grupo conectado de celdas."""
+    libre = set()
+    for i, u in enumerate(us):
+        for j, z in enumerate(zs):
+            if eje == 'y':
+                o, d = Vector((u, 0, z)), Vector((0, signo, 0))
+            else:
+                o, d = Vector((signo * 10.0, u, z)), Vector((signo, 0, 0))
+            if arbol.ray_cast(o, d, 4)[0] is None:
+                libre.add((i, j))
+    cajas, vistos = [], set()
+    for c in libre:
+        if c in vistos: continue
+        pila, grupo = [c], []
+        vistos.add(c)
+        while pila:
+            i, j = pila.pop(); grupo.append((i, j))
+            for v in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                if v in libre and v not in vistos: vistos.add(v); pila.append(v)
+        if len(grupo) < 20: continue
+        ii = [g[0] for g in grupo]; jj = [g[1] for g in grupo]
+        if min(ii) == 0 or max(ii) == len(us) - 1: continue      # se sale por el extremo: no es un hueco
+        cajas.append((us[min(ii)] - paso / 2, us[max(ii)] + paso / 2, zs[min(jj)] - paso / 2, zs[max(jj)] + paso / 2))
+    return cajas
+
+
+def _caja_local(bm, M, a0, a1, b0, b1, c0, c1):
+    """Caja en coordenadas locales (u, v, w) transformada por M."""
+    vs = [bm.verts.new(M @ Vector((a, b, c))) for a in (a0, a1) for b in (b0, b1) for c in (c0, c1)]
+    for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+        bm.faces.new([vs[k] for k in f])
+
+
+def marcos_y_cristales(carcasa, col, mats, nuevo, paso=0.02):
+    """Busca los huecos de la carcasa (ventanas, puertas laterales y de testero) y crea
+    MARCOS_HUECOS (un cerco en cada hueco) y CRISTAL_VENTANA (un vidrio en cada ventana)."""
+    arbol = BVHTree.FromObject(carcasa, bpy.context.evaluated_depsgraph_get())
+    zs = [k * paso for k in range(1, int(2.6 / paso))]
+    huecos = []
+    for s in (1, -1):   # paredes laterales
+        xs = [-11.98 + k * paso for k in range(int(23.96 / paso))]
+        for c in _huecos_en(arbol, 'y', s, xs, zs, paso): huecos.append(('y', s, c))
+    for s in (1, -1):   # testeros
+        ys = [-1.3 + k * paso for k in range(int(2.6 / paso))]
+        for c in _huecos_en(arbol, 'x', s, ys, zs, paso): huecos.append(('x', s, c))
+
+    bm_m, bm_c = bmesh.new(), bmesh.new()
+    n_v = n_p = 0
+    for eje, s, (u0, u1, z0, z1) in huecos:
+        uc = (u0 + u1) / 2
+        def cara_interior(z):   # punto de la cara interior de la pared junto al hueco, a la altura z
+            o = Vector((uc, 0, z)) if eje == 'y' else Vector((s * 10.0, uc, z))
+            for du in (-(u1 - u0) / 2 - 0.08, (u1 - u0) / 2 + 0.08):
+                oo = o + (Vector((du, 0, 0)) if eje == 'y' else Vector((0, du, 0)))
+                d = Vector((0, s, 0)) if eje == 'y' else Vector((s, 0, 0))
+                p, *_ = arbol.ray_cast(oo, d, 4)
+                if p is not None:
+                    q, *_ = arbol.ray_cast(p + d * 0.003, d, 1)
+                    return p - (Vector((du, 0, 0)) if eje == 'y' else Vector((0, du, 0))), ((q - p).length if q else 0.1)
+            return None, 0.1
+        pb, t = cara_interior(max(z0 + 0.02, 0.05))
+        pt, _ = cara_interior(z1 - 0.02)
+        if pb is None or pt is None: continue
+        U = Vector((1, 0, 0)) if eje == 'y' else Vector((0, 1, 0))
+        V = (pt - pb).normalized()
+        W = U.cross(V).normalized()
+        afuera = Vector((0, s, 0)) if eje == 'y' else Vector((s, 0, 0))
+        if W.dot(afuera) > 0: W = -W                         # W apunta hacia dentro del vagón
+        largo = (pt - pb).length + 0.04
+        origen = pb - V * 0.02
+        M = Matrix((U, V, W)).transposed().to_4x4(); M.translation = origen
+        ancho = u1 - u0
+        a0, a1 = -ancho / 2, ancho / 2
+        puerta = z0 < 0.3
+        e, tp, r = MARCO_ANCHO, MARCO_TAPA, MARCO_RESALTE
+        # cerco (forra el canto) + tapajuntas (cara interior); las puertas no llevan travesaño abajo
+        for (w0, w1, ext) in ((-t + 0.002, 0.0, 0.0), (0.0, r, tp)):
+            _caja_local(bm_m, M, a0 - ext, a0 + e, 0 if puerta else -ext, largo + ext, w0, w1)
+            _caja_local(bm_m, M, a1 - e, a1 + ext, 0 if puerta else -ext, largo + ext, w0, w1)
+            _caja_local(bm_m, M, a0 + e, a1 - e, largo - e, largo + ext, w0, w1)
+            if not puerta: _caja_local(bm_m, M, a0 + e, a1 - e, -ext, e, w0, w1)
+        if puerta:
+            n_p += 1
+        else:
+            _caja_local(bm_c, M, a0 + e, a1 - e, e, largo - e, -t / 2 - 0.005, -t / 2 + 0.005)
+            n_v += 1
+    for nombre, bm, mat in (('MARCOS_HUECOS', bm_m, 'MAT_Marco'), ('CRISTAL_VENTANA', bm_c, 'MAT_Vidrio')):
+        me = bpy.data.meshes.new(nombre); bm.to_mesh(me); bm.free()
+        me.materials.append(mats[mat])
+        nuevo(nombre, me, col)
+    return {'ventanas': n_v, 'puertas': n_p}
+
+
 def matriz(m):
     return Matrix([m[0:4], m[4:8], m[8:12], m[12:16]])
 
@@ -201,13 +302,15 @@ def preparar(ruta=RUTA_JSON):
 
     focos = []
     vacios = {}
+    huecos = None
     gacha = []
     for (g, mat, modo), lista in grupos.items():
         if modo == 'carcasa':
             partes = [(M_[i['mesh']], matriz(i['m']), 0) for i in lista]
             me = malla_unida(g, partes, [mats['MAT_Castano'], mats['MAT_Crema'], mats['MAT_Exterior']], con_normales=False)
             pintar_carcasa(me)
-            nuevo(g, me, VAGON)
+            carcasa = nuevo(g, me, VAGON)
+            huecos = marcos_y_cristales(carcasa, VAGON, mats, nuevo)
         elif modo == 'unir':
             partes = [(M_[i['mesh']], matriz(i['m']), 0) for i in lista]
             nuevo(g, malla_unida(g, partes, [mats[mat]]), VAGON)
@@ -258,7 +361,7 @@ def preparar(ruta=RUTA_JSON):
     for o in escena.objects:
         if o.type == 'MESH':
             o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles)
-    return {'objetos': len(escena.objects), 'mallas': len(bpy.data.meshes),
+    return {'huecos': huecos, 'objetos': len(escena.objects), 'mallas': len(bpy.data.meshes),
             'materiales': len(bpy.data.materials), 'triangulos': tris}
 
 

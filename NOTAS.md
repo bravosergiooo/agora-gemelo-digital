@@ -123,8 +123,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Decidir cómo entran los muebles de Fusion (islas de pedestales y asientos) y el gachapón (`MOD_08_Gachapon`):
   ya salen en la colección `MODULOS` de Blender, pero falta repartir las islas entre `MOD_01..07` y exportarlas
   como `modulos_estandar.glb`. Ahora el zócalo de Fusion rodea islas vacías y los módulos de prueba van aparte.
-- El modelo de Fusion no tiene vidrios: las ventanas se ven abiertas (`CRISTAL_VENTANA` no existe) ni tira LED de
-  zócalo (`LUZ_ZOCALO`). Casi todos los cuerpos tienen la apariencia por defecto: los materiales salen de `rol()`.
+- El modelo de Fusion no tiene tira LED de zócalo (`LUZ_ZOCALO`). Marcos y vidrios solo existen en Blender (no en los planos). Casi todos los cuerpos tienen la apariencia por defecto: los materiales salen de `rol()`.
 - Con el `.glb` real: comprobar que trae los huecos de ventana abiertos y los nombres `LUZ_*` / `CRISTAL_VENTANA`, y ajustar
   `ESCENAS` (intensidades) si los materiales reales salen más claros u oscuros.
 - Probar en la pantalla real el coste de los 8 focos; si va justo, bajar `MAX_FOCOS` en `iluminacion.js`.
@@ -150,6 +149,10 @@ triangulares) comparten `comp.id`, así que la clave de malla incluye el nombre 
 bajas y mirando al mismo lado). La carcasa se corta por el plano z = 1,05 antes de pintarla (en los testeros salía un
 corte en diagonal) y dentro/fuera se decide con rayos. **El `vagon.glb` de esta PR es el primero, sin módulos buenos:
 no fusionar hasta que bravotori meta los modelos interactivos en Fusion y se vuelva a exportar.**
+Marcos y cristales (petición de bravotori): el script de Blender busca los huecos de la carcasa con una rejilla de rayos
+(20 ventanas, 4 puertas laterales, 2 de testero) y crea `MARCOS_HUECOS` (cerco de 30 mm + tapajuntas de 50 mm, bronce
+`MAT_Marco`; las puertas sin travesaño abajo) y `CRISTAL_VENTANA` (un vidrio por ventana, una sola malla). Se hizo en
+Blender y no en Fusion para no tocar `Tren_Carcasa`; si se quieren en los planos, habría que modelarlos en Fusion.
 ### 2026-12-05 · bravotori · Paseo: conserva la posición y búsqueda de camino
 Al volver de la galería el paseo seguía en el vestíbulo; ahora conserva posición y orientación (se reinicia solo al volver
 al inicio o si la distribución ocupa ese sitio). Tocar el suelo ya no va en línea recta hasta chocar: `navegacion.js` busca
