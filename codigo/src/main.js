@@ -277,7 +277,11 @@ function usarModulosGLB(raiz, idDist) {
   modeloCambiado();
 }
 
+// Versión publicada (el despliegue añade ?v=<commit> a app.js): se pasa también a los .glb para que, tras cada
+// publicación, el navegador no siga usando un modelo viejo guardado en caché.
+const VERSION_WEB = (() => { try { return new URL(document.querySelector('script[src*="app.js"]')?.src || '').searchParams.get('v'); } catch { return null; } })();
 function cargarURL(url) {
+  if (VERSION_WEB && !/^(blob:|data:)/.test(url)) url += (url.includes('?') ? '&' : '?') + 'v=' + VERSION_WEB;
   return new Promise((ok, mal) => gltfLoader.load(url, g => ok(g.scene), undefined, mal));
 }
 

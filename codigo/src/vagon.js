@@ -11,7 +11,7 @@ export const PASO = 0.35;           // paso de la rejilla a 45°
 export const COTA = 1.05;           // cota de las ventanas / cambio de material
 export const TECHO_RAILES = 2.25;
 export const ESPESOR = 0.1;          // espesor de la carcasa (100 mm)
-export const CORTE = 1.05;           // altura del corte de la vista aérea: la repisa de 1.050 mm, donde empiezan ventanas y cristal de puertas (todo el corte al mismo nivel)
+export const CORTE = 1.06;           // altura del corte de la vista aérea: 1 cm sobre la repisa de 1.050 mm (ventanas y cristal de puertas). No justo a 1,05: los pedestales acaban ahí y su tapa parpadearía
 export const COLOR_SECCION = 0x4a3f36; // color de la "tapa" del corte (macizo seccionado)
 
 // Semiancho interior según la altura (radio ~27 m): 1.400 a 0, 1.380 a 1.05, 1.294 a 2.4
