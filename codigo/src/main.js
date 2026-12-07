@@ -183,7 +183,9 @@ function prepararCorte(raiz, { tapaFalsa = false } = {}) {
         m.onBeforeCompile = sh => {
           sh.uniforms.uSeccion = uSeccion;
           sh.fragmentShader = 'uniform float uSeccion;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
-            `#include <dithering_fragment>\n if (uSeccion > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(vec3(${new THREE.Color(COLOR_SECCION).toArray().map(v => v.toFixed(3)).join(',')}), 1.0);`);
+            // Caras traseras: color de sección y un pelín más lejos en profundidad, para que nunca "peleen" con una cara
+            // delantera en el mismo plano (era el ruido negro sobre los pedestales en la vista aérea y en gestión).
+            `#include <dithering_fragment>\n gl_FragDepth = gl_FragCoord.z;\n if (uSeccion > 0.5 && !gl_FrontFacing) { gl_FragColor = vec4(vec3(${new THREE.Color(COLOR_SECCION).toArray().map(v => v.toFixed(3)).join(',')}), 1.0); gl_FragDepth = min(1.0, gl_FragCoord.z + 0.00004); }`);
         };
         m.needsUpdate = true;
       }
@@ -1088,7 +1090,10 @@ function encuadrarGestion() {
   const arriba = document.querySelector('#capas')?.getBoundingClientRect(), abajo = document.querySelector('#viaje')?.getBoundingClientRect();
   if (!izq || !der) return;
   const W = innerWidth, H = innerHeight;
-  const x0 = izq.right + 12, x1 = der.left - 12, y0 = (arriba?.bottom ?? 80) + 8, y1 = (abajo?.top ?? H) - 12;
+  // Paneles a los lados (escritorio) o abajo (pantalla estrecha: el vagón va en la franja entre capas y paneles)
+  const apilado = izq.top > (arriba?.bottom ?? 0) + 40;
+  const x0 = apilado ? 8 : izq.right + 12, x1 = apilado ? W - 8 : der.left - 12;
+  const y0 = (arriba?.bottom ?? 80) + 8, y1 = (apilado ? Math.min(izq.top, der.top) : (abajo?.top ?? H)) - 8;
   const libreW = Math.max(120, x1 - x0), libreH = Math.max(120, y1 - y0);
   // Medida del vagón en pantalla con la cámara de la vista general, sin desplazamiento ni zoom
   camera.clearViewOffset(); camera.zoom = 1; camera.updateProjectionMatrix();

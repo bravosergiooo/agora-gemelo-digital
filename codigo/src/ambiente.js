@@ -114,7 +114,7 @@ export function crearAmbiente({ pedirRender, escena = null, maqueta = false }) {
       const tam = cz.getSize(new THREE.Vector3()), c = cz.getCenter(new THREE.Vector3());
       const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, depthWrite: false,
         blending: THREE.AdditiveBlending, toneMapped: false });
-      const b = new THREE.Mesh(new THREE.PlaneGeometry(tam.x * 0.95, Math.max(tam.z, 0.6) * 1.1), mat);
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(tam.x * 1.7, Math.max(tam.z, 0.6) * 1.9), mat);   // más grandes que la zona: se funden con las vecinas
       b.rotation.x = Math.PI / 2;   // mira hacia abajo
       b.position.set(c.x, yBajo - 0.01, c.z).applyMatrix4(inv); b.scale.setScalar(1 / (raiz.scale.x || 1));
       b.name = `brillo_zona_${z.k + 1}`; b.raycast = () => {}; b.renderOrder = 3;
@@ -135,7 +135,7 @@ export function crearAmbiente({ pedirRender, escena = null, maqueta = false }) {
       const n = nivelZona(estado, z.k, ultimaT);
       z.material.emissive.copy(color);
       z.material.emissiveIntensity = 0.05 + 2.2 * n;
-      z.brillo?.color.copy(color).multiplyScalar(0.6 * n);
+      z.brillo?.color.copy(color).multiplyScalar(0.42 * n);
       suma += n;
     }
     if (luz) { luz.color.copy(color); luz.intensity = 0.45 * (zonas.length ? suma / zonas.length : 0); }
@@ -163,8 +163,9 @@ export function crearAmbiente({ pedirRender, escena = null, maqueta = false }) {
 // Degradado suave (centro claro, bordes a negro) para los brillos aditivos bajo el tamiz
 function texturaBrillo() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 2, 32, 32, 32);
-  d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.55, 'rgba(255,255,255,0.55)'); d.addColorStop(1, 'rgba(255,255,255,0)');
+  const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  // caída suave (casi gaussiana): sin borde visible
+  [[0, 1], [0.2, 0.86], [0.4, 0.58], [0.6, 0.3], [0.8, 0.1], [1, 0]].forEach(([p, a]) => d.addColorStop(p, `rgba(255,255,255,${a})`));
   g.fillStyle = d; g.fillRect(0, 0, 64, 64);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
