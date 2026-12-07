@@ -7,9 +7,12 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Dos webs con el mismo código: **pasajero** en `web/index.html` (dirección principal, pantalla táctil del asiento, modo kiosco)
   y **gestión** en `web/gestion/index.html` (escritorio, uso interno). Sin enlace de pasajero a gestión.
 - Prototipo web funcionando: vista aérea, paseo, fichas de módulos, viaje y sensores simulados.
-- Contenidos editables en `contenidos.js`. **Modelo real de Fusion en `web/modelos/vagon.glb`** (carcasa, suelo, zócalo,
-  pasamanos, techo con raíles, tamiz y 36 focos; 212 KB, 55.000 triángulos, 13 draw calls). Los módulos siguen siendo
-  los de prueba de cada distribución: los muebles de Fusion y el gachapón aún no van en la web.
+- Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`: el camino
+  Fusion → Blender → `.glb` ya está hecho (scripts en `codigo/fusion`, `codigo/blender`, `npm run glb`), pero no se exporta
+  hasta que bravotori meta en Fusion los módulos interactivos buenos.
+- **Luz ambiental por zonas** (gestión, capa Iluminación): 24 zonas sobre el tamiz (2 hileras × 12, `LUZ_TECHO_ZONA_01..24`)
+  con teclado para elegir una, varias o todas, nivel, color y efectos (ola, zigzag, pulso, persecución, respiración, chispas).
+  La pantalla del pasajero lo sigue por el `BroadcastChannel`.
 - Publicación automática en GitHub Pages al fusionar en `main`.
 - Web del pasajero con estética **Liquid Glass**: al entrar, galería de tarjetas 3D (una por módulo), dock inferior
   (Galería · Pasear · Vista aérea · Audio) y paseo con colisiones. Sin ficha lateral ni pantalla de bienvenida.
@@ -94,6 +97,13 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   (`npm run glb`). Un material por acabado (`MAT_Castano`, `MAT_Crema`, `MAT_Suelo`, `MAT_Laton`, `MAT_Aluminio`,
   `MAT_NegroMate`, `MAT_TamizLuz`, `MAT_Exterior`); baldosas y focos como instancias de GPU. Las 8 luces de la web van en
   8 de los 36 focos, repartidos a lo largo del vagón. El tamiz se llama `LUZ_TECHO_TAMIZ` (emisivo).
+- **Luz ambiental por zonas** (`codigo/src/ambiente.js`): zonas `LUZ_TECHO_ZONA_01..24`, 01..12 hilera izquierda (+Z en la
+  web, -Y en Blender) de -X a +X y 13..24 la derecha. Cada zona lleva material emisivo propio; el efecto se calcula con el
+  reloj (`nivelZona`), así que gestión y pasajero solo se pasan el estado `{ tipo: 'ambiente', niveles[24], efecto, velocidad,
+  color, brillo }`, no fotogramas. Con un efecto en marcha el bucle dibuja a 30 fps como máximo; con «Fija» se para. En
+  gestión las zonas solo se ven en la capa Iluminación y no se cortan (están sobre la sección); clic en una = elegirla. En el
+  pasajero suman una luz hemisférica del color de las zonas según su brillo medio. `iluminacion.js` ya no las trata como `LUZ_TECHO`.
+  En Blender cada zona tiene además una luz de área `LUZ_ZONA_xx` (colección `RENDER`, no se exporta) para los renders.
 - **Convención de nombres para el `.glb` definitivo** (detalle en `docs/GUIA_MODELOS.md`): `LUZ_FOCO_xx` (posición de cada
   foco; sin ellos, uno sobre cada `MOD_`), `LUZ_ZOCALO...` y `LUZ_TECHO...` (mallas emisivas: solo se modula su brillo) y
   `CRISTAL_VENTANA...` (vidrio: pasa a transparente, opacidad 0,22). El hueco de cada ventana debe estar abierto en la carcasa.
@@ -137,6 +147,11 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Luz ambiental por zonas sobre el tamiz
+Petición de bravotori: simular lucernarios con 2 hileras de planos de luz encima del tamiz, manejables desde gestión
+una a una, todas o con efectos. Nuevo `ambiente.js`, 24 zonas en el vagón generado y en el script de Blender (plano emisivo +
+luz de área para renders), tarjeta «Luz ambiental · 24 zonas» en la capa Iluminación y sincronización con el pasajero.
+Se quita `web/modelos/vagon.glb` de esta PR (era la primera exportación, sin los módulos buenos). `app.js` recompilado.
 ### 2026-12-07 · bravotori · Modelo real de Fusion en la web (Fusion → Blender → vagon.glb)
 Primer `web/modelos/vagon.glb` sacado de `Vagon_Envolvente` v15 (referencias al día, Suelo_Tren v23). Camino con
 scripts para repetirlo cada vez que cambie el modelo (detalle en `docs/GUIA_MODELOS.md`, apartado 0):

@@ -2,7 +2,7 @@
 // Funciona igual con el vagón generado (vagon.js) que con cualquier .glb futuro, buscando nodos por nombre:
 //   LUZ_FOCO_*      -> punto de un foco: se coloca ahí un foco cálido cenital (si no hay ninguno, uno sobre cada módulo MOD_..)
 //   LUZ_ZOCALO*     -> tira LED del zócalo: solo se modula su emisión (sin luces reales extra)
-//   LUZ_TECHO*      -> luminarias / tamiz del techo: ídem
+//   LUZ_TECHO*      -> luminarias / tamiz del techo: ídem (salvo LUZ_TECHO_ZONA_xx, que controla ambiente.js)
 //   CRISTAL_VENTANA* -> vidrio de ventana: material transparente ligero que deja ver el paisaje exterior
 // Entorno: RoomEnvironment pasado por PMREMGenerator una sola vez al iniciar (reflejos en metales y vidrio sin HDR ni sombras).
 import * as THREE from 'three';
@@ -65,7 +65,7 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
           m.material = v; m.renderOrder = 2; m.userData.vidrio = true;
         });
       }
-      const tipo = /^LUZ_ZOCALO/i.test(n) ? 'zocalo' : /^LUZ_TECHO/i.test(n) ? 'techo' : null;
+      const tipo = /^LUZ_ZOCALO/i.test(n) ? 'zocalo' : /^LUZ_TECHO_ZONA/i.test(n) ? null : /^LUZ_TECHO/i.test(n) ? 'techo' : null; // las zonas: ambiente.js
       if (tipo) o.traverse(m => {
         if (!m.isMesh || !m.material?.emissive) return;
         if (!m.userData.matLuz) { m.material = m.material.clone(); m.userData.matLuz = true; }  // propio: no afecta a otras piezas

@@ -531,6 +531,26 @@ body.modo-gestion[data-capa="general"] .panel-g h3{color:var(--castano)}
 .regulador{display:flex;align-items:center;gap:10px}
 .regulador input{flex:1;accent-color:var(--capa-iluminacion)}
 .regulador b{font-family:var(--fuente-titulo);font-weight:400;font-size:13px;min-width:4.5ch;text-align:right}
+/* Luz ambiental por zonas (capa Iluminación de gestión): teclado 2 × 12 que muestra el nivel en vivo */
+.ambiente-g{display:flex;flex-direction:column;gap:8px}
+.ambiente-g .rotulo small{float:right;color:#8a7a72;font-size:11px;text-transform:none;letter-spacing:0}
+.teclado-zonas{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;background:#2a2523}
+.hilera-zonas{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.hilera-zonas button{--n:0;--c:#ffc98a;position:relative;min-width:0;aspect-ratio:1.3;border:0;border-radius:5px;cursor:pointer;padding:0;
+  background:color-mix(in srgb,var(--c) calc(var(--n)*100%),#3b3431);box-shadow:0 0 calc(var(--n)*10px) color-mix(in srgb,var(--c) 70%,transparent)}
+.hilera-zonas button span{font-size:8.5px;color:#1c1716;opacity:.55;font-family:var(--fuente-titulo)}
+.hilera-zonas button.elegida{outline:2px solid #fff;outline-offset:1px}
+.fila-botones-g{display:flex;gap:6px}
+.fila-botones-g button{flex:1;padding:6px 4px;border-radius:999px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:11.5px}
+.efectos-g{display:flex;flex-wrap:wrap;gap:5px}
+.efectos-g button{padding:5px 10px;border-radius:999px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:11.5px}
+.efectos-g button.activo{border-color:var(--capa-iluminacion);box-shadow:0 0 0 1.5px var(--capa-iluminacion) inset;background:#fdf6e9}
+.fila-amb{display:flex;align-items:center;gap:10px}
+.colores-amb{display:flex;gap:6px}
+.colores-amb button{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:var(--c);cursor:pointer;padding:0}
+.colores-amb button.activo{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--capa-iluminacion)}
+.vel-amb{flex:1;display:flex;align-items:center;gap:6px;font-size:11.5px;color:#8a7a72}
+.vel-amb input{flex:1;min-width:0;width:100%;accent-color:var(--capa-iluminacion)}
 .caja-grafica{position:relative;height:96px}
 canvas.grafica{width:100%;height:100%;display:block;cursor:crosshair}
 .grafica-vacia{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-size:11.5px;color:var(--gris)}

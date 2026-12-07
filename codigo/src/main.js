@@ -12,6 +12,7 @@ import { reproducirEntradilla } from './entradilla.js';
 import { crearGaleria, crearPildora, ICONO } from './pasajero.js';
 import { crearGestion, etiquetarPorNombre } from './gestion.js';
 import { crearIluminacion } from './iluminacion.js';
+import { crearAmbiente } from './ambiente.js';
 import { crearExterior } from './exterior.js';
 import { crearNavegacion, puntosRutaDe } from './navegacion.js';
 
@@ -68,6 +69,8 @@ const techo = new THREE.DirectionalLight(0xfff1dc, 1.2); techo.position.set(3, 1
 // vidrio en las ventanas) y paisaje exterior con parallax. Gestión mantiene la maqueta clay con la luz neutra de siempre.
 const ilum = ES_PASAJERO ? crearIluminacion({ renderer, scene, hemi, techo, sol }) : null;
 const exterior = ES_PASAJERO ? crearExterior(scene) : null;
+// Luz ambiental por zonas sobre el tamiz (24 zonas): la manda gestión y la sigue el pasajero (ambiente.js)
+const ambiente = crearAmbiente({ pedirRender: () => pedirRender(), escena: ES_PASAJERO ? scene : null });
 
 const PERFILES = {
   dia:   { hemi: 1.25, techo: 1.25, color: 0xfff1dc, ventana: 0.55, fondo: 0xe9e3d8, expo: 1.0 },
@@ -98,6 +101,7 @@ function aplicarLuz() {
 
 // ------------------------------------------------------------------ modelo
 let grupoVagon = construirVagon(MV);
+ambiente.prepararVagon(grupoVagon);
 ilum?.prepararVagon(grupoVagon);   // vidrio de ventanas y emisivos (antes de prepararCorte: el vidrio también se corta)
 scene.add(grupoVagon);
 let grupoModulos = new THREE.Group(); scene.add(grupoModulos);
@@ -157,6 +161,7 @@ const uSeccion = { value: 0 };
 function prepararCorte(raiz, { tapaFalsa = false } = {}) {
   raiz.traverse(o => {
     if (!o.isMesh || o.userData.tapaSeccion) return;
+    if (ES_GESTION && o.userData.zonaLuz) return;  // gestión: las zonas de luz se ven sobre la sección (capa Iluminación)
     (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
       m.clippingPlanes = [corte];
       if (tapaFalsa && !m.userData.conTapa) {
@@ -186,7 +191,7 @@ function clayEnGLB(raiz) {
   const caja = new THREE.Box3();
   raiz.updateMatrixWorld(true);
   raiz.traverse(o => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.userData.zonaLuz) return;
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     if (m?.transparent) return;
     caja.setFromObject(o);
@@ -224,6 +229,7 @@ function prepararGLB(raiz, { comoModulos = false } = {}) {
 function usarModeloCompleto(raiz, nombre) {
   const encontrados = prepararGLB(raiz);
   if (ES_GESTION) clayEnGLB(raiz);
+  ambiente.prepararVagon(raiz);
   ilum?.prepararVagon(raiz);
   scene.remove(grupoVagon);
   grupoVagon = raiz; grupoVagon.name = 'vagon_glb';
@@ -885,6 +891,8 @@ const canal = 'BroadcastChannel' in window ? new BroadcastChannel('agora-gemelo'
 let ultimoMensaje = -1e9, perfilRecibido = null, distRecibida = null, ultimaEmision = 0, ultimoLatido = -1e9;
 const sincronizado = () => performance.now() - ultimoMensaje < 4000;
 const pasajeroConectado = () => performance.now() - ultimoLatido < 5000;
+function emitirAmbiente() { if (canal && ES_GESTION) canal.postMessage({ tipo: 'ambiente', ...ambiente.estado }); }
+function cambiarAmbiente(parcial) { ambiente.cambiar(parcial); emitirAmbiente(); despertar(); }
 function emitirEstado() {
   if (!canal || ES_PASAJERO) return;
   ultimaEmision = performance.now();
@@ -904,6 +912,7 @@ if (canal && ES_PASAJERO) {
   canal.onmessage = async ({ data: m }) => {
     if (!m || m.tipo === 'latido') return;
     ultimoMensaje = performance.now();
+    if (m.tipo === 'ambiente') { const { tipo, ...e } = m; ambiente.cambiar(e); despertar(); return; }
     if (m.tipo === 'intervencion') {
       activarIntervencion({ ficha: m.ficha, tipo: 'parada', k: m.k, nombre: m.nombre, hastaT: m.k !== undefined ? viaje.salida(m.k) : viaje.t + 5 });
       return;
@@ -925,7 +934,7 @@ if (canal && ES_GESTION) {
     if (m?.tipo !== 'latido') return;
     const antes = pasajeroConectado();
     ultimoLatido = performance.now();
-    if (!antes) { emitirEstado(); gestion?.actualizar(viaje.estado(), true); } // recién conectada: se le manda el estado ya
+    if (!antes) { emitirEstado(); emitirAmbiente(); gestion?.actualizar(viaje.estado(), true); } // recién conectada: se le manda el estado ya
   };
 }
 
@@ -1066,6 +1075,7 @@ function bucle(ahora) {
     if (orbitando) sigue = true;
     terminada?.alLlegar?.();             // después de update(): puede cambiar de vista y de cámara
   }
+  if (ambiente.animando && ambiente.aplicar(ahora)) sigue = true;   // efectos de la luz ambiental (30 fps como máximo)
   camera.updateMatrixWorld();
   const movida = !camera.matrixWorld.equals(ultimaCamara);
   // Paisaje exterior (solo en el paseo): si es lo único que se mueve, se dibuja a 30 fps como máximo
@@ -1099,7 +1109,7 @@ if (ES_GESTION) {
     pasajeroConectado,
     animarOrbita, vistaGeneral: () => animarOrbita(CAM_AEREA.target.clone(), CAM_AEREA.pos.clone()),
     centroModulo, ponerPerfilVagon, ponerIntensidad, cambiarDistribucion: async id => { await cambiarDistribucion(id); emitirEstado(); },
-    alternarVentilacion, enviarIntervencion
+    alternarVentilacion, enviarIntervencion, ambiente, cambiarAmbiente
   });
 }
 construirDistribucion(distribucionActual);
@@ -1119,5 +1129,5 @@ window.__agora = {
   activarIntervencion, terminarIntervencion, intervencionProxima,
   get factor() { return factorViaje; }, set factor(v) { factorViaje = v; },
   get galeria() { return galeria; }, get gestion() { return gestion; }, get intervencion() { return interv; },
-  get renderizando() { return rafId !== 0; }, renderer, orbita, nav, caminarHasta, ilum, exterior, zoomYGaleria
+  get renderizando() { return rafId !== 0; }, renderer, orbita, nav, caminarHasta, ilum, exterior, zoomYGaleria, ambiente
 };

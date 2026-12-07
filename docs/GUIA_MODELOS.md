@@ -41,6 +41,9 @@ Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **
     sobre cada `MOD_`.
   - `LUZ_ZOCALO...` y `LUZ_TECHO...` : tiras LED del zócalo y luminarias o tamiz del techo. Dadles un material
     con **emisión** (Emission en Blender); la web solo sube o baja su brillo según la escena (día/noche/calma).
+  - `LUZ_TECHO_ZONA_01` … `LUZ_TECHO_ZONA_24` : planos de luz ambiental sobre el tamiz (2 hileras × 12; 01–12 la
+    izquierda, 13–24 la derecha, de un extremo al otro). Cada uno con su propia malla (si comparten malla, el optimizador
+    los junta y se pierde el control por zona). Los crea solo `preparar_vagon.py`. Gestión los maneja uno a uno o con efectos.
   - `CRISTAL_VENTANA...` : el vidrio de cada ventana, como cara o placa suelta. La web lo cambia por un vidrio
     transparente para que se vea el paisaje exterior. **El hueco de la ventana tiene que estar abierto** en la
     carcasa (interior y exterior); si la pared es maciza detrás del vidrio, no se verá el paisaje.

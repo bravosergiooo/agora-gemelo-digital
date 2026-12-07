@@ -39,9 +39,17 @@ MATERIALES = {  # nombre: (color base sRGB, metálico, rugosidad, emisión, alfa
     'MAT_TamizLuz':     ('#F2EBE7', 0.0, 0.80, ('#FFD9A8', 0.6), 1),
     'MAT_Acero':        ('#B8BBBE', 1.0, 0.30, None, 1),
     'MAT_Policarbonato': ('#E8EEF2', 0.0, 0.05, None, 0.25),
+    'MAT_LuzZona':      ('#FFF3E4', 0.0, 0.90, ('#FFD9A8', 3.0), 1),
     'MAT_Marco':        ('#4A3F3A', 0.6, 0.45, None, 1),     # aluminio anodizado bronce
     'MAT_Vidrio':       ('#DDE8EE', 0.0, 0.05, None, 0.2),   # la web lo cambia por su vidrio (CRISTAL_VENTANA)
 }
+# Luz ambiental sobre el tamiz: 2 hileras × 12 zonas (como un teclado RGB de 24 zonas).
+# Zona 01..12 = hilera izquierda (y < 0 en Blender, +Z en la web) de -X a +X; 13..24 = hilera derecha.
+ZONAS_POR_HILERA = 12
+ZONA_Y = 0.55          # distancia del eje a cada hilera (m)
+ZONA_Z = 2.95          # altura de los planos (tamiz arriba a 2,60; techo a 3,13 en y = 0,55)
+ZONA_X = 11.4          # de -ZONA_X a +ZONA_X
+ZONA_TAM = (1.70, 0.80)
 MARCO_ANCHO = 0.03    # cerco que forra el canto del hueco (m)
 MARCO_TAPA = 0.05     # tapajuntas sobre la cara interior
 MARCO_RESALTE = 0.02  # lo que sobresale hacia dentro
@@ -267,6 +275,35 @@ def marcos_y_cristales(carcasa, col, mats, nuevo, paso=0.02):
     return {'ventanas': n_v, 'puertas': n_p}
 
 
+# ------------------------------------------------------------------ luz ambiental por zonas
+def zonas_techo(col, mats, nuevo):
+    """24 planos emisivos LUZ_TECHO_ZONA_01..24 sobre el tamiz (van al .glb: la web los controla uno a uno)
+    y, en la colección RENDER (no se exporta), una luz de área LUZ_ZONA_xx en cada uno para los renders.
+    Cada plano lleva su propia malla en coordenadas del mundo para que el optimizador no los junte."""
+    render = bpy.data.collections.get('RENDER') or bpy.data.collections.new('RENDER')
+    if render.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(render)
+    paso = 2 * ZONA_X / ZONAS_POR_HILERA
+    w, h = ZONA_TAM
+    k = 0
+    for fila, y in enumerate((-ZONA_Y, ZONA_Y)):   # Blender -Y = +Z en la web (lado izquierdo)
+        for c in range(ZONAS_POR_HILERA):
+            k += 1
+            x = -ZONA_X + paso * (c + 0.5)
+            me = bpy.data.meshes.new(f'LUZ_TECHO_ZONA_{k:02d}')
+            v = [(x - w / 2, y - h / 2, ZONA_Z), (x - w / 2, y + h / 2, ZONA_Z), (x + w / 2, y + h / 2, ZONA_Z), (x + w / 2, y - h / 2, ZONA_Z)]
+            me.from_pydata(v, [], [(0, 1, 2, 3)])   # normal hacia abajo
+            me.materials.append(mats['MAT_LuzZona'])
+            o = nuevo(f'LUZ_TECHO_ZONA_{k:02d}', me, col)
+            o['zona'] = k; o['fila'] = fila + 1; o['columna'] = c + 1
+            ld = bpy.data.lights.new(f'LUZ_ZONA_{k:02d}', 'AREA')
+            ld.shape = 'RECTANGLE'; ld.size, ld.size_y = w, h
+            ld.energy = 120; ld.color = (1.0, 0.86, 0.70)
+            luz = bpy.data.objects.new(f'LUZ_ZONA_{k:02d}', ld); render.objects.link(luz)
+            luz.location = (x, y, ZONA_Z - 0.01)       # las luces de área miran hacia -Z
+            luz['zona'] = k
+    return k
+
+
 def matriz(m):
     return Matrix([m[0:4], m[4:8], m[8:12], m[12:16]])
 
@@ -279,7 +316,7 @@ def preparar(ruta=RUTA_JSON):
     # Escena vacía
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     for col in list(bpy.data.collections): bpy.data.collections.remove(col)
-    for bloque in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
+    for bloque in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.lights):
         for x in list(bloque):
             if x.users == 0: bloque.remove(x)
     mats = crear_materiales()
@@ -356,12 +393,14 @@ def preparar(ruta=RUTA_JSON):
             e.empty_display_type = 'SINGLE_ARROW'; e.empty_display_size = 0.3
             e.rotation_euler = (math.pi, 0, 0)
 
+    zonas = zonas_techo(VAGON, mats, nuevo)
+
     # Resumen
     tris = 0
     for o in escena.objects:
         if o.type == 'MESH':
             o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles)
-    return {'huecos': huecos, 'objetos': len(escena.objects), 'mallas': len(bpy.data.meshes),
+    return {'huecos': huecos, 'zonas': zonas, 'objetos': len(escena.objects), 'mallas': len(bpy.data.meshes),
             'materiales': len(bpy.data.materials), 'triangulos': tris}
 
 
