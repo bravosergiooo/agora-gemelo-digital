@@ -495,7 +495,7 @@ body.modo-gestion .panel-g{display:block;position:fixed;z-index:9;top:var(--g-to
   margin-right:-8px;padding-right:8px;overscroll-behavior:contain}
 /* Si no cabe, el panel desplaza su contenido: las tarjetas conservan su alto (antes se recortaban) */
 .panel-g section > *{flex-shrink:0}
-.panel-g,.panel-g *{overflow-wrap:anywhere}
+.panel-g,.panel-g *{overflow-wrap:break-word}  /* break-word (no anywhere): con anywhere las columnas se encogían hasta partir el texto letra a letra */
 .panel-g section{min-width:0}
 .panel-g section[hidden]{display:none}
 .panel-g h3{margin:2px 0 0;font-family:var(--fuente-titulo);font-size:9.5px;font-weight:400;text-transform:uppercase;letter-spacing:.14em;color:var(--acento);
@@ -534,7 +534,7 @@ body.modo-gestion[data-capa="general"] .panel-g h3{color:var(--castano)}
 .viaje-g dl{grid-template-columns:1fr;gap:1px}
 .viaje-g dt{font-size:10.5px;margin-top:4px}
 .viaje-g dt:first-child{margin-top:0}
-.panel-g dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px}
+.panel-g dl{margin:0;display:grid;grid-template-columns:auto minmax(8.5em,1fr);gap:4px 10px;font-size:12px}
 .panel-g dt{color:var(--gris)}
 .panel-g dd{margin:0;font-variant-numeric:tabular-nums}
 #registro{flex:1;min-height:0;max-height:none;overflow:hidden;font-size:12px;-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
@@ -671,6 +671,22 @@ body.modo-gestion #marca-destino{box-shadow:0 0 0 3px var(--acento)}
   .sync{display:none}
   .convoy .dato:nth-child(2){display:none}
   body.modo-gestion{--g-izq:236px;--g-der:236px}
+}
+/* Pantallas estrechas (ventana partida, portátil pequeño): todo apilado. Arriba cabecera y capas, en medio el vagón y
+   abajo los dos paneles uno al lado del otro, cada uno con su scroll, más compactos. La ruta sigue al pie. */
+@media (max-width:900px){
+  body.modo-gestion{--g-hueco:8px;--g-cab:48px;--g-ruta:58px;--g-paneles:min(46vh,420px)}
+  body.modo-gestion #capas{margin-left:0;max-width:calc(100% - 16px)}
+  body.modo-gestion .panel-g{top:auto;bottom:calc(var(--g-hueco) * 2 + var(--g-ruta));height:var(--g-paneles);padding:10px 10px 10px 12px;border-radius:18px}
+  body.modo-gestion #panel-izq{left:var(--g-hueco);width:calc((100% - var(--g-hueco) * 3) / 2)}
+  body.modo-gestion #panel-der{right:var(--g-hueco);width:calc((100% - var(--g-hueco) * 3) / 2)}
+  .panel-g section{gap:8px}
+  .panel-g .tarjeta-g{padding:9px 11px}
+  body.modo-gestion #viaje{padding:0 12px 0 8px;gap:6px}
+  body.modo-gestion #viaje .segmentado,body.modo-gestion .viaje-info{display:none}
+  body.modo-gestion #btn-play{min-width:0}
+  body.modo-gestion #cabecera{padding-left:14px}
+  body.modo-gestion .marca strong{width:80px;height:15px}
 }
 /* la ayuda táctil del pasajero, por debajo de la píldora de avisos */
 body.modo-pasajero #ayuda-tactil{top:84px}

@@ -161,8 +161,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Cuando lleguen los `.glb`, revisar que cada `MOD_..` se vea bien encuadrado en su tarjeta y que las colisiones encajen.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
-- Gestión está pensada para escritorio; por debajo de 1180 px la cabecera y las capas se compactan (solo el nombre de la capa
-  activa) y los paneles tienen scroll propio. No hay diseño móvil.
+- Gestión está pensada para escritorio; por debajo de 1180 px la cabecera y las capas se compactan y por debajo de 900 px
+  los paneles bajan bajo el vagón (dos columnas con scroll). No hay diseño móvil de verdad (menos de ~560 px).
 - Hacer de verdad «+ Añadir distribución» cuando haya una segunda distribución exportada desde Blender.
 - Probar el rendimiento real en una tableta o un portátil con gráficos integrados (aquí se ha comprobado que el bucle se para en reposo).
 - Con los `.glb` reales, revisar que los nombres de raíles, sensores y piezas activen bien las capas de gestión.
@@ -170,6 +170,14 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Gestión en pantallas estrechas, ruido negro del corte y zonas de luz más difuminadas
+**Gestión estrecha (≤ 900 px, p. ej. ventana partida):** todo apilado: cabecera y capas arriba, el vagón en la franja
+central (`encuadrarGestion` detecta los paneles abajo) y los dos paneles uno al lado del otro abajo, cada uno con su scroll;
+la ruta pierde velocidad y hora. El texto partido letra a letra venía de `overflow-wrap:anywhere` (encogía las columnas):
+ahora `break-word`, y la ficha del viaje reserva un ancho mínimo para los valores. **Ruido negro** en la vista aérea y en
+gestión: caras traseras pintadas de sección peleando con caras delanteras en el mismo plano; el shader de la tapa falsa
+las empuja un pelín hacia atrás (`gl_FragDepth`). **Zonas de luz:** brillos bajo el tamiz más grandes (se funden con las
+vecinas), con caída casi gaussiana y algo menos de intensidad.
 ### 2026-12-07 · bravotori · Arreglos tras publicar: caché del modelo, ruido del corte y paisaje visible
 Tras fusionar la PR 29, la web publicada seguía mostrando el `vagon.glb` viejo (sin puertas) porque el navegador lo tenía
 en caché: el despliegue solo versionaba `app.js`, `estilos.css` y `contenidos.js`. Ahora `cargarURL` añade a los `.glb` la
