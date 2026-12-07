@@ -7,9 +7,11 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Dos webs con el mismo código: **pasajero** en `web/index.html` (dirección principal, pantalla táctil del asiento, modo kiosco)
   y **gestión** en `web/gestion/index.html` (escritorio, uso interno). Sin enlace de pasajero a gestión.
 - Prototipo web funcionando: vista aérea, paseo, fichas de módulos, viaje y sensores simulados.
-- Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`: el camino
-  Fusion → Blender → `.glb` ya está hecho (scripts en `codigo/fusion`, `codigo/blender`, `npm run glb`), pero no se exporta
-  hasta que bravotori meta en Fusion los módulos interactivos buenos.
+- Contenidos editables en `contenidos.js`. **`web/modelos/vagon.glb` ya es el vagón de Fusion/Blender** con la distribución
+  de la exposición y cajas provisionales en las 13 piezas (406 KB, 81.560 triángulos). Se volverá a exportar cuando
+  lleguen los modelos buenos (`montar_exposicion.py` → `npm run glb`).
+- **Pasajero: se entra en la vista de paseo** (`VISTA_INICIO` en `main.js`; también al volver tras 90 s sin uso). Al cambiar
+  de vista, el último fotograma se desvanece sobre la nueva (0,6 s) y las tarjetas de la galería salen con un fundido.
 - **Luz ambiental por zonas** (gestión, capa Iluminación): 24 zonas sobre el tamiz (2 hileras × 12, `LUZ_TECHO_ZONA_01..24`)
   con teclado para elegir una, varias o todas, nivel, color y efectos (ola, zigzag, pulso, persecución, respiración, chispas).
   La pantalla del pasajero lo sigue por el `BroadcastChannel`.
@@ -157,6 +159,13 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Vagón real en la web, entrada en paseo y transición entre vistas
+Petición de bravotori: subir ya el vagón de Blender con la distribución y las cajas provisionales (se resubirá con los modelos
+buenos), que el pasajero entre en la vista de paseo y una animación corta al cambiar de modo. `web/modelos/vagon.glb` sale de
+`vagon_agora.blend` (VAGON + MODULOS) con `npm run glb`: 14 módulos (MOD_01–14), 406 KB. `VISTA_INICIO = 'paseo'` en `main.js`
+(al abrir y al volver al inicio). Transición: `capturarVelo()` copia el fotograma en un lienzo (`#velo-vista`) y se desvanece
+con zoom y desenfoque por CSS; la galería sale con `.saliendo`. Sin animación en modo calma ni con «reducir movimiento».
+`app.js` recompilado.
 ### 2026-12-07 · bravotori · Exposición de 13 contenidos: montaje en Blender y fichas nuevas
 Petición de bravotori: automatizar el montaje de la nueva exposición (propuesta en `exposicion/` de los archivos del proyecto)
 para renders y para el `.glb` de la web. Nuevo `codigo/blender/montar_exposicion.py` (en `codigo/blender` y no en `docs/`,

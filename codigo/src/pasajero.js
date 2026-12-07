@@ -15,7 +15,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
   const tarjetas = [];
   let actual = 0, offset = 0;              // offset: posición continua (actual + arrastre)
   let expandida = false;
-  let entradaTimer = 0;
+  let entradaTimer = 0, salidaTimer = 0;
 
   // ---- tarjetas
   fichas.forEach((f, k) => {
@@ -320,7 +320,16 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
       raiz.classList.add('entrada');
       clearTimeout(entradaTimer); entradaTimer = setTimeout(() => raiz.classList.remove('entrada'), 1800);
     },
-    mostrar(si) { visible = si; raiz.classList.toggle('oculto', !si); if (si) requestAnimationFrame(() => { colocarVisor(); colocar(); despertarVisor(); }); else if (expandida) expandir(false); },
+    // Al salir de la galería las tarjetas se desvanecen (0,35 s) en vez de desaparecer de golpe
+    mostrar(si, directo = false) {
+      const estaba = visible; visible = si; clearTimeout(salidaTimer);
+      raiz.classList.remove('saliendo');
+      if (si) { raiz.classList.remove('oculto'); requestAnimationFrame(() => { colocarVisor(); colocar(); despertarVisor(); }); return; }
+      if (expandida) expandir(false);
+      if (directo || !estaba || reducido() || raiz.classList.contains('oculto')) { raiz.classList.add('oculto'); return; }
+      raiz.classList.add('saliendo');
+      salidaTimer = setTimeout(() => { raiz.classList.remove('saliendo'); raiz.classList.add('oculto'); }, 350);
+    },
     // distintivo en la tarjeta de la pieza de la próxima parada («Próxima parada», «Al paso»)
     marcarAhora(id, texto = 'Próxima parada') { tarjetas.forEach(t => { const si = t.dataset.id === id; t.classList.toggle('ahora', si); if (si) t.dataset.ahora = texto; }); },
     rehacerPiezas() { visorDe = -1; hacerFotos(); colocarVisor(); },
