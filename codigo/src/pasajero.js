@@ -38,6 +38,7 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
         <h2>${f.titulo}</h2>
         <div class="tarjeta-sub"></div>
         <p>${f.texto}</p>
+        ${f.creditos ? `<small class="tarjeta-creditos">${f.creditos}</small>` : ''}
       </div>`;
     $('.tarjeta-sub', t).textContent = subtitulo(f);
     t.addEventListener('click', e => {
@@ -174,6 +175,8 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
   sombra.rotation.x = -Math.PI / 2;
   const soporte = new THREE.Group(); soporte.add(sombra, peana); escena.add(soporte);
   let pieza = null, radio = 1, encuadreDist = 3, radioPeana = 0.6;
+  let pendulo = null;
+  const ejeZ = new THREE.Vector3(0, 0, 1), qPendulo = new THREE.Quaternion();
 
   function montarPieza(f) {
     if (pieza) escena.remove(pieza);
@@ -197,7 +200,33 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     calcularEncuadre(false);
     camara.position.set(encuadreDist * 0.72, tam.y * esc * 0.45 + encuadreDist * 0.38, encuadreDist * 0.62);
     controles.update();
+    pendulo = prepararPendulo(pieza);
     forzar = true; despertarVisor();
+  }
+
+  // Botafumeiro (MOD_10): si la pieza tiene un nodo «MOD_10_Botafumeiro», oscila como un péndulo. Se mueve la parte
+  // llamada «...incensario» o «...pendulo» si la hay (así el arco queda quieto); si no, toda la pieza.
+  // El pivote es lo alto de esa parte. Sin oscilación en modo calma o con «reducir movimiento».
+  function prepararPendulo(raizPieza) {
+    let bota = null, parte = null;
+    raizPieza.traverse(o => { if (!bota && /^MOD_?10_?Botafumeiro/i.test(o.name || '')) bota = o; });
+    if (!bota) return null;
+    bota.traverse(o => { if (!parte && o !== bota && /incensario|pendulo/i.test(o.name || '')) parte = o; });
+    parte = parte || bota;
+    const padre = parte.parent; if (!padre) return null;
+    raizPieza.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(parte);
+    const arriba = padre.worldToLocal(new THREE.Vector3((caja.min.x + caja.max.x) / 2, caja.max.y, (caja.min.z + caja.max.z) / 2));
+    const pivote = new THREE.Group(); pivote.name = 'pivote_botafumeiro';
+    pivote.position.copy(arriba); pivote.quaternion.copy(parte.quaternion);
+    padre.add(pivote); pivote.updateMatrixWorld(true); pivote.attach(parte);
+    return { pivote, base: pivote.quaternion.clone(), t0: performance.now() };
+  }
+  function moverPendulo() {
+    if (!pendulo) return false;
+    const a = reducido() ? 0 : 0.32 * Math.sin((performance.now() - pendulo.t0) / 1000 * 2 * Math.PI / 2.4);
+    pendulo.pivote.quaternion.copy(pendulo.base).multiply(qPendulo.setFromAxisAngle(ejeZ, a));
+    return !reducido();
   }
 
   // Encuadre: la pieza y su peana caben enteras en el visor, sea ancho o estrecho. El zoom nunca recorta por los lados.
@@ -262,8 +291,9 @@ export function crearGaleria({ fichas, piezaDe, subtitulo, alEscuchar, alCambiar
     raf = 0;
     if (!visible || visorDe < 0 || document.hidden) return;
     const cambio = controles.update();
-    if (cambio || forzar) { renderer.render(escena, camara); forzar = false; }
-    if (cambio || usando || controles.autoRotate) despertarVisor();
+    const oscila = moverPendulo();
+    if (cambio || forzar || oscila) { renderer.render(escena, camara); forzar = false; }
+    if (cambio || usando || controles.autoRotate || oscila) despertarVisor();
   }
   document.addEventListener('visibilitychange', despertarVisor);
 

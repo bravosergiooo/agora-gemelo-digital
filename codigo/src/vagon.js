@@ -468,6 +468,60 @@ export function maqueta(tipo, M) {
       add(new THREE.CylinderGeometry(0.003, 0.003, 0.3, 6), M.aluminio, 0, 0.5, 0);
       add(new THREE.ConeGeometry(0.03, 0.05, 3), M.aluminio, 0, 0.33, 0);
       break;
+    case 'galerias': {          // fachada de galerías blancas acristaladas (A Coruña)
+      const blanco = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6 });
+      const vidrio = new THREE.MeshStandardMaterial({ color: 0x9fc3d6, roughness: 0.15, metalness: 0.2 });
+      add(new THREE.BoxGeometry(0.3, 0.012, 0.09), piedra, 0, 0.006, 0);
+      add(new THREE.BoxGeometry(0.28, 0.17, 0.06), piedra, 0, 0.097, -0.01);
+      for (let k = 0; k < 4; k++) for (let n = 0; n < 3; n++) {
+        add(new THREE.BoxGeometry(0.066, 0.045, 0.02), blanco, -0.105 + k * 0.07, 0.04 + n * 0.055, 0.03);
+        add(new THREE.BoxGeometry(0.056, 0.036, 0.004), vidrio, -0.105 + k * 0.07, 0.04 + n * 0.055, 0.041);
+      }
+      break;
+    }
+    case 'botafumeiro': {       // arco con el incensario colgado; la galería lo hace oscilar (nodo MOD_10_Botafumeiro)
+      const laton = new THREE.MeshStandardMaterial({ color: 0xb08d57, metalness: 0.8, roughness: 0.35 });
+      const bota = new THREE.Group(); bota.name = 'MOD_10_Botafumeiro'; g.add(bota);
+      const pieza = (geo, mat, x, y, z, padre = bota) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); padre.add(m); return m; };
+      pieza(new THREE.BoxGeometry(0.3, 0.01, 0.08), M.maderaOsc, 0, 0.005, 0);
+      for (const x of [-0.14, 0.14]) pieza(new THREE.BoxGeometry(0.012, 0.29, 0.012), M.maderaOsc, x, 0.155, 0);
+      pieza(new THREE.BoxGeometry(0.3, 0.012, 0.012), M.maderaOsc, 0, 0.3, 0);
+      const inc = new THREE.Group(); inc.name = 'MOD_10_Botafumeiro_incensario'; bota.add(inc);
+      pieza(new THREE.CylinderGeometry(0.0015, 0.0015, 0.17, 6), M.aluminio, 0, 0.21, 0, inc);
+      pieza(new THREE.SphereGeometry(0.035, 16, 12), laton, 0, 0.1, 0, inc).scale.set(1, 1.25, 1);
+      pieza(new THREE.ConeGeometry(0.022, 0.04, 12), laton, 0, 0.15, 0, inc);
+      break;
+    }
+    case 'torres':              // ruinas de las Torres de Oeste en la orilla
+      add(new THREE.BoxGeometry(0.3, 0.01, 0.2), verde, 0, 0.005, -0.02);
+      add(new THREE.BoxGeometry(0.3, 0.006, 0.07), agua, 0, 0.003, 0.11);
+      for (const [x, h] of [[-0.09, 0.11], [-0.02, 0.07], [0.05, 0.13], [0.11, 0.06]]) add(new THREE.CylinderGeometry(0.022, 0.026, h, 10), piedra, x, h / 2 + 0.01, -0.03);
+      add(new THREE.BoxGeometry(0.22, 0.03, 0.012), piedra, 0.01, 0.025, 0.02);
+      break;
+    case 'dorna': {             // barca tradicional con su vela
+      const madera = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.8 });
+      const casco = add(new THREE.SphereGeometry(0.1, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), madera, 0, 0.045, 0);
+      casco.scale.set(1.5, 0.45, 0.4);
+      add(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 6), M.maderaOsc, 0.02, 0.16, 0);
+      { const v = new THREE.Shape(); v.moveTo(0, 0); v.lineTo(0.12, 0); v.lineTo(0.02, 0.19); v.closePath();
+        add(new THREE.ShapeGeometry(v), new THREE.MeshStandardMaterial({ color: 0xe9dcc0, side: THREE.DoubleSide }), -0.07, 0.07, 0.003); }
+      break;
+    }
+    case 'petroglifo': {        // losa de granito con círculos concéntricos grabados
+      add(new THREE.BoxGeometry(0.28, 0.035, 0.21), piedra, 0, 0.0175, 0);
+      const surco = new THREE.MeshStandardMaterial({ color: 0x6f665a, roughness: 1 });
+      for (const [x, z, n] of [[-0.06, -0.02, 3], [0.07, 0.04, 2]])
+        for (let k = 1; k <= n; k++) { const r = add(new THREE.TorusGeometry(0.014 * k, 0.0025, 4, 28), surco, x, 0.035, z); r.rotation.x = -Math.PI / 2; }
+      break;
+    }
+    case 'rande':               // estrecho de Rande con el puente atirantado y un galeón
+      add(new THREE.BoxGeometry(0.32, 0.008, 0.16), agua, 0, 0.004, 0);
+      for (const z of [-0.07, 0.07]) add(new THREE.BoxGeometry(0.32, 0.02, 0.03), verde, 0, 0.01, z);
+      add(new THREE.BoxGeometry(0.006, 0.006, 0.16), piedra, 0, 0.05, 0);
+      for (const z of [-0.035, 0.035]) add(new THREE.BoxGeometry(0.008, 0.11, 0.008), piedra, 0, 0.055, z);
+      add(new THREE.BoxGeometry(0.06, 0.018, 0.02), new THREE.MeshStandardMaterial({ color: 0x5a3b26 }), 0.09, 0.017, 0.0);
+      add(new THREE.CylinderGeometry(0.002, 0.002, 0.06, 4), M.maderaOsc, 0.09, 0.055, 0);
+      break;
     default:
       add(new THREE.BoxGeometry(0.15, 0.15, 0.15), piedra, 0, 0.075, 0);
   }

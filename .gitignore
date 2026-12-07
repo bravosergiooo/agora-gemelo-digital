@@ -4,3 +4,4 @@ codigo/node_modules/
 Thumbs.db
 _sitio/
 codigo/package-lock.json
+__pycache__/

@@ -16,6 +16,10 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - **Luz de perímetro a baja cota** (gestión, capa Iluminación): puntos de luz a 10 cm del suelo alrededor de los módulos,
   con un interruptor que los enciende o apaga todos a la vez. Salen de los vacíos `LUZ_PERIMETRO_xxx` del `.glb` o, si no
   hay, del contorno de cada módulo y banco.
+- **Exposición de 13 contenidos** (A Coruña → Vigo): MOD_01–07 de siempre y MOD_09–14 nuevos (Galerías de la Marina,
+  Botafumeiro, Torres de Oeste, La dorna, Petroglifos de Campo Lameiro, Rande). MOD_08 (gachapón) sin tarjeta.
+  `montar_exposicion.py` los coloca en Blender sobre sus 36 pedestales (cajas provisionales hasta que lleguen los modelos).
+  El botafumeiro oscila en su tarjeta. Propuesta y reparto: `exposicion/` en los archivos del proyecto.
 - Publicación automática en GitHub Pages al fusionar en `main`.
 - Web del pasajero con estética **Liquid Glass**: al entrar, galería de tarjetas 3D (una por módulo), dock inferior
   (Galería · Pasear · Vista aérea · Audio) y paseo con colisiones. Sin ficha lateral ni pantalla de bienvenida.
@@ -139,6 +143,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - El modelo de Fusion no tiene tira LED de zócalo (`LUZ_ZOCALO`). Marcos y vidrios solo existen en Blender (no en los planos). Casi todos los cuerpos tienen la apariencia por defecto: los materiales salen de `rol()`.
 - Con el `.glb` real: comprobar que trae los huecos de ventana abiertos y los nombres `LUZ_*` / `CRISTAL_VENTANA`, y ajustar
   `ESCENAS` (intensidades) si los materiales reales salen más claros u oscuros.
+- Ir dejando los modelos de la exposición en `piezas_crudas/` y rellenar `creditos` en `contenidos.js` (CC BY: autor y enlace).
+  El `web/modelos/vagon.glb` definitivo se exporta cuando bravotori dé el visto bueno.
+- Web: solo 8 focos (`LUZ_FOCO_01..08`); los 13 focos por contenido (`LUZ_EXPO_xx`) son solo para renders.
 - Probar en la pantalla real el coste de los 8 focos; si va justo, bajar `MAX_FOCOS` en `iluminacion.js`.
 - Cuando lleguen los `.glb`, revisar que cada `MOD_..` se vea bien encuadrado en su tarjeta y que las colisiones encajen.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
@@ -150,6 +157,19 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Exposición de 13 contenidos: montaje en Blender y fichas nuevas
+Petición de bravotori: automatizar el montaje de la nueva exposición (propuesta en `exposicion/` de los archivos del proyecto)
+para renders y para el `.glb` de la web. Nuevo `codigo/blender/montar_exposicion.py` (en `codigo/blender` y no en `docs/`,
+porque reutiliza `preparar_vagon.py`): importa `.glb/.gltf/.fbx/.obj` de `piezas_crudas/` o crea cajas provisionales con la
+medida de cada maqueta, y las coloca sobre sus pedestales (buscados por posición, no por número). Se mantienen las colecciones
+`VAGON`/`MODULOS`/`RENDER` (no `01_VAGON_ESTRUCTURA`...) porque el resto del camino las usa; `LUZ_TECHO_ZONA_xx` sigue igual;
+la web sigue con 8 `LUZ_FOCO_` y los 13 focos por contenido son luces de render `LUZ_EXPO_xx`. Pasamanos en aluminio
+cepillado (`PASAMANOS_ALUMINIO`). `exportar_glb()` acepta varias colecciones. `optimizar-glb.mjs`: ya no instancia piezas
+dentro de un `MOD_` (las sacaba del módulo) y copia sus datos (si no, `quantize` cambiaba la escala de piezas iguales).
+`contenidos.js`: MOD_09–MOD_14 con textos, fichas en orden de ruta, campo `creditos` (se ve en la tarjeta ampliada),
+`tarjeta: false` en MOD_08 y puntos de interés de Catoira y Rande. Maquetas de prueba nuevas en `vagon.js`. El botafumeiro
+oscila en su tarjeta (nodo `MOD_10_Botafumeiro`, parte `..._incensario`; quieto en modo calma). Probado con un
+`vagon_export.glb` de cajas provisionales: 14 módulos y sin errores. No se sube ningún `.glb`. `app.js` recompilado.
 ### 2026-12-07 · bravotori · Luz de perímetro a baja cota alrededor de los módulos
 Petición de bravotori: una luz baja que marque el perímetro de los módulos, parecida al zócalo, con puntos de luz que se
 enciendan o apaguen todos a la vez. Solo para la gestión del tren (no hace falta para los renders). En la web,

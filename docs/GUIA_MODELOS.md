@@ -27,6 +27,16 @@ Tres scripts hacen el trabajo de los apartados 1 a 3 sin tocar nada a mano:
    pinta la carcasa (castaño por dentro bajo 1,05 m, crema encima, gris por fuera), crea `LUZ_FOCO_01..08`
    y separa dos colecciones: `VAGON` (→ `vagon_blender.glb`) y `MODULOS` (muebles y `MOD_08_Gachapon`).
    Para cambiar qué va a cada objeto o material, editad la función `rol()`.
+2b. **Exposición** — `codigo/blender/montar_exposicion.py`, con `vagon_agora.blend` abierto (no borra la escena,
+   solo rehace su propio montaje). Coloca los 13 contenidos sobre sus pedestales bajo vacíos `MOD_xx_Nombre`
+   (colección `MODULOS`). Las piezas se dejan en `piezas_crudas/` junto al `.blend`, con el nombre de su pieza:
+   `MOD_01.glb`, `MOD_09.fbx`, `MOD_14_galeon.glb`, `MOD_14_puente.obj`, `MOD_05_cruceiro1.glb` (o `MOD_05` para los dos),
+   `MOD_07_despiece1`, `MOD_xx_apoyo` (o `MOD_xx_apoyo1`, `_apoyo2`)... La lista completa, con medidas y pedestales,
+   está en `EXPOSICION` al principio del script. Lo que falta sale como caja translúcida con su medida.
+   Cada pieza se apoya en Z = 0, se escala para caber en su medida, se diezma si pasa de 40.000 caras y sus materiales
+   pasan a Principled BSDF. En `RENDER` deja un foco `LUZ_EXPO_xx` y una cámara `CAM_MOD_xx` por contenido.
+   Al final exporta `VAGON` + `MODULOS` a `vagon_export.glb` y escribe el comando del paso 3.
+   Para que oscile el botafumeiro en su tarjeta, la parte que cuelga se llama `..._incensario` (o `..._pendulo`).
 3. **Comprimir** — `cd codigo && npm install && npm run glb -- <vagon_blender.glb> ../web/modelos/vagon.glb`.
    Instancias de GPU + meshopt **conservando nombres y materiales**. No uséis `gltf-transform optimize` sin más:
    por defecto junta mallas, aplana el árbol, fusiona materiales en una paleta y borra los vacíos `LUZ_FOCO_`.
