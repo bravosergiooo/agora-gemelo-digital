@@ -15,6 +15,22 @@ integrados), no solo en un ordenador potente. La regla de oro es **poco peso y p
 Para comprobarlo, arrastrad el `.glb` a https://gltf.report: muestra triángulos, mallas, materiales,
 texturas y peso, y deja descargar una versión optimizada.
 
+## 0. Camino automático (el que usamos)
+Tres scripts hacen el trabajo de los apartados 1 a 3 sin tocar nada a mano:
+1. **Fusion** — `codigo/fusion/exportar_vagon.py` (Utilidades > Scripts y complementos). Lee la última versión
+   **guardada** de `Vagon_Envolvente` y sus referencias y escribe `Documentos/AGORA_export/vagon_fusion.json`:
+   cada malla una sola vez por componente y una instancia por ocurrencia, con ruta, matriz y apariencia.
+   No usamos FBX ni USD: la API de Fusion no exporta FBX y el USD pierde los nombres de los componentes.
+   Incluye la carcasa aunque esté oculta en Fusion. Solo lee: no cambia el diseño.
+2. **Blender** — `codigo/blender/preparar_vagon.py` (Scripting > Abrir > Ejecutar; borra la escena abierta).
+   Crea un material por acabado, une lo fijo por material, deja baldosas y focos como duplicados enlazados,
+   pinta la carcasa (castaño por dentro bajo 1,05 m, crema encima, gris por fuera), crea `LUZ_FOCO_01..08`
+   y separa dos colecciones: `VAGON` (→ `vagon_blender.glb`) y `MODULOS` (muebles y `MOD_08_Gachapon`).
+   Para cambiar qué va a cada objeto o material, editad la función `rol()`.
+3. **Comprimir** — `cd codigo && npm install && npm run glb -- <vagon_blender.glb> ../web/modelos/vagon.glb`.
+   Instancias de GPU + meshopt **conservando nombres y materiales**. No uséis `gltf-transform optimize` sin más:
+   por defecto junta mallas, aplana el árbol, fusiona materiales en una paleta y borra los vacíos `LUZ_FOCO_`.
+
 ## 1. En Fusion
 Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **FBX** y se termina en Blender.
 - **Nombres:** cada módulo expositivo como componente `MOD_01_...`, `MOD_02_...` (el número es el `id`
@@ -58,8 +74,10 @@ Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **
 La web ya entiende la compresión **meshopt**, que funciona también al abrir `web/index.html` con doble clic
 (Draco no). Con Node instalado:
 ```
-npx @gltf-transform/cli optimize vagon.glb vagon_opt.glb --compress meshopt --texture-compress webp
+npx @gltf-transform/cli optimize vagon.glb vagon_opt.glb --compress meshopt --texture-compress webp \
+  --join false --flatten false --palette false --simplify false --prune false
 ```
+Sin esas cinco opciones se pierden los nombres `MOD_`, `LUZ_*` y los materiales (mejor: `npm run glb`, apartado 0).
 Suele reducir el archivo entre 5 y 10 veces. También se puede hacer desde https://gltf.report
 (pestaña *Script* o *Export*). Guardad el resultado como `web/modelos/vagon.glb`.
 

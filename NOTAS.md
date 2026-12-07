@@ -7,7 +7,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Dos webs con el mismo código: **pasajero** en `web/index.html` (dirección principal, pantalla táctil del asiento, modo kiosco)
   y **gestión** en `web/gestion/index.html` (escritorio, uso interno). Sin enlace de pasajero a gestión.
 - Prototipo web funcionando: vista aérea, paseo, fichas de módulos, viaje y sensores simulados.
-- Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`.
+- Contenidos editables en `contenidos.js`. **Modelo real de Fusion en `web/modelos/vagon.glb`** (carcasa, suelo, zócalo,
+  pasamanos, techo con raíles, tamiz y 36 focos; 212 KB, 55.000 triángulos, 13 draw calls). Los módulos siguen siendo
+  los de prueba de cada distribución: los muebles de Fusion y el gachapón aún no van en la web.
 - Publicación automática en GitHub Pages al fusionar en `main`.
 - Web del pasajero con estética **Liquid Glass**: al entrar, galería de tarjetas 3D (una por módulo), dock inferior
   (Galería · Pasear · Vista aérea · Audio) y paseo con colisiones. Sin ficha lateral ni pantalla de bienvenida.
@@ -88,6 +90,10 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   «sin luces puntuales» **solo en el pasajero**: hay un número fijo de focos (`MAX_FOCOS = 8`, sin sombras) que se crean una vez
   y se recolocan; los que sobran quedan a 0 (cambiar el número de luces obliga a recompilar shaders). Gestión no carga nada
   de esto: sigue en clay con su luz neutra para que las capas se lean bien.
+- **Exportación del modelo real:** scripts en `codigo/fusion/`, `codigo/blender/` y `codigo/herramientas/optimizar-glb.mjs`
+  (`npm run glb`). Un material por acabado (`MAT_Castano`, `MAT_Crema`, `MAT_Suelo`, `MAT_Laton`, `MAT_Aluminio`,
+  `MAT_NegroMate`, `MAT_TamizLuz`, `MAT_Exterior`); baldosas y focos como instancias de GPU. Las 8 luces de la web van en
+  8 de los 36 focos, repartidos a lo largo del vagón. El tamiz se llama `LUZ_TECHO_TAMIZ` (emisivo).
 - **Convención de nombres para el `.glb` definitivo** (detalle en `docs/GUIA_MODELOS.md`): `LUZ_FOCO_xx` (posición de cada
   foco; sin ellos, uno sobre cada `MOD_`), `LUZ_ZOCALO...` y `LUZ_TECHO...` (mallas emisivas: solo se modula su brillo) y
   `CRISTAL_VENTANA...` (vidrio: pasa a transparente, opacidad 0,22). El hueco de cada ventana debe estar abierto en la carcasa.
@@ -114,6 +120,11 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   solo la primera vez, tras volver al inicio por inactividad o si la nueva distribución ocupa ese punto (`paseo.iniciado`).
 
 ## Pendiente / ideas
+- Decidir cómo entran los muebles de Fusion (islas de pedestales y asientos) y el gachapón (`MOD_08_Gachapon`):
+  ya salen en la colección `MODULOS` de Blender, pero falta repartir las islas entre `MOD_01..07` y exportarlas
+  como `modulos_estandar.glb`. Ahora el zócalo de Fusion rodea islas vacías y los módulos de prueba van aparte.
+- El modelo de Fusion no tiene vidrios: las ventanas se ven abiertas (`CRISTAL_VENTANA` no existe) ni tira LED de
+  zócalo (`LUZ_ZOCALO`). Casi todos los cuerpos tienen la apariencia por defecto: los materiales salen de `rol()`.
 - Con el `.glb` real: comprobar que trae los huecos de ventana abiertos y los nombres `LUZ_*` / `CRISTAL_VENTANA`, y ajustar
   `ESCENAS` (intensidades) si los materiales reales salen más claros u oscuros.
 - Probar en la pantalla real el coste de los 8 focos; si va justo, bajar `MAX_FOCOS` en `iluminacion.js`.
@@ -127,6 +138,13 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Modelo real de Fusion en la web (Fusion → Blender → vagon.glb)
+Primer `web/modelos/vagon.glb` sacado de `Vagon_Envolvente` v15 (referencias al día, Suelo_Tren v23). Camino con
+scripts para repetirlo cada vez que cambie el modelo (detalle en `docs/GUIA_MODELOS.md`, apartado 0):
+`codigo/fusion/exportar_vagon.py` → `codigo/blender/preparar_vagon.py` → `npm run glb`. Se descartó FBX/USD porque la
+API de Fusion no exporta FBX y el USD pierde los nombres de los componentes. Se descartó `gltf-transform optimize` a
+secas porque junta mallas, fusiona materiales y borra los vacíos `LUZ_FOCO_`. Probado en local: carga en las dos webs,
+la sección a 1,10 m pinta la tapa, el paseo funciona y los focos salen de `LUZ_FOCO_01..08`. Sin cambios en `app.js`.
 ### 2026-12-05 · bravotori · Paseo: conserva la posición y búsqueda de camino
 Al volver de la galería el paseo seguía en el vestíbulo; ahora conserva posición y orientación (se reinicia solo al volver
 al inicio o si la distribución ocupa ese sitio). Tocar el suelo ya no va en línea recta hasta chocar: `navegacion.js` busca
