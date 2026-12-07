@@ -79,6 +79,19 @@
       <label class="rotulo" for="g-intensidad">Intensidad</label>
       <div class="regulador"><input type="range" id="g-intensidad" min="20" max="100" step="5" value="100"><b id="g-intensidad-valor">100 %</b></div>
     </div>
+    <div class="tarjeta-g perimetro-g">
+      <span class="rotulo">Luz de perímetro <small id="g-per-info"></small></span>
+      <button id="g-perimetro" class="interruptor-g" role="switch" aria-checked="true"><i></i><span>Encendida</span></button>
+    </div>
+    <div class="tarjeta-g ambiente-g">
+      <span class="rotulo">Luz ambiental · 24 zonas <small id="g-zona-sel">Todas las zonas</small></span>
+      <div id="g-zonas" class="teclado-zonas" aria-label="Zonas de luz sobre el tamiz (izquierda arriba, derecha abajo)"></div>
+      <div class="regulador"><input type="range" id="g-zona-nivel" min="0" max="100" step="5" value="70" aria-label="Nivel de las zonas elegidas"><b id="g-zona-nivel-valor">70 %</b></div>
+      <div class="fila-botones-g"><button id="g-zonas-todas">Elegir todas</button><button id="g-zonas-on">Al 100 %</button><button id="g-zonas-off">Apagar</button></div>
+      <div id="g-efectos" class="efectos-g" aria-label="Efecto"></div>
+      <div class="fila-amb"><div id="g-colores-amb" class="colores-amb" aria-label="Color"></div>
+        <label class="vel-amb" title="Velocidad del efecto">Vel. <input type="range" id="g-amb-vel" min="25" max="300" step="25" value="100"></label></div>
+    </div>
     <div class="tarjeta-g">
       <span class="rotulo">Raíles electrificados</span>
       <p class="nota-g" id="g-luz-info"></p>

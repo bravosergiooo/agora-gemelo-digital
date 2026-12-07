@@ -282,6 +282,15 @@ export function construirVagon(M) {
   const tamiz = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZONA, 2 * hw + 0.1),
     new THREE.MeshStandardMaterial({ color: COLORES.crema, transparent: true, opacity: 0.55, side: THREE.DoubleSide, emissive: M.clay ? 0x000000 : 0x8a7a68, emissiveIntensity: 0.3 }));
   tamiz.rotation.x = Math.PI / 2; tamiz.position.y = TECHO_RAILES + 0.08; tamiz.name = 'LUZ_TECHO_tamiz'; g.add(tamiz);
+  // Luz ambiental sobre el tamiz: 2 hileras × 12 zonas (LUZ_TECHO_ZONA_01..24; ambiente.js las controla)
+  // 01..12 = hilera izquierda (+Z), 13..24 = derecha, de -X a +X. Mismo orden que el script de Blender.
+  const geoZona = new THREE.PlaneGeometry(1.5, 0.7); geoZona.rotateX(Math.PI / 2); // cara emisiva hacia abajo
+  for (let k = 0; k < 24; k++) {
+    const f = Math.floor(k / 12), c = k % 12, pasoZ = (2 * ZONA) / 12;
+    const z = new THREE.Mesh(geoZona, M.crema);
+    z.position.set(-ZONA + pasoZ * (c + 0.5), TECHO_RAILES + 0.24, f === 0 ? 0.55 : -0.55);
+    z.name = `LUZ_TECHO_ZONA_${String(k + 1).padStart(2, '0')}`; g.add(z);
+  }
   // Raíles y focos como InstancedMesh: un solo objeto para cada tipo (mucho más ligero de dibujar)
   const railes = new THREE.Group(); railes.name = 'railes';
   const tramos = [];
@@ -395,6 +404,7 @@ export function construirBanco(b, M) {
   const cojin = rombo(CELDA - 0.04, 0.05, M.cojin || new THREE.MeshStandardMaterial({ color: 0x5f6e5a, roughness: 1 }));
   cojin.position.y = 0.445; cojin.userData.pieza = 'tapiceria'; g.add(cojin);
   g.position.set(b.i * PASO, 0, b.j * PASO);
+  g.userData.banco = true;
   return g;
 }
 

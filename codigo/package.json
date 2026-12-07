@@ -3,8 +3,17 @@
   "private": true,
   "scripts": {
     "logo": "node herramientas/logo-a-datos.mjs",
-    "build": "esbuild src/main.js --bundle --format=iife --minify --define:import.meta.url=document.baseURI --outfile=../web/app.js"
+    "build": "esbuild src/main.js --bundle --format=iife --minify --define:import.meta.url=document.baseURI --outfile=../web/app.js",
+    "glb": "node herramientas/optimizar-glb.mjs"
   },
-  "dependencies": { "three": "^0.187.0" },
-  "devDependencies": { "esbuild": "*" }
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "*",
+    "@gltf-transform/core": "^4.2.0",
+    "@gltf-transform/extensions": "^4.2.0",
+    "@gltf-transform/functions": "^4.2.0",
+    "meshoptimizer": "^0.22.0"
+  }
 }

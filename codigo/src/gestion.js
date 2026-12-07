@@ -3,6 +3,7 @@
 // al elegir una capa se tiñen solo los elementos de ese sistema, se pueden seleccionar con un clic
 // y los paneles laterales muestran solo las métricas y controles de esa capa.
 import * as THREE from 'three';
+import { N_ZONAS, POR_HILERA, EFECTOS, COLORES_AMBIENTE } from './ambiente.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -105,8 +106,12 @@ export function crearGestion(ctx) {
   }
   // Pinta el modelo según la capa: lo resaltado no se corta (los raíles y sensores del techo se ven sobre la sección)
   function pintar() {
+    ctx.ambiente?.mostrarPerimetro(capa === 'iluminacion');   // la luz de perímetro solo se ve en su capa
     for (const raiz of ctx.raices()) raiz.traverse(o => {
       if (!o.isMesh || o.userData.tapaSeccion) return;
+      if (o.userData.zonaLuz) {   // luz ambiental: solo en la capa Iluminación, con su propio color y sin cortar
+        o.visible = capa === 'iluminacion'; o.userData.resaltado = o.visible; o.userData.tags ??= etiquetasDe(o); return;
+      }
       if (!o.userData.matBase) prepararMalla(o);
       const m = materialCapa(o);
       o.material = m || o.userData.matBase;
@@ -152,6 +157,7 @@ export function crearGestion(ctx) {
     const o = h.object, t = o.userData.tags || etiquetasDe(o);
     if (capa === 'general' && t.modulo) { ponerCapa('modulos'); seleccionarModulo(t.modulo, { acercar: true }); return; }
     if (!o.userData.resaltado) return;
+    if (capa === 'iluminacion' && o.userData.zonaLuz) { alternarZona(o.userData.zonaLuz - 1, e?.shiftKey); if (e) ctx.marcarDestino(e.clientX, e.clientY); return; }
     if (capa === 'modulos' && t.modulo) seleccionarModulo(t.modulo, { acercar: true });
     else if (capa === 'mantenimiento' && t.pieza) seleccionarPieza(t.pieza);
     else if ((capa === 'iluminacion' || capa === 'clima') && t.sistema === capa) {
@@ -259,6 +265,73 @@ export function crearGestion(ctx) {
     $('#g-luz-info').textContent = `${nRailes()} elementos en el techo · 48 V DC`;
     if (graficas) grafica($('#g-graf-luz'), sensores.hist.luz, { min: 0, max: 2.2, color: '#D99B26', unidad: 'kW', dec: 2 });
   }
+
+  // ---------------------------------------------------------------- luz ambiental por zonas (24, sobre el tamiz)
+  // Teclado de 2 × 12: clic = elegir esa zona, Mayús/Ctrl + clic = añadir; el regulador cambia las elegidas.
+  const amb = ctx.ambiente;
+  let elegidas = new Set();
+  const teclado = $('#g-zonas');
+  if (teclado) {
+    teclado.innerHTML = [0, 1].map(f => `<div class="hilera-zonas">${Array.from({ length: POR_HILERA }, (_, c) => {
+      const k = f * POR_HILERA + c;
+      return `<button data-zona="${k}" title="Zona ${k + 1}" aria-label="Zona ${k + 1}"><span>${k + 1}</span></button>`;
+    }).join('')}</div>`).join('');
+    $$('[data-zona]', teclado).forEach(b => b.addEventListener('click', e => alternarZona(+b.dataset.zona, e.shiftKey || e.ctrlKey || e.metaKey)));
+  }
+  const contEfectos = $('#g-efectos');
+  if (contEfectos) {
+    contEfectos.innerHTML = Object.entries(EFECTOS).map(([id, n]) => `<button data-efecto="${id}">${n}</button>`).join('');
+    $$('[data-efecto]', contEfectos).forEach(b => b.addEventListener('click', () => ctx.cambiarAmbiente({ efecto: b.dataset.efecto })));
+  }
+  const contColores = $('#g-colores-amb');
+  if (contColores) {
+    contColores.innerHTML = Object.entries(COLORES_AMBIENTE).map(([id, c]) =>
+      `<button data-color-amb="${id}" title="${c.nombre}" aria-label="${c.nombre}" style="--c:#${c.hex.toString(16).padStart(6, '0')}"></button>`).join('');
+    $$('[data-color-amb]', contColores).forEach(b => b.addEventListener('click', () => ctx.cambiarAmbiente({ color: b.dataset.colorAmb })));
+  }
+  const regZona = $('#g-zona-nivel'), regVel = $('#g-amb-vel');
+  regZona?.addEventListener('input', () => {
+    const v = regZona.value / 100, objetivo = elegidas.size ? [...elegidas] : [...Array(N_ZONAS).keys()];
+    const niveles = [...amb.estado.niveles]; objetivo.forEach(k => { niveles[k] = v; });
+    ctx.cambiarAmbiente({ niveles });
+  });
+  regVel?.addEventListener('input', () => ctx.cambiarAmbiente({ velocidad: regVel.value / 100 }));
+  $('#g-zonas-todas')?.addEventListener('click', () => { elegidas = new Set(); pintarTeclado(); });
+  $('#g-zonas-on')?.addEventListener('click', () => ctx.cambiarAmbiente({ niveles: Array(N_ZONAS).fill(1) }));
+  $('#g-zonas-off')?.addEventListener('click', () => ctx.cambiarAmbiente({ niveles: Array(N_ZONAS).fill(0), efecto: 'fijo' }));
+  function alternarZona(k, sumar) {
+    if (sumar) { elegidas.has(k) ? elegidas.delete(k) : elegidas.add(k); }
+    else elegidas = elegidas.size === 1 && elegidas.has(k) ? new Set() : new Set([k]);
+    pintarTeclado();
+  }
+  function pintarTeclado() {
+    if (!teclado || capa !== 'iluminacion') return;
+    const e = amb.estado, col = '#' + amb.color.getHexString();
+    $$('[data-zona]', teclado).forEach(b => {
+      const k = +b.dataset.zona;
+      b.style.setProperty('--n', amb.nivel(k).toFixed(3)); b.style.setProperty('--c', col);
+      b.classList.toggle('elegida', elegidas.has(k)); b.setAttribute('aria-pressed', elegidas.has(k));
+    });
+    $$('[data-efecto]').forEach(b => b.classList.toggle('activo', b.dataset.efecto === e.efecto));
+    $$('[data-color-amb]').forEach(b => b.classList.toggle('activo', b.dataset.colorAmb === e.color));
+    const ref = elegidas.size ? e.niveles[[...elegidas][0]] : e.niveles.reduce((a, b) => a + b, 0) / N_ZONAS;
+    if (regZona && document.activeElement !== regZona) regZona.value = Math.round(ref * 100);
+    $('#g-zona-nivel-valor') && ($('#g-zona-nivel-valor').textContent = Math.round(ref * 100) + ' %');
+    $('#g-zona-sel') && ($('#g-zona-sel').textContent = elegidas.size ? `${elegidas.size === 1 ? 'Zona ' + ([...elegidas][0] + 1) : elegidas.size + ' zonas'}` : 'Todas las zonas');
+    if (regVel && document.activeElement !== regVel) regVel.value = Math.round(e.velocidad * 100);
+  }
+  amb?.alCambiar(pintarTeclado);
+  // Luz de perímetro a baja cota: todos los puntos a la vez
+  const botonPer = $('#g-perimetro');
+  botonPer?.addEventListener('click', () => ctx.cambiarAmbiente({ perimetro: !amb.estado.perimetro }));
+  function pintarPerimetro() {
+    if (!botonPer) return;
+    const on = amb.estado.perimetro;
+    botonPer.setAttribute('aria-checked', on); botonPer.classList.toggle('activo', on);
+    botonPer.lastElementChild.textContent = on ? 'Encendida' : 'Apagada';
+    $('#g-per-info').textContent = `${amb.nPerimetro} puntos`;
+  }
+  amb?.alCambiar(pintarPerimetro);
 
   // Inspector de Iluminación y Clima: el elemento sobre el que se ha hecho clic
   function pintarInspector(c) {
@@ -408,7 +481,7 @@ export function crearGestion(ctx) {
     const ahora = performance.now(), lento = forzar || ahora - ultimoLento > 1000; // gráficas y tablas: 1 vez por segundo
     if (lento) ultimoLento = ahora;
     if (capa === 'general') { pintarGeneral(); pintarViaje(est); }
-    else if (capa === 'iluminacion') pintarIluminacion(lento);
+    else if (capa === 'iluminacion') { pintarIluminacion(lento); pintarTeclado(); pintarPerimetro(); }
     else if (capa === 'modulos') { if (lento) pintarAvisoProximo(); }
     else if (capa === 'mantenimiento') { if (lento) pintarMantenimiento(); }
     else if (capa === 'clima') pintarClima(lento);

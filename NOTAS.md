@@ -7,7 +7,15 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Dos webs con el mismo código: **pasajero** en `web/index.html` (dirección principal, pantalla táctil del asiento, modo kiosco)
   y **gestión** en `web/gestion/index.html` (escritorio, uso interno). Sin enlace de pasajero a gestión.
 - Prototipo web funcionando: vista aérea, paseo, fichas de módulos, viaje y sensores simulados.
-- Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`.
+- Contenidos editables en `contenidos.js`. Modelo 3D real pendiente de exportar a `modelos/vagon.glb`: el camino
+  Fusion → Blender → `.glb` ya está hecho (scripts en `codigo/fusion`, `codigo/blender`, `npm run glb`), pero no se exporta
+  hasta que bravotori meta en Fusion los módulos interactivos buenos.
+- **Luz ambiental por zonas** (gestión, capa Iluminación): 24 zonas sobre el tamiz (2 hileras × 12, `LUZ_TECHO_ZONA_01..24`)
+  con teclado para elegir una, varias o todas, nivel, color y efectos (ola, zigzag, pulso, persecución, respiración, chispas).
+  La pantalla del pasajero lo sigue por el `BroadcastChannel`.
+- **Luz de perímetro a baja cota** (gestión, capa Iluminación): puntos de luz a 10 cm del suelo alrededor de los módulos,
+  con un interruptor que los enciende o apaga todos a la vez. Salen de los vacíos `LUZ_PERIMETRO_xxx` del `.glb` o, si no
+  hay, del contorno de cada módulo y banco.
 - Publicación automática en GitHub Pages al fusionar en `main`.
 - Web del pasajero con estética **Liquid Glass**: al entrar, galería de tarjetas 3D (una por módulo), dock inferior
   (Galería · Pasear · Vista aérea · Audio) y paseo con colisiones. Sin ficha lateral ni pantalla de bienvenida.
@@ -88,6 +96,17 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   «sin luces puntuales» **solo en el pasajero**: hay un número fijo de focos (`MAX_FOCOS = 8`, sin sombras) que se crean una vez
   y se recolocan; los que sobran quedan a 0 (cambiar el número de luces obliga a recompilar shaders). Gestión no carga nada
   de esto: sigue en clay con su luz neutra para que las capas se lean bien.
+- **Exportación del modelo real:** scripts en `codigo/fusion/`, `codigo/blender/` y `codigo/herramientas/optimizar-glb.mjs`
+  (`npm run glb`). Un material por acabado (`MAT_Castano`, `MAT_Crema`, `MAT_Suelo`, `MAT_Laton`, `MAT_Aluminio`,
+  `MAT_NegroMate`, `MAT_TamizLuz`, `MAT_Exterior`); baldosas y focos como instancias de GPU. Las 8 luces de la web van en
+  8 de los 36 focos, repartidos a lo largo del vagón. El tamiz se llama `LUZ_TECHO_TAMIZ` (emisivo).
+- **Luz ambiental por zonas** (`codigo/src/ambiente.js`): zonas `LUZ_TECHO_ZONA_01..24`, 01..12 hilera izquierda (+Z en la
+  web, -Y en Blender) de -X a +X y 13..24 la derecha. Cada zona lleva material emisivo propio; el efecto se calcula con el
+  reloj (`nivelZona`), así que gestión y pasajero solo se pasan el estado `{ tipo: 'ambiente', niveles[24], efecto, velocidad,
+  color, brillo }`, no fotogramas. Con un efecto en marcha el bucle dibuja a 30 fps como máximo; con «Fija» se para. En
+  gestión las zonas solo se ven en la capa Iluminación y no se cortan (están sobre la sección); clic en una = elegirla. En el
+  pasajero suman una luz hemisférica del color de las zonas según su brillo medio. `iluminacion.js` ya no las trata como `LUZ_TECHO`.
+  En Blender cada zona tiene además una luz de área `LUZ_ZONA_xx` (colección `RENDER`, no se exporta) para los renders.
 - **Convención de nombres para el `.glb` definitivo** (detalle en `docs/GUIA_MODELOS.md`): `LUZ_FOCO_xx` (posición de cada
   foco; sin ellos, uno sobre cada `MOD_`), `LUZ_ZOCALO...` y `LUZ_TECHO...` (mallas emisivas: solo se modula su brillo) y
   `CRISTAL_VENTANA...` (vidrio: pasa a transparente, opacidad 0,22). El hueco de cada ventana debe estar abierto en la carcasa.
@@ -114,6 +133,10 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   solo la primera vez, tras volver al inicio por inactividad o si la nueva distribución ocupa ese punto (`paseo.iniciado`).
 
 ## Pendiente / ideas
+- Decidir cómo entran los muebles de Fusion (islas de pedestales y asientos) y el gachapón (`MOD_08_Gachapon`):
+  ya salen en la colección `MODULOS` de Blender, pero falta repartir las islas entre `MOD_01..07` y exportarlas
+  como `modulos_estandar.glb`. Ahora el zócalo de Fusion rodea islas vacías y los módulos de prueba van aparte.
+- El modelo de Fusion no tiene tira LED de zócalo (`LUZ_ZOCALO`). Marcos y vidrios solo existen en Blender (no en los planos). Casi todos los cuerpos tienen la apariencia por defecto: los materiales salen de `rol()`.
 - Con el `.glb` real: comprobar que trae los huecos de ventana abiertos y los nombres `LUZ_*` / `CRISTAL_VENTANA`, y ajustar
   `ESCENAS` (intensidades) si los materiales reales salen más claros u oscuros.
 - Probar en la pantalla real el coste de los 8 focos; si va justo, bajar `MAX_FOCOS` en `iluminacion.js`.
@@ -127,6 +150,35 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Luz de perímetro a baja cota alrededor de los módulos
+Petición de bravotori: una luz baja que marque el perímetro de los módulos, parecida al zócalo, con puntos de luz que se
+enciendan o apaguen todos a la vez. Solo para la gestión del tren (no hace falta para los renders). En la web,
+`ambiente.js` coloca los puntos (una sola `InstancedMesh`, sin coste de luces reales) y `estado.perimetro` viaja al pasajero
+con el resto del ambiente; tarjeta «Luz de perímetro» con interruptor en la capa Iluminación. Si el modelo trae vacíos
+`LUZ_PERIMETRO_xxx` se usan esos; si no, se dibuja un contorno alrededor de cada módulo y banco. `preparar_vagon.py` genera
+esos vacíos (cada 14 cm, 6 cm fuera de la huella en planta de los módulos, sin los tramos pegados a la pared): 333 puntos
+con los módulos actuales. Si cambian los módulos en Fusion, salen solos al volver a pasar el script. `app.js` recompilado.
+### 2026-12-07 · bravotori · Luz ambiental por zonas sobre el tamiz
+Petición de bravotori: simular lucernarios con 2 hileras de planos de luz encima del tamiz, manejables desde gestión
+una a una, todas o con efectos. Nuevo `ambiente.js`, 24 zonas en el vagón generado y en el script de Blender (plano emisivo +
+luz de área para renders), tarjeta «Luz ambiental · 24 zonas» en la capa Iluminación y sincronización con el pasajero.
+Se quita `web/modelos/vagon.glb` de esta PR (era la primera exportación, sin los módulos buenos). `app.js` recompilado.
+### 2026-12-07 · bravotori · Modelo real de Fusion en la web (Fusion → Blender → vagon.glb)
+Primer `web/modelos/vagon.glb` sacado de `Vagon_Envolvente` v15 (referencias al día, Suelo_Tren v23). Camino con
+scripts para repetirlo cada vez que cambie el modelo (detalle en `docs/GUIA_MODELOS.md`, apartado 0):
+`codigo/fusion/exportar_vagon.py` → `codigo/blender/preparar_vagon.py` → `npm run glb`. Se descartó FBX/USD porque la
+API de Fusion no exporta FBX y el USD pierde los nombres de los componentes. Se descartó `gltf-transform optimize` a
+secas porque junta mallas, fusiona materiales y borra los vacíos `LUZ_FOCO_`. Probado en local: carga en las dos webs,
+la sección a 1,10 m pinta la tapa, el paseo funciona y los focos salen de `LUZ_FOCO_01..08`. Sin cambios en `app.js`.
+Correcciones tras revisarlo bravotori: las configuraciones de Fusion (pedestal 1.050 / asiento 495, 0-1-2 esquinas,
+triangulares) comparten `comp.id`, así que la clave de malla incluye el nombre de la fila (antes salían todas iguales,
+bajas y mirando al mismo lado). La carcasa se corta por el plano z = 1,05 antes de pintarla (en los testeros salía un
+corte en diagonal) y dentro/fuera se decide con rayos. **El `vagon.glb` de esta PR es el primero, sin módulos buenos:
+no fusionar hasta que bravotori meta los modelos interactivos en Fusion y se vuelva a exportar.**
+Marcos y cristales (petición de bravotori): el script de Blender busca los huecos de la carcasa con una rejilla de rayos
+(20 ventanas, 4 puertas laterales, 2 de testero) y crea `MARCOS_HUECOS` (cerco de 30 mm + tapajuntas de 50 mm, bronce
+`MAT_Marco`; las puertas sin travesaño abajo) y `CRISTAL_VENTANA` (un vidrio por ventana, una sola malla). Se hizo en
+Blender y no en Fusion para no tocar `Tren_Carcasa`; si se quieren en los planos, habría que modelarlos en Fusion.
 ### 2026-12-05 · bravotori · Paseo: conserva la posición y búsqueda de camino
 Al volver de la galería el paseo seguía en el vestíbulo; ahora conserva posición y orientación (se reinicia solo al volver
 al inicio o si la distribución ocupa ese sitio). Tocar el suelo ya no va en línea recta hasta chocar: `navegacion.js` busca
