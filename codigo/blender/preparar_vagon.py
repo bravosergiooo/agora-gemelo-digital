@@ -19,7 +19,8 @@ escena abierta. Deja vagon_blender.glb (colección VAGON) y modulos_blender.glb 
 junto al JSON. Después, para la web:  cd codigo && npm run glb -- <vagon_blender.glb> ../web/modelos/vagon.glb
 (no uséis «gltf-transform optimize» a secas: junta mallas y borra los nombres que lee la web).
 """
-import bpy, json, os, re, math
+import bpy, bmesh, json, os, re, math
+from mathutils.bvhtree import BVHTree
 from mathutils import Matrix, Vector
 
 RUTA_JSON = os.path.join(os.path.expanduser('~'), 'Documents', 'AGORA_export', 'vagon_fusion.json')
@@ -84,10 +85,9 @@ def rol(inst):
         mat = 'MAT_Policarbonato' if 'olicarbonato' in b or 'Barrera' in b else \
               'MAT_NegroMate' if 'Pulsador' in b else 'MAT_Acero'
         return ('MOD_08_Gachapon', mat, 'modulo')
-    if c.startswith(('Baldosa', 'Pedestal', 'Asiento')):
-        # La base de cada mueble es una baldosa: se queda en el suelo; la caja va a MODULOS
-        if b in ('Cuerpo1', 'Baldosa triangular'):
-            return ('SUELO_BALDOSA', 'MAT_Suelo', 'instancia')
+    if c.startswith('Baldosa'):                 return ('SUELO_BALDOSA', 'MAT_Suelo', 'instancia')
+    if c.startswith(('Pedestal', 'Asiento')):
+        # Cada configuración (0, 1, 2 esquinas, triangular) es una malla propia; alto: pedestal 1.050, asiento 495
         tipo = 'ASIENTO' if c.startswith('Asiento') else 'PEDESTAL'
         return (tipo, 'MAT_Castano', 'mueble')
     return ('OTROS', 'MAT_Acero', 'unir')
@@ -113,7 +113,7 @@ def malla_local(nombre, d, mat_por_cara=None, mats=()):
     return me
 
 
-def malla_unida(nombre, partes, mats_lista, mat_de_cara=None):
+def malla_unida(nombre, partes, mats_lista, mat_de_cara=None, con_normales=True):
     """Une varias (malla JSON, matriz, índice de material) en una sola malla en coordenadas del mundo."""
     verts, normales, caras, mat_idx = [], [], [], []
     for d, M, mi in partes:
@@ -132,9 +132,38 @@ def malla_unida(nombre, partes, mats_lista, mat_de_cara=None):
     for m in mats_lista: me.materials.append(m)
     me.polygons.foreach_set('material_index', mat_idx)
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
-    me.normals_split_custom_set_from_vertices([tuple(x) for x in normales])
+    if con_normales:
+        me.normals_split_custom_set_from_vertices([tuple(x) for x in normales])
     me.update()
     return me
+
+
+def pintar_carcasa(me):
+    """Corta la carcasa por el plano z = COTA y pinta cada cara: 0 castaño (dentro, abajo),
+    1 crema (dentro, arriba), 2 exterior. Una cara es interior si justo delante de ella hay techo
+    encima y suelo debajo (dentro del vagón); delante de una cara exterior, uno de los dos falta."""
+    bm = bmesh.new(); bm.from_mesh(me)
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, COTA), plane_no=(0, 0, 1))
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.normal_update()
+    arbol = BVHTree.FromBMesh(bm)
+    for f in bm.faces:
+        c, n = f.calc_center_median(), f.normal
+        if c.z < -0.15:                       # bajos del vagón: siempre exterior
+            f.material_index = 2; continue
+        q = c + n * 0.01                      # punto justo delante de la cara
+        arriba = arbol.ray_cast(q, Vector((0, 0, 1)), 10)[0] is not None
+        abajo = arbol.ray_cast(q, Vector((0, 0, -1)), 10)[0] is not None
+        # Dentro del vagón hay techo encima y suelo debajo. Los cantos de los huecos de puertas y
+        # ventanas no siempre: esos se reconocen porque ven el canto de enfrente a menos de 1,5 m.
+        cerca = arbol.ray_cast(q, n, 1.5)[0] is not None
+        interior = (arriba and abajo) or cerca
+        f.material_index = (0 if c.z < COTA else 1) if interior else 2
+    bm.to_mesh(me); bm.free()
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    me.set_sharp_from_angle(angle=math.radians(30))
+    me.update()
 
 
 def matriz(m):
@@ -175,19 +204,10 @@ def preparar(ruta=RUTA_JSON):
     gacha = []
     for (g, mat, modo), lista in grupos.items():
         if modo == 'carcasa':
-            interior_lista = [mats['MAT_Castano'], mats['MAT_Crema'], mats['MAT_Exterior']]
-
-            def mat_carcasa(tri, verts, normales):
-                c = sum((verts[t] for t in tri), Vector()) / 3
-                nrm = sum((normales[t] for t in tri), Vector()).normalized()
-                # Hacia fuera = normal que se aleja del eje del vagón (y = 0, z = 1,5)
-                fuera = Vector((0, c.y, c.z - 1.5))
-                if abs(c.x) > 11.85:  # testeros
-                    fuera = Vector((c.x, 0, 0))
-                if nrm.dot(fuera) > 0: return 2
-                return 0 if c.z < COTA else 1
             partes = [(M_[i['mesh']], matriz(i['m']), 0) for i in lista]
-            nuevo(g, malla_unida(g, partes, interior_lista, mat_carcasa), VAGON)
+            me = malla_unida(g, partes, [mats['MAT_Castano'], mats['MAT_Crema'], mats['MAT_Exterior']], con_normales=False)
+            pintar_carcasa(me)
+            nuevo(g, me, VAGON)
         elif modo == 'unir':
             partes = [(M_[i['mesh']], matriz(i['m']), 0) for i in lista]
             nuevo(g, malla_unida(g, partes, [mats[mat]]), VAGON)

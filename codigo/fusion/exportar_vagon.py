@@ -24,7 +24,9 @@ def run(_context: str):
     mallas, instancias = {}, []
 
     def malla(comp, cuerpo):
-        clave = comp.id + '|' + cuerpo.name
+        # Las configuraciones de Fusion (Pedestal/Asiento con 0, 1, 2 esquinas...) comparten comp.id:
+        # el nombre de la fila de configuración también entra en la clave, si no salen todas iguales.
+        clave = comp.id + '|' + comp.name + '|' + cuerpo.name
         if clave not in mallas:
             mc = cuerpo.meshManager.createMeshCalculator()
             mc.setQuality(CALIDAD)

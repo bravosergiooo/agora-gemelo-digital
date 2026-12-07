@@ -145,6 +145,11 @@ scripts para repetirlo cada vez que cambie el modelo (detalle en `docs/GUIA_MODE
 API de Fusion no exporta FBX y el USD pierde los nombres de los componentes. Se descartó `gltf-transform optimize` a
 secas porque junta mallas, fusiona materiales y borra los vacíos `LUZ_FOCO_`. Probado en local: carga en las dos webs,
 la sección a 1,10 m pinta la tapa, el paseo funciona y los focos salen de `LUZ_FOCO_01..08`. Sin cambios en `app.js`.
+Correcciones tras revisarlo bravotori: las configuraciones de Fusion (pedestal 1.050 / asiento 495, 0-1-2 esquinas,
+triangulares) comparten `comp.id`, así que la clave de malla incluye el nombre de la fila (antes salían todas iguales,
+bajas y mirando al mismo lado). La carcasa se corta por el plano z = 1,05 antes de pintarla (en los testeros salía un
+corte en diagonal) y dentro/fuera se decide con rayos. **El `vagon.glb` de esta PR es el primero, sin módulos buenos:
+no fusionar hasta que bravotori meta los modelos interactivos en Fusion y se vuelva a exportar.**
 ### 2026-12-05 · bravotori · Paseo: conserva la posición y búsqueda de camino
 Al volver de la galería el paseo seguía en el vestíbulo; ahora conserva posición y orientación (se reinicia solo al volver
 al inicio o si la distribución ocupa ese sitio). Tocar el suelo ya no va en línea recta hasta chocar: `navegacion.js` busca
