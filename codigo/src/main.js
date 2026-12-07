@@ -293,6 +293,7 @@ if (ES_GESTION) {
 
 // ------------------------------------------------------------------ cámara
 let vista = 'aerea';
+const VISTA_INICIO = 'paseo';   // pasajero: vista al abrir y tras 90 s sin uso (antes, la galería)
 // Vista aérea: en gestión, más alta y de frente al costado para que el vagón entero quepa entre los paneles
 const CAM_AEREA = ES_GESTION ? { pos: new THREE.Vector3(-10.5, 17.5, 14.5), target: new THREE.Vector3(0.4, -0.3, 0) } : { pos: new THREE.Vector3(-9, 8.5, 9), target: new THREE.Vector3(0, 0.6, 0) };
 const orbita = new OrbitControls(camera, renderer.domElement);
@@ -337,6 +338,31 @@ function pintarFondoGaleria() {
   fondoGaleria.classList.remove('oculto');
 }
 
+// Transición entre vistas (solo pasajero): justo antes de cambiar se copia el último fotograma en un lienzo encima
+// del 3D, se cambia de vista por debajo y la copia se desvanece con un leve zoom y desenfoque (0,6 s, solo CSS).
+// Sin coste mientras no se cambia de vista. Con «reducir movimiento» o en modo calma, el cambio es directo.
+const velo = ES_PASAJERO ? document.createElement('canvas') : null;
+if (velo) { velo.id = 'velo-vista'; velo.className = 'oculto'; contenedor.appendChild(velo); }
+let veloTimer = 0, vistaIniciada = false;
+function capturarVelo(desdeGaleria) {
+  if (!velo || reducirMovimiento()) return false;
+  const w = Math.max(32, Math.round(innerWidth / 2)), h = Math.max(32, Math.round(innerHeight / 2));
+  if (velo.width !== w || velo.height !== h) { velo.width = w; velo.height = h; }
+  const ctx = velo.getContext('2d');
+  if (desdeGaleria && fondoGaleria && !fondoGaleria.classList.contains('oculto')) ctx.drawImage(fondoGaleria, 0, 0, w, h);
+  else { renderer.render(scene, camera); ctx.drawImage(renderer.domElement, 0, 0, w, h); } // mismo turno: la imagen sigue ahí
+  clearTimeout(veloTimer);
+  velo.classList.remove('oculto', 'saliendo');
+  return true;
+}
+function soltarVelo() {
+  pedirRender();
+  requestAnimationFrame(() => requestAnimationFrame(() => {   // cuando la vista nueva ya está dibujada
+    void velo.offsetWidth; velo.classList.add('saliendo');
+    veloTimer = setTimeout(() => velo.classList.add('oculto'), 650);
+  }));
+}
+
 function ajustarResolucion() {
   renderer.setPixelRatio(vista === 'galeria' ? 0.35 : RESOLUCION);
   renderer.setSize(innerWidth, innerHeight);
@@ -344,6 +370,9 @@ function ajustarResolucion() {
 
 function ponerVista(v, { camara = null } = {}) {
   if (ES_GESTION) v = 'aerea'; // gestión: solo vista aérea seccionada
+  const primera = !vistaIniciada;
+  const conVelo = ES_PASAJERO && !primera && v !== vista && capturarVelo(vista === 'galeria');
+  vistaIniciada = true;
   const anterior = vista;
   vista = v;
   if (fondoGaleria && v !== 'galeria') fondoGaleria.classList.add('oculto');
@@ -352,7 +381,7 @@ function ponerVista(v, { camara = null } = {}) {
   activarCorte(v === 'aerea');
   orbita.enabled = v === 'aerea';
   if (ES_PASAJERO) {
-    galeria?.mostrar(v === 'galeria');
+    galeria?.mostrar(v === 'galeria', primera);   // la primera vez, sin desvanecer
     // Misma entrada escalonada de las tarjetas venga de donde venga (dock, paseo o zoom de la vista aérea)
     if (v === 'galeria' && anterior !== 'galeria') galeria?.entrar();
     document.body.dataset.vista = v;
@@ -375,6 +404,7 @@ function ponerVista(v, { camara = null } = {}) {
     paseo.iniciado = true;
   }
   aplicarLuz();
+  if (conVelo) soltarVelo();
   if (ES_PASAJERO && v === 'galeria') { $('#ayuda-tactil')?.classList.add('oculto'); return; }
   if (ES_PASAJERO) mostrarAyuda(v === 'paseo'
     ? 'Toca el suelo para ir · Arrastra para mirar'
@@ -956,7 +986,7 @@ function volverAlInicio({ bienvenida = false } = {}) {
     callar();
     if (ES_PASAJERO) {
       $('#panel-audio')?.classList.add('oculto'); $('#btn-audio')?.setAttribute('aria-expanded', 'false');
-      galeria?.cerrarAmpliada(); galeria?.ir(0, { instantaneo: true }); ponerVista('galeria'); enInicio = true;
+      galeria?.cerrarAmpliada(); galeria?.ir(0, { instantaneo: true }); ponerVista(VISTA_INICIO); enInicio = true;
     } else ponerVista('aerea');
     calmaPasajero = false; ponerPerfil(perfilVagon);
     paseo.iniciado = false;  // la próxima vez que alguien pasee, empieza en el vestíbulo
@@ -1119,7 +1149,7 @@ construirDistribucion(distribucionActual);
 gestion?.distribucionCambiada();
 construirPista();
 if (ES_PASAJERO) iniciarPasajero();
-ponerVista(ES_PASAJERO ? 'galeria' : 'aerea');
+ponerVista(ES_PASAJERO ? VISTA_INICIO : 'aerea');
 ponerPerfil('dia');
 textoPlay();
 registrar('Gemelo digital iniciado · datos de sensores simulados');
