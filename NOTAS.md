@@ -47,6 +47,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - `web/app.js` se genera desde `codigo/` (no se edita a mano). Estructura: `web/`, `codigo/`, `docs/`.
 - Sin personas en el modelo. Vista aérea = sección fija a 1,05 m (`CORTE` en `vagon.js`), la misma cota que el arranque de
   ventanas y cristal de puertas. Las piezas de los módulos (`MOD_..`) no se cortan: se ven enteras sobre la sección.
+- Barras de desplazamiento: píldora fina castaño sin carril (petición de bravotori). Chrome usa `::-webkit-scrollbar`; no
+  poner `scrollbar-color` general porque Chrome entonces ignora esos estilos.
 - Pasajero sin materiales PBR: `iluminacion.js` pasa los Standard del `.glb` a Lambert (sin reflejos raros y más ligero).
   Si algún día hace falta brillo metálico real, habría que excluir ese material en `mates()`.
 - Sin luz de perímetro a baja cota: se descartó (no aportaba y no quedaba bien).
@@ -182,6 +184,7 @@ volver. Botón «+ Añadir distribución» de muestra. **Gestión:** paneles con
 hueco entre paneles (`encuadrarGestion`), cabecera y capas compactas en pantallas estrechas, paradas que se solapan se ocultan.
 **Parallax:** las capas eran cortas y en diagonal se veía su final; ahora son mucho más largas y hay un suelo continuo debajo.
 **Rendimiento:** Lambert y resolución máxima 1,25× (antes 1,5×). `app.js` recompilado.
+**Barras de desplazamiento:** píldora fina en castaño (#663F34), sin carril ni flechas, en las dos webs (al inicio de `estilos.css`).
 ### 2026-12-07 · bravotori · Vagón real en la web, entrada en paseo y transición entre vistas
 Petición de bravotori: subir ya el vagón de Blender con la distribución y las cajas provisionales (se resubirá con los modelos
 buenos), que el pasajero entre en la vista de paseo y una animación corta al cambiar de modo. `web/modelos/vagon.glb` sale de
