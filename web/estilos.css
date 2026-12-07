@@ -177,6 +177,8 @@ body.escena-oscura .visor-ayuda{color:rgba(242,235,231,.6)}
 body.escena-oscura .tarjeta h2{color:var(--crema)}
 .tarjeta-sub{font-size:15px;color:var(--vidrio-suave);margin-bottom:10px}
 .tarjeta-texto p{margin:0;font-size:17px;line-height:1.55}
+.tarjeta-creditos{display:block;margin-top:8px;font-size:11px;line-height:1.35;color:var(--vidrio-suave);opacity:.85}
+#galeria:not(.expandida) .tarjeta-creditos{display:none}
 /* narración en curso de esta pieza */
 .tarjeta.ahora .tarjeta-num::after{content:"Narrando ahora";margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--castano);color:#fff;letter-spacing:.06em}
 /* vista ampliada de la pieza */

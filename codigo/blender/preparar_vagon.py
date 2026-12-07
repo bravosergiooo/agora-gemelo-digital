@@ -452,13 +452,21 @@ def preparar(ruta=RUTA_JSON):
 
 
 def exportar_glb(ruta, coleccion='VAGON'):
-    """Exporta solo la colección indicada a .glb (+Y arriba, modificadores aplicados, sin Draco)."""
-    capa = bpy.context.view_layer.layer_collection.children[coleccion]
-    bpy.context.view_layer.active_layer_collection = capa
-    bpy.ops.export_scene.gltf(filepath=ruta, export_format='GLB', use_active_collection=True,
-                              use_active_collection_with_nested=True, export_apply=True, export_yup=True,
-                              export_draco_mesh_compression_enable=False, export_lights=False,
-                              export_cameras=False, export_extras=False)
+    """Exporta a .glb una colección (o una lista de colecciones) con +Y arriba, modificadores aplicados y sin Draco.
+    No exporta cámaras ni luces de Blender (las luces de la web son los vacíos LUZ_FOCO_ y los planos emisivos)."""
+    opciones = dict(filepath=ruta, export_format='GLB', export_apply=True, export_yup=True,
+                    export_draco_mesh_compression_enable=False, export_lights=False,
+                    export_cameras=False, export_extras=False)
+    if isinstance(coleccion, str):
+        capa = bpy.context.view_layer.layer_collection.children[coleccion]
+        bpy.context.view_layer.active_layer_collection = capa
+        bpy.ops.export_scene.gltf(use_active_collection=True, use_active_collection_with_nested=True, **opciones)
+    else:   # varias colecciones (p. ej. VAGON + MODULOS): se exporta lo seleccionado
+        objs = set()
+        for c in coleccion: objs |= set(bpy.data.collections[c].all_objects)
+        for o in bpy.context.view_layer.objects: o.select_set(o in objs)
+        bpy.ops.export_scene.gltf(use_selection=True, **opciones)
+        for o in objs: o.select_set(False)
     return os.path.getsize(ruta)
 
 

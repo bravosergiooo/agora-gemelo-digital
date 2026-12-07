@@ -538,7 +538,7 @@ function clicEscena(e) {
   if (!h) { gestion?.clic(null); return; }
   if (ES_GESTION) { gestion.clic(h, e); return; }
   let o = h.object; while (o && !o.userData.modulo) o = o.parent;
-  if (o && modulos[o.userData.modulo]) { abrirEnGaleria(o.userData.modulo); return; }
+  if (o && modulos[o.userData.modulo] && fichaPorId[o.userData.modulo]?.tarjeta !== false) { abrirEnGaleria(o.userData.modulo); return; }
   if (vista === 'paseo' && (h.object.name === 'suelo' || h.point.y < 0.05)) {
     caminarHasta(h.point.x, h.point.z); paseo.mirarA = null;
     marcarDestino(e.clientX, e.clientY); despertar();
@@ -993,7 +993,7 @@ function verPieza(id) { if (vista === 'galeria') galeria.ir(id); else abrirEnGal
 function iniciarPasajero() {
   $$('[data-icono]').forEach(el => { el.innerHTML = ICONO[el.dataset.icono] || ''; });
   galeria = crearGaleria({
-    fichas: CFG.fichas.map(f => fichaPorId[f.id]),
+    fichas: CFG.fichas.filter(f => f.tarjeta !== false).map(f => fichaPorId[f.id]),   // tarjeta: false = sin tarjeta (gachapón)
     piezaDe, subtitulo: subtituloFicha,
     alEscuchar: f => hablar(f),
     alCambiar: () => { if (!interv) callar(); }
