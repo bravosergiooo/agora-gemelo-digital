@@ -11,12 +11,12 @@ const ESCALA_VELOCIDAD = 0.25;
 // Capas: distancia al eje (z), alto (y0..y1), largo del plano, metros de paisaje por repetición de la textura, factor de velocidad
 // Planos muy largos: aunque se mire en diagonal por la ventana del otro extremo del vagón, nunca se llega a su final.
 const CAPAS = [
-  { nombre: 'lejano',  z: 90, y0: -10, y1: 30, largo: 2400, tramo: 160, factor: 0.05, dibujar: dibujarLejano,  orden: -3 },
-  { nombre: 'medio',   z: 22, y0: -6,  y1: 14, largo: 900,  tramo: 40,  factor: 0.25, dibujar: dibujarMedio,   orden: -2 },
-  { nombre: 'cercano', z: 4,  y0: -4,  y1: 7,  largo: 300,  tramo: 12,  factor: 1.0,  dibujar: dibujarCercano, orden: -1 }
+  { nombre: 'lejano',  z: 60, y0: -15, y1: 19, largo: 2400, tramo: 160, factor: 0.05, dibujar: dibujarLejano,  orden: -3 },
+  { nombre: 'medio',   z: 24, y0: -11.5, y1: 8.5, largo: 900,  tramo: 40,  factor: 0.25, dibujar: dibujarMedio,   orden: -2 },
+  { nombre: 'cercano', z: 4,  y0: -5,  y1: 6,  largo: 300,  tramo: 12,  factor: 1.0,  dibujar: dibujarCercano, orden: -1 }
 ];
 // Suelo continuo bajo las capas (del color de los campos): tapa el hueco entre planos al mirar hacia abajo o en diagonal
-const SUELO = { y: -0.9, ancho: 200, largo: 2400, color: '#a3aa8e' };
+const SUELO = { y: -3.6, ancho: 200, largo: 2400, color: '#a3aa8e' };
 
 export function crearExterior(scene) {
   const grupo = new THREE.Group(); grupo.name = 'exterior_parallax';
@@ -37,6 +37,13 @@ export function crearExterior(scene) {
     }
     return { ...c, tex, mat };
   });
+  // Cielo: degradado vertical detrás de todo (en vez del color liso de fondo, que hacía ver el "vacío" entre capas)
+  const matCielo = new THREE.MeshBasicMaterial({ map: texturaCielo(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+  for (const s of [1, -1]) {
+    const cielo = new THREE.Mesh(new THREE.PlaneGeometry(3000, 140), matCielo);
+    cielo.position.set(0, 50, s * 120); cielo.renderOrder = -5; cielo.raycast = () => {}; cielo.name = 'exterior_cielo';
+    grupo.add(cielo);
+  }
   const matSuelo = new THREE.MeshBasicMaterial({ color: SUELO.color, transparent: true, depthWrite: false, toneMapped: false, fog: false });
   const baseSuelo = new THREE.Color(SUELO.color);
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(SUELO.largo, SUELO.ancho), matSuelo);
@@ -54,7 +61,7 @@ export function crearExterior(scene) {
     enMovimiento: () => velocidad > 0 || actual > 0.05,
     mostrar(si) { grupo.visible = si; },
     get visible() { return grupo.visible; },
-    tintar(hex) { capas.forEach(c => c.mat.color.setHex(hex)); matSuelo.color.copy(baseSuelo).multiply(new THREE.Color(hex)); },
+    tintar(hex) { capas.forEach(c => c.mat.color.setHex(hex)); matCielo.color.setHex(hex); matSuelo.color.copy(baseSuelo).multiply(new THREE.Color(hex)); },
     // Avanza el paisaje dt segundos. Devuelve true si se ha movido.
     avanzar(dt) {
       actual += (velocidad - actual) * Math.min(1, dt * 1.5);
@@ -170,4 +177,14 @@ function dibujarCercano() {
   g.fillRect(xp - 0.12 * mx, Y(5.45), 0.75 * mx, 0.08 * py);
   g.fillStyle = '#6a6d70'; g.fillRect(xp - 0.3 * mx, Y(-0.8) - 0.25 * py, 0.6 * mx, 0.25 * py);
   return c;
+}
+
+// Cielo: claro y algo cálido en el horizonte, azul grisáceo arriba (y = -20..120 m a 120 m de distancia)
+function texturaCielo() {
+  const [c, g] = lienzo(4, 256);
+  const d = g.createLinearGradient(0, 0, 0, 256);
+  d.addColorStop(0, '#a9bfd3'); d.addColorStop(0.55, '#cfdbe4'); d.addColorStop(0.8, '#e8e6df'); d.addColorStop(1, '#e8e6df');
+  g.fillStyle = d; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

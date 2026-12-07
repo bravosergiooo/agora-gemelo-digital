@@ -46,7 +46,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Todo cambio va por pull request; nadie sube directo a `main`.
 - `web/app.js` se genera desde `codigo/` (no se edita a mano). Estructura: `web/`, `codigo/`, `docs/`.
 - Sin personas en el modelo. Vista aérea = sección fija a 1,05 m (`CORTE` en `vagon.js`), la misma cota que el arranque de
-  ventanas y cristal de puertas. Las piezas de los módulos (`MOD_..`) no se cortan: se ven enteras sobre la sección.
+  ventanas y cristal de puertas, más 1 cm (1,06: a 1,05 justos la tapa de los pedestales parpadeaba). Las piezas de los módulos (`MOD_..`) no se cortan: se ven enteras sobre la sección.
 - Barras de desplazamiento: píldora fina castaño sin carril (petición de bravotori). Chrome usa `::-webkit-scrollbar`; no
   poner `scrollbar-color` general porque Chrome entonces ignora esos estilos.
 - Pasajero sin materiales PBR: `iluminacion.js` pasa los Standard del `.glb` a Lambert (sin reflejos raros y más ligero).
@@ -170,6 +170,13 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Arreglos tras publicar: caché del modelo, ruido del corte y paisaje visible
+Tras fusionar la PR 29, la web publicada seguía mostrando el `vagon.glb` viejo (sin puertas) porque el navegador lo tenía
+en caché: el despliegue solo versionaba `app.js`, `estilos.css` y `contenidos.js`. Ahora `cargarURL` añade a los `.glb` la
+misma `?v=<commit>` que lleva `app.js`. **Ruido en la vista aérea:** los pedestales acaban justo a 1,05 m y el corte a esa
+cota hacía parpadear su cara superior; `CORTE` pasa a 1,06. **Paisaje:** las ventanas quedan por debajo de los ojos, así que
+solo se veía el campo de la capa media (de ahí la sensación de capas sueltas y fondo vacío). Capas más cerca y más bajas
+(media a 24 m, lejana a 60 m), suelo a −3,6 m y un cielo en degradado detrás: por la ventana se ven aldea, árboles y montes.
 ### 2026-12-07 · bravotori · Correcciones: puertas, pasillo de continuidad, luces, vista aérea, gestión y parallax
 Petición de bravotori tras ver el vagón real. **Luz de perímetro** eliminada (web, gestión, `preparar_vagon.py`, guía).
 **Puertas y extremos:** `preparar_vagon.py` detecta los huecos (`buscar_huecos`) y crea puertas correderas en los laterales y
