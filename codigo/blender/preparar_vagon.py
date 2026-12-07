@@ -12,6 +12,8 @@ Qué hace:
   - Carcasa (sólido cerrado): caras interiores castaño por debajo de 1,05 m y crema por
     encima; caras exteriores en gris claro.
   - Crea LUZ_FOCO_01..08 (vacíos) sobre 8 focos repartidos: la web pone ahí sus 8 luces.
+  - Crea LUZ_TECHO_ZONA_01..24 (luz ambiental por zonas) y LUZ_PERIMETRO_xxx (puntos de luz a 10 cm del
+    suelo alrededor de los módulos; solo los usa gestión, que los enciende o apaga todos a la vez).
   - Colección VAGON (va a vagon.glb) y colección MODULOS (muebles y gachapón, aparte).
 
 Uso: en Blender > Scripting, abrir este archivo, revisar RUTA_JSON y Ejecutar. OJO: borra la
@@ -53,6 +55,10 @@ ZONA_TAM = (1.70, 0.80)
 MARCO_ANCHO = 0.03    # cerco que forra el canto del hueco (m)
 MARCO_TAPA = 0.05     # tapajuntas sobre la cara interior
 MARCO_RESALTE = 0.02  # lo que sobresale hacia dentro
+PER_ALTO = 0.10       # luz de perímetro: altura de los puntos (m)
+PER_MARGEN = 0.06     # separación del contorno de los módulos
+PER_PASO = 0.14       # distancia entre puntos
+PER_Y_MAX = 1.42      # sin puntos pegados a la pared (los módulos llegan a y = ±1,40)
 
 
 def srgb(h):
@@ -304,6 +310,46 @@ def zonas_techo(col, mats, nuevo):
     return k
 
 
+def perimetro_modulos(objs, col, nuevo, celda=0.02):
+    """Luz de perímetro a baja cota (solo gestión): vacíos LUZ_PERIMETRO_001... cada PER_PASO a PER_ALTO del suelo,
+    siguiendo el contorno de la huella en planta de los módulos (unión de las cajas de cada pieza, ensanchada PER_MARGEN).
+    Se rasteriza la planta en celdas de 2 cm, se toman las celdas del borde y se reparten puntos sin que se amontonen."""
+    rects = []
+    for o in objs:
+        if o.type != 'MESH': continue
+        esq = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        if min(p.z for p in esq) > 0.6: continue          # solo lo que toca el suelo
+        M = o.matrix_world
+        c = sum(esq, Vector()) / 8
+        ex = (M.col[0].xyz.to_2d()).normalized(); ey = Vector((-ex.y, ex.x))
+        hx = max(abs((p.to_2d() - c.to_2d()).dot(ex)) for p in esq) + PER_MARGEN
+        hy = max(abs((p.to_2d() - c.to_2d()).dot(ey)) for p in esq) + PER_MARGEN
+        rects.append((c.to_2d(), ex, ey, hx, hy))
+    if not rects: return 0
+    x0 = min(r[0].x - r[3] - r[4] for r in rects) - 0.1; y0 = min(r[0].y - r[3] - r[4] for r in rects) - 0.1
+    lleno = set()
+    for c, ex, ey, hx, hy in rects:
+        R = math.hypot(hx, hy)
+        for i in range(int((c.x - R - x0) / celda), int((c.x + R - x0) / celda) + 1):
+            for j in range(int((c.y - R - y0) / celda), int((c.y + R - y0) / celda) + 1):
+                d = Vector((x0 + (i + 0.5) * celda, y0 + (j + 0.5) * celda)) - c
+                if abs(d.dot(ex)) <= hx and abs(d.dot(ey)) <= hy: lleno.add((i, j))
+    borde = sorted(k for k in lleno if any((k[0] + a, k[1] + b) not in lleno for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))))
+    elegidos, rejilla = [], {}
+    for i, j in borde:   # recorre el borde y acepta un punto si no hay otro a menos de PER_PASO
+        p = Vector((x0 + (i + 0.5) * celda, y0 + (j + 0.5) * celda))
+        if abs(p.y) > PER_Y_MAX: continue
+        gx, gy = int(p.x / PER_PASO), int(p.y / PER_PASO)
+        cerca = any((p - q).length < PER_PASO for a in (-1, 0, 1) for b in (-1, 0, 1) for q in rejilla.get((gx + a, gy + b), ()))
+        if not cerca:
+            elegidos.append(p); rejilla.setdefault((gx, gy), []).append(p)
+    padre = nuevo('LUCES_PERIMETRO', None, col)
+    for k, p in enumerate(sorted(elegidos, key=lambda v: (v.x, v.y)), 1):
+        e = nuevo(f'LUZ_PERIMETRO_{k:03d}', None, col, Matrix.Translation((p.x, p.y, PER_ALTO)), padre)
+        e.empty_display_type = 'SPHERE'; e.empty_display_size = 0.02
+    return len(elegidos)
+
+
 def matriz(m):
     return Matrix([m[0:4], m[4:8], m[8:12], m[12:16]])
 
@@ -394,13 +440,14 @@ def preparar(ruta=RUTA_JSON):
             e.rotation_euler = (math.pi, 0, 0)
 
     zonas = zonas_techo(VAGON, mats, nuevo)
+    perimetro = perimetro_modulos(list(MODULOS.objects), VAGON, nuevo)
 
     # Resumen
     tris = 0
     for o in escena.objects:
         if o.type == 'MESH':
             o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles)
-    return {'huecos': huecos, 'zonas': zonas, 'objetos': len(escena.objects), 'mallas': len(bpy.data.meshes),
+    return {'huecos': huecos, 'zonas': zonas, 'perimetro': perimetro, 'objetos': len(escena.objects), 'mallas': len(bpy.data.meshes),
             'materiales': len(bpy.data.materials), 'triangulos': tris}
 
 

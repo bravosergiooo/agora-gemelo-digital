@@ -44,6 +44,9 @@ Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **
   - `LUZ_TECHO_ZONA_01` … `LUZ_TECHO_ZONA_24` : planos de luz ambiental sobre el tamiz (2 hileras × 12; 01–12 la
     izquierda, 13–24 la derecha, de un extremo al otro). Cada uno con su propia malla (si comparten malla, el optimizador
     los junta y se pierde el control por zona). Los crea solo `preparar_vagon.py`. Gestión los maneja uno a uno o con efectos.
+  - `LUZ_PERIMETRO_001`, `LUZ_PERIMETRO_002`... : vacíos a ~10 cm del suelo que marcan la luz baja alrededor de los módulos.
+    Solo los usa gestión (los enciende o apaga todos a la vez). Los crea `preparar_vagon.py` a partir de la planta de los
+    módulos; si no hay ninguno, la web dibuja un contorno alrededor de cada módulo.
   - `CRISTAL_VENTANA...` : el vidrio de cada ventana, como cara o placa suelta. La web lo cambia por un vidrio
     transparente para que se vea el paisaje exterior. **El hueco de la ventana tiene que estar abierto** en la
     carcasa (interior y exterior); si la pared es maciza detrás del vidrio, no se verá el paisaje.

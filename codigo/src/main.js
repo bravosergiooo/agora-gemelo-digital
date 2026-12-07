@@ -12,7 +12,7 @@ import { reproducirEntradilla } from './entradilla.js';
 import { crearGaleria, crearPildora, ICONO } from './pasajero.js';
 import { crearGestion, etiquetarPorNombre } from './gestion.js';
 import { crearIluminacion } from './iluminacion.js';
-import { crearAmbiente } from './ambiente.js';
+import { crearAmbiente, puntosPerimetro } from './ambiente.js';
 import { crearExterior } from './exterior.js';
 import { crearNavegacion, puntosRutaDe } from './navegacion.js';
 
@@ -70,7 +70,7 @@ const techo = new THREE.DirectionalLight(0xfff1dc, 1.2); techo.position.set(3, 1
 const ilum = ES_PASAJERO ? crearIluminacion({ renderer, scene, hemi, techo, sol }) : null;
 const exterior = ES_PASAJERO ? crearExterior(scene) : null;
 // Luz ambiental por zonas sobre el tamiz (24 zonas): la manda gestión y la sigue el pasajero (ambiente.js)
-const ambiente = crearAmbiente({ pedirRender: () => pedirRender(), escena: ES_PASAJERO ? scene : null });
+const ambiente = crearAmbiente({ pedirRender: () => pedirRender(), escena: ES_PASAJERO ? scene : null, raizPerimetro: scene, maqueta: ES_GESTION });
 
 const PERFILES = {
   dia:   { hemi: 1.25, techo: 1.25, color: 0xfff1dc, ventana: 0.55, fondo: 0xe9e3d8, expo: 1.0 },
@@ -128,6 +128,9 @@ function registrarModulo(id, grupo) {
 function modeloCambiado() {
   obstaculos = null; navSucio = true;
   ilum?.colocarFocos([grupoVagon, grupoModulos], modulos);  // LUZ_FOCO_ del modelo o, si no hay, uno sobre cada módulo
+  // Luz de perímetro: LUZ_PERIMETRO_ del modelo o, si no hay, alrededor de cada módulo y banco de la distribución
+  ambiente.colocarPerimetro(puntosPerimetro([grupoVagon, grupoModulos],
+    [...Object.values(modulos).map(m => m.grupo), ...grupoModulos.children.filter(g => g.userData.banco)]));
   rehacerEtiquetas();
   gestion?.modeloCambiado();
   if (interv) resaltarSuave(interv.ficha, true);

@@ -531,6 +531,14 @@ body.modo-gestion[data-capa="general"] .panel-g h3{color:var(--castano)}
 .regulador{display:flex;align-items:center;gap:10px}
 .regulador input{flex:1;accent-color:var(--capa-iluminacion)}
 .regulador b{font-family:var(--fuente-titulo);font-weight:400;font-size:13px;min-width:4.5ch;text-align:right}
+/* Luz de perímetro: interruptor */
+.perimetro-g{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;padding-bottom:10px}
+.perimetro-g .rotulo small{color:#8a7a72;font-size:11px;text-transform:none;letter-spacing:0;margin-left:6px}
+.interruptor-g{display:flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;font-size:12.5px;padding:4px 0}
+.interruptor-g i{width:34px;height:20px;border-radius:999px;background:#d9d0c9;position:relative;transition:background .2s}
+.interruptor-g i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.interruptor-g.activo i{background:var(--capa-iluminacion)}
+.interruptor-g.activo i::after{transform:translateX(14px)}
 /* Luz ambiental por zonas (capa Iluminación de gestión): teclado 2 × 12 que muestra el nivel en vivo */
 .ambiente-g{display:flex;flex-direction:column;gap:8px}
 .ambiente-g .rotulo small{float:right;color:#8a7a72;font-size:11px;text-transform:none;letter-spacing:0}
@@ -541,9 +549,9 @@ body.modo-gestion[data-capa="general"] .panel-g h3{color:var(--castano)}
 .hilera-zonas button span{font-size:8.5px;color:#1c1716;opacity:.55;font-family:var(--fuente-titulo)}
 .hilera-zonas button.elegida{outline:2px solid #fff;outline-offset:1px}
 .fila-botones-g{display:flex;gap:6px}
-.fila-botones-g button{flex:1;padding:6px 4px;border-radius:999px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:11.5px}
+.fila-botones-g button{flex:1;padding:5px 4px;white-space:nowrap;border-radius:999px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:11.5px}
 .efectos-g{display:flex;flex-wrap:wrap;gap:5px}
-.efectos-g button{padding:5px 10px;border-radius:999px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:11.5px}
+.efectos-g button{padding:4px 8px;border-radius:999px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:11px}
 .efectos-g button.activo{border-color:var(--capa-iluminacion);box-shadow:0 0 0 1.5px var(--capa-iluminacion) inset;background:#fdf6e9}
 .fila-amb{display:flex;align-items:center;gap:10px}
 .colores-amb{display:flex;gap:6px}

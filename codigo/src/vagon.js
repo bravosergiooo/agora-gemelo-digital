@@ -404,6 +404,7 @@ export function construirBanco(b, M) {
   const cojin = rombo(CELDA - 0.04, 0.05, M.cojin || new THREE.MeshStandardMaterial({ color: 0x5f6e5a, roughness: 1 }));
   cojin.position.y = 0.445; cojin.userData.pieza = 'tapiceria'; g.add(cojin);
   g.position.set(b.i * PASO, 0, b.j * PASO);
+  g.userData.banco = true;
   return g;
 }
 

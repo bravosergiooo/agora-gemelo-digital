@@ -32,7 +32,7 @@ export const columna = (k) => k % POR_HILERA;
 
 // Estado inicial: todas al 70 %, luz fija cálida
 export function estadoInicial() {
-  return { niveles: Array(N_ZONAS).fill(0.7), efecto: 'fijo', velocidad: 1, color: 'calido', brillo: 1 };
+  return { niveles: Array(N_ZONAS).fill(0.7), efecto: 'fijo', velocidad: 1, color: 'calido', brillo: 1, perimetro: true };
 }
 
 // Nivel de la zona k (0..1) en el instante t (segundos), según el efecto. El nivel manual hace de máximo.
@@ -66,7 +66,35 @@ export function nivelZona(e, k, t) {
   return base * m * (e.brillo ?? 1);
 }
 
-export function crearAmbiente({ pedirRender, escena = null }) {
+// Luz de perímetro a baja cota (como el zócalo) alrededor de los módulos: puntos que se encienden o apagan
+// todos a la vez. Salen de los nodos LUZ_PERIMETRO_xxx del .glb o, si no hay, del contorno de cada módulo y banco.
+export const PERIMETRO = { alto: 0.1, separacion: 0.14, margen: 0.06, color: 0xffc98a };
+
+export function puntosPerimetro(raices, grupos) {
+  const puntos = [];
+  for (const r of raices) {
+    r.updateMatrixWorld(true);
+    r.traverse(o => { if (/^LUZ_PERIMETRO/i.test(o.name || '')) puntos.push(o.getWorldPosition(new THREE.Vector3())); });
+  }
+  if (puntos.length) return puntos;
+  // Sin nodos: rombo (rejilla a 45°) alrededor de la caja de cada módulo o banco, un poco hacia fuera
+  const caja = new THREE.Box3(), c = new THREE.Vector3();
+  for (const g of grupos) {
+    caja.setFromObject(g); if (caja.isEmpty()) continue;
+    caja.getCenter(c);
+    const hx = (caja.max.x - caja.min.x) / 2 + PERIMETRO.margen, hz = (caja.max.z - caja.min.z) / 2 + PERIMETRO.margen;
+    const v = [[c.x + hx, c.z], [c.x, c.z + hz], [c.x - hx, c.z], [c.x, c.z - hz]];
+    for (let i = 0; i < 4; i++) {
+      const [ax, az] = v[i], [bx, bz] = v[(i + 1) % 4];
+      const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / PERIMETRO.separacion));
+      for (let k = 0; k < n; k++) puntos.push(new THREE.Vector3(ax + (bx - ax) * k / n, PERIMETRO.alto, az + (bz - az) * k / n));
+    }
+  }
+  return puntos;
+}
+
+// maqueta: gestión (vista desde arriba). Zonas translúcidas para ver lo de debajo y puntos de perímetro más gruesos.
+export function crearAmbiente({ pedirRender, escena = null, raizPerimetro = null, maqueta = false }) {
   let estado = estadoInicial();
   let zonas = [];             // [{ k, malla, material }]
   const color = new THREE.Color(COLORES_AMBIENTE.calido.hex);
@@ -74,6 +102,30 @@ export function crearAmbiente({ pedirRender, escena = null }) {
   // Pasajero: un poco de luz real del color de las zonas (hemisférica, barata)
   const luz = escena ? new THREE.HemisphereLight(color, 0x000000, 0) : null;
   if (luz) { luz.position.set(0, 3, 0); escena.add(luz); }
+
+  // Puntos de perímetro: un único InstancedMesh (un draw call) que se rehace al cambiar de modelo o distribución
+  const matPer = new THREE.MeshBasicMaterial({ color: PERIMETRO.color, toneMapped: false });
+  const geoPer = new THREE.SphereGeometry(maqueta ? 0.05 : 0.016, 8, 6);
+  let perimetro = null, verPer = true;
+  function colocarPerimetro(puntos) {
+    if (perimetro) { perimetro.parent?.remove(perimetro); perimetro.dispose(); perimetro = null; }
+    if (!puntos.length || !raizPerimetro) return 0;
+    perimetro = new THREE.InstancedMesh(geoPer, matPer, puntos.length);
+    const m = new THREE.Matrix4();
+    puntos.forEach((p, k) => perimetro.setMatrixAt(k, m.makeTranslation(p.x, p.y, p.z)));
+    perimetro.name = 'LUZ_PERIMETRO'; perimetro.userData.sistema = 'iluminacion'; perimetro.userData.perimetro = true;
+    perimetro.userData.descripcion = `Luz de perímetro a baja cota · ${puntos.length} puntos`;
+    perimetro.raycast = () => {};
+    raizPerimetro.add(perimetro);
+    perimetro.visible = verPer;
+    aplicarPerimetro();
+    return puntos.length;
+  }
+  function aplicarPerimetro() {
+    if (!perimetro) return;
+    matPer.color.setHex(estado.perimetro ? PERIMETRO.color : 0x4a403a);
+    pedirRender();
+  }
 
   // Busca las zonas en el vagón (generado o .glb) y les da un material emisivo propio a cada una
   function prepararVagon(raiz) {
@@ -86,7 +138,8 @@ export function crearAmbiente({ pedirRender, escena = null }) {
       o.traverse(malla => {
         if (!malla.isMesh) return;
         const mat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: 0,
-          roughness: 1, side: THREE.DoubleSide, toneMapped: false });
+          roughness: 1, side: THREE.DoubleSide, toneMapped: false,
+          ...(maqueta ? { transparent: true, opacity: 0.6, depthWrite: false } : {}) });
         malla.material = mat; malla.userData.zonaLuz = k + 1; malla.userData.sistema = 'iluminacion';
         malla.userData.descripcion = `Luz ambiental · zona ${k + 1} (hilera ${fila(k) ? 'derecha' : 'izquierda'}, ${columna(k) + 1}ª)`;
         zonas.push({ k, malla, material: mat });
@@ -117,11 +170,14 @@ export function crearAmbiente({ pedirRender, escena = null }) {
 
   function cambiar(parcial) {
     estado = { ...estado, ...parcial, niveles: parcial.niveles ? [...parcial.niveles] : estado.niveles };
+    aplicarPerimetro();
     aplicar(performance.now(), true);
   }
 
   return {
-    prepararVagon, aplicar, cambiar,
+    prepararVagon, aplicar, cambiar, colocarPerimetro,
+    mostrarPerimetro(v) { verPer = v; if (perimetro && perimetro.visible !== v) { perimetro.visible = v; pedirRender(); } },
+    get nPerimetro() { return perimetro ? perimetro.count : 0; },
     get estado() { return estado; },
     get zonas() { return zonas; },
     get animando() { return estado.efecto !== 'fijo' && zonas.length > 0; },

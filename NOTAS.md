@@ -13,6 +13,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - **Luz ambiental por zonas** (gestión, capa Iluminación): 24 zonas sobre el tamiz (2 hileras × 12, `LUZ_TECHO_ZONA_01..24`)
   con teclado para elegir una, varias o todas, nivel, color y efectos (ola, zigzag, pulso, persecución, respiración, chispas).
   La pantalla del pasajero lo sigue por el `BroadcastChannel`.
+- **Luz de perímetro a baja cota** (gestión, capa Iluminación): puntos de luz a 10 cm del suelo alrededor de los módulos,
+  con un interruptor que los enciende o apaga todos a la vez. Salen de los vacíos `LUZ_PERIMETRO_xxx` del `.glb` o, si no
+  hay, del contorno de cada módulo y banco.
 - Publicación automática en GitHub Pages al fusionar en `main`.
 - Web del pasajero con estética **Liquid Glass**: al entrar, galería de tarjetas 3D (una por módulo), dock inferior
   (Galería · Pasear · Vista aérea · Audio) y paseo con colisiones. Sin ficha lateral ni pantalla de bienvenida.
@@ -147,6 +150,14 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Luz de perímetro a baja cota alrededor de los módulos
+Petición de bravotori: una luz baja que marque el perímetro de los módulos, parecida al zócalo, con puntos de luz que se
+enciendan o apaguen todos a la vez. Solo para la gestión del tren (no hace falta para los renders). En la web,
+`ambiente.js` coloca los puntos (una sola `InstancedMesh`, sin coste de luces reales) y `estado.perimetro` viaja al pasajero
+con el resto del ambiente; tarjeta «Luz de perímetro» con interruptor en la capa Iluminación. Si el modelo trae vacíos
+`LUZ_PERIMETRO_xxx` se usan esos; si no, se dibuja un contorno alrededor de cada módulo y banco. `preparar_vagon.py` genera
+esos vacíos (cada 14 cm, 6 cm fuera de la huella en planta de los módulos, sin los tramos pegados a la pared): 333 puntos
+con los módulos actuales. Si cambian los módulos en Fusion, salen solos al volver a pasar el script. `app.js` recompilado.
 ### 2026-12-07 · bravotori · Luz ambiental por zonas sobre el tamiz
 Petición de bravotori: simular lucernarios con 2 hileras de planos de luz encima del tamiz, manejables desde gestión
 una a una, todas o con efectos. Nuevo `ambiente.js`, 24 zonas en el vagón generado y en el script de Blender (plano emisivo +
