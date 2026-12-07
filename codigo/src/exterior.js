@@ -9,11 +9,14 @@ import * as THREE from 'three';
 const ESCALA_VELOCIDAD = 0.25;
 
 // Capas: distancia al eje (z), alto (y0..y1), largo del plano, metros de paisaje por repetición de la textura, factor de velocidad
+// Planos muy largos: aunque se mire en diagonal por la ventana del otro extremo del vagón, nunca se llega a su final.
 const CAPAS = [
-  { nombre: 'lejano',  z: 90, y0: -10, y1: 30, largo: 420, tramo: 160, factor: 0.05, dibujar: dibujarLejano,  orden: -3 },
-  { nombre: 'medio',   z: 22, y0: -6,  y1: 14, largo: 140, tramo: 40,  factor: 0.25, dibujar: dibujarMedio,   orden: -2 },
-  { nombre: 'cercano', z: 4,  y0: -4,  y1: 7,  largo: 44,  tramo: 12,  factor: 1.0,  dibujar: dibujarCercano, orden: -1 }
+  { nombre: 'lejano',  z: 90, y0: -10, y1: 30, largo: 2400, tramo: 160, factor: 0.05, dibujar: dibujarLejano,  orden: -3 },
+  { nombre: 'medio',   z: 22, y0: -6,  y1: 14, largo: 900,  tramo: 40,  factor: 0.25, dibujar: dibujarMedio,   orden: -2 },
+  { nombre: 'cercano', z: 4,  y0: -4,  y1: 7,  largo: 300,  tramo: 12,  factor: 1.0,  dibujar: dibujarCercano, orden: -1 }
 ];
+// Suelo continuo bajo las capas (del color de los campos): tapa el hueco entre planos al mirar hacia abajo o en diagonal
+const SUELO = { y: -0.9, ancho: 200, largo: 2400, color: '#a3aa8e' };
 
 export function crearExterior(scene) {
   const grupo = new THREE.Group(); grupo.name = 'exterior_parallax';
@@ -34,6 +37,11 @@ export function crearExterior(scene) {
     }
     return { ...c, tex, mat };
   });
+  const matSuelo = new THREE.MeshBasicMaterial({ color: SUELO.color, transparent: true, depthWrite: false, toneMapped: false, fog: false });
+  const baseSuelo = new THREE.Color(SUELO.color);
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(SUELO.largo, SUELO.ancho), matSuelo);
+  suelo.rotation.x = -Math.PI / 2; suelo.position.y = SUELO.y; suelo.renderOrder = -4; suelo.raycast = () => {};
+  suelo.name = 'exterior_suelo'; grupo.add(suelo);
   scene.add(grupo);
 
   let velocidad = 0;     // km/h del tren (0 en estación o en pausa)
@@ -46,7 +54,7 @@ export function crearExterior(scene) {
     enMovimiento: () => velocidad > 0 || actual > 0.05,
     mostrar(si) { grupo.visible = si; },
     get visible() { return grupo.visible; },
-    tintar(hex) { capas.forEach(c => c.mat.color.setHex(hex)); },
+    tintar(hex) { capas.forEach(c => c.mat.color.setHex(hex)); matSuelo.color.copy(baseSuelo).multiply(new THREE.Color(hex)); },
     // Avanza el paisaje dt segundos. Devuelve true si se ha movido.
     avanzar(dt) {
       actual += (velocidad - actual) * Math.min(1, dt * 1.5);

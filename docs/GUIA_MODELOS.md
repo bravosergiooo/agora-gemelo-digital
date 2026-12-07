@@ -54,16 +54,17 @@ Fusion no exporta `.glb` directamente sin complementos, así que se exporta a **
   - `LUZ_TECHO_ZONA_01` … `LUZ_TECHO_ZONA_24` : planos de luz ambiental sobre el tamiz (2 hileras × 12; 01–12 la
     izquierda, 13–24 la derecha, de un extremo al otro). Cada uno con su propia malla (si comparten malla, el optimizador
     los junta y se pierde el control por zona). Los crea solo `preparar_vagon.py`. Gestión los maneja uno a uno o con efectos.
-  - `LUZ_PERIMETRO_001`, `LUZ_PERIMETRO_002`... : vacíos a ~10 cm del suelo que marcan la luz baja alrededor de los módulos.
-    Solo los usa gestión (los enciende o apaga todos a la vez). Los crea `preparar_vagon.py` a partir de la planta de los
-    módulos; si no hay ninguno, la web dibuja un contorno alrededor de cada módulo.
   - `CRISTAL_VENTANA...` : el vidrio de cada ventana, como cara o placa suelta. La web lo cambia por un vidrio
     transparente para que se vea el paisaje exterior. **El hueco de la ventana tiene que estar abierto** en la
     carcasa (interior y exterior); si la pared es maciza detrás del vidrio, no se verá el paisaje.
+  - `CRISTAL_PUERTA` : el vidrio de las puertas (igual que `CRISTAL_VENTANA`).
+  - `PUERTAS_LATERALES` : hojas de las puertas laterales. Son láminas: en la vista aérea se cortan sin tapa de sección.
+  - `PASILLO_CONTINUA_01`, `_02` : caja blanca muy luminosa tras cada testero, sin paso. Sugiere que el tren continúa;
+    solo se ve paseando (oculta en la vista aérea y en gestión). Las tres las crea `preparar_vagon.py`.
   - `RUTA_01`, `RUTA_02`... (opcional): vacíos a ras de suelo por el pasillo que marcan el recorrido preferido del
     paseo. Sin ellos, la web calcula sola los caminos alrededor de los muebles.
 - **Paredes con espesor (sólidos cerrados):** la carcasa debe ser un sólido de 100 mm, no una superficie
-  suelta. La vista aérea corta el vagón a 1,10 m y pinta el macizo cortado (la "tapa" de sección);
+  suelta. La vista aérea corta el vagón a 1,05 m y pinta el macizo cortado (la "tapa" de sección);
   eso solo funciona bien con sólidos cerrados.
 - **Quitad lo que no se ve:** tornillería, uniones, caras interiores ocultas, piezas detrás del revestimiento.
 - **Refinado del FBX:** en Exportar, calidad de malla **media** o baja. Las curvas grandes (la bóveda)
@@ -102,7 +103,7 @@ Suele reducir el archivo entre 5 y 10 veces. También se puede hacer desde https
 - Limita la resolución a 1,5 píxeles por punto en pantallas de alta densidad.
 - Pocas luces (cada luz encarece toda la imagen) y sin sombras en tiempo real.
 - Raíles y focos del techo como instancias (un solo objeto para todos).
-- La vista aérea corta el vagón a 1,10 m (el cambio de madera a crema) con la sección pintada,
+- La vista aérea corta el vagón a 1,05 m (el cambio de madera a crema) con la sección pintada,
   en vez de esconder caras según el ángulo.
 
 ## Si va a trompicones

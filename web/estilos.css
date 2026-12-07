@@ -5,6 +5,15 @@
    Paleta del manual de identidad: marrón #663F34 · beige #F2EBE7 · negro #222223 · azul #7BA4DB · verde oliva #B4A91F */
 @font-face{font-family:"Monument Extended";font-style:normal;font-weight:400;font-display:swap;src:url("fuentes/MonumentExtended-Regular.otf") format("opentype")}
 @font-face{font-family:"Basier Square";font-style:normal;font-weight:400;font-display:swap;src:url("fuentes/BasierSquare-Regular.otf") format("opentype")}
+/* Barras de desplazamiento: píldora fina en castaño, sin carril ni flechas (en las dos webs).
+   Chrome/Edge/Safari usan los ::-webkit-scrollbar (si se pone scrollbar-color, Chrome los ignora); Firefox, la regla estándar. */
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--castano) transparent}}
+::-webkit-scrollbar{width:8px;height:8px;background:transparent}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:var(--castano);border-radius:99px;border:2px solid transparent;background-clip:padding-box;min-height:32px}
+::-webkit-scrollbar-thumb:hover{background-color:var(--castano-osc)}
+::-webkit-scrollbar-corner{background:transparent}
 :root{--castano:#663F34;--castano-c:#8c5f52;--castano-osc:#4a2c24;--crema:#F2EBE7;--crema-2:#E6DAD3;--tinta:#222223;--gris:#7a6a63;--linea:#D9CAC1;
 --azul:#7BA4DB;--oliva:#B4A91F;
 --ok:#4f8a4b;--aviso:#c98a1a;--mal:#b5412e;--sombra:0 8px 28px rgba(74,44,36,.18);
@@ -429,7 +438,7 @@ body.modo-pasajero .etiqueta.intervencion .num{background:var(--oliva);color:var
    ===================================================================== */
 body.modo-gestion{--capa-general:#7a6a63;--capa-iluminacion:#D99B26;--capa-modulos:#673C33;--capa-mantenimiento:#3D5A45;--capa-clima:#5B84B1;
   --naranja:#D24C19;--ok:#3D5A45;--aviso:#c98a1a;--mal:#D24C19;
-  --g-hueco:12px;--g-cab:56px;--g-ruta:74px;--g-izq:300px;--g-der:320px;--g-top:calc(var(--g-hueco) * 2 + var(--g-cab));
+  --g-hueco:12px;--g-cab:56px;--g-ruta:74px;--g-izq:clamp(248px,22vw,320px);--g-der:clamp(248px,23vw,330px);--g-top:calc(var(--g-hueco) * 2 + var(--g-cab));
   --acento:var(--capa-general)}
 body.modo-gestion[data-capa="iluminacion"]{--acento:var(--capa-iluminacion)}
 body.modo-gestion[data-capa="modulos"]{--acento:var(--capa-modulos)}
@@ -454,7 +463,10 @@ body.modo-gestion .marca span{font-family:var(--fuente-titulo);font-size:9.5px;l
 .sync i{width:9px;height:9px;border-radius:50%;background:#b9aea7}
 .sync.conectada{color:var(--ok)}
 .sync.conectada i{background:#4f9a5e;box-shadow:0 0 0 3px rgba(79,154,94,.2)}
-body.modo-gestion .acciones{flex-wrap:nowrap}
+body.modo-gestion .acciones{flex-wrap:nowrap;flex:none}
+body.modo-gestion .acciones .boton{white-space:nowrap}
+body.modo-gestion .convoy{min-width:0;flex-shrink:1;overflow:hidden}
+body.modo-gestion .convoy .dato{white-space:nowrap}
 body.modo-gestion .boton{font-size:13px;padding:8px 14px;background:rgba(255,255,255,.7)}
 body.modo-gestion .boton.primario{background:var(--castano);color:var(--crema);border-color:var(--castano)}
 body.modo-gestion .boton:disabled{opacity:.45;cursor:default}
@@ -479,7 +491,12 @@ body.modo-gestion .panel-g{display:block;position:fixed;z-index:9;top:var(--g-to
   padding:16px;border-radius:22px;background:rgba(252,250,247,.9);border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 30px rgba(40,24,18,.12);overflow:hidden}
 #panel-izq{left:var(--g-hueco);width:var(--g-izq)}
 #panel-der{right:var(--g-hueco);width:var(--g-der)}
-.panel-g section{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0}
+.panel-g section{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;
+  margin-right:-8px;padding-right:8px;overscroll-behavior:contain}
+/* Si no cabe, el panel desplaza su contenido: las tarjetas conservan su alto (antes se recortaban) */
+.panel-g section > *{flex-shrink:0}
+.panel-g,.panel-g *{overflow-wrap:anywhere}
+.panel-g section{min-width:0}
 .panel-g section[hidden]{display:none}
 .panel-g h3{margin:2px 0 0;font-family:var(--fuente-titulo);font-size:9.5px;font-weight:400;text-transform:uppercase;letter-spacing:.14em;color:var(--acento);
   display:flex;align-items:baseline;gap:8px}
@@ -533,14 +550,6 @@ body.modo-gestion[data-capa="general"] .panel-g h3{color:var(--castano)}
 .regulador{display:flex;align-items:center;gap:10px}
 .regulador input{flex:1;accent-color:var(--capa-iluminacion)}
 .regulador b{font-family:var(--fuente-titulo);font-weight:400;font-size:13px;min-width:4.5ch;text-align:right}
-/* Luz de perímetro: interruptor */
-.perimetro-g{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;padding-bottom:10px}
-.perimetro-g .rotulo small{color:#8a7a72;font-size:11px;text-transform:none;letter-spacing:0;margin-left:6px}
-.interruptor-g{display:flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;font-size:12.5px;padding:4px 0}
-.interruptor-g i{width:34px;height:20px;border-radius:999px;background:#d9d0c9;position:relative;transition:background .2s}
-.interruptor-g i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
-.interruptor-g.activo i{background:var(--capa-iluminacion)}
-.interruptor-g.activo i::after{transform:translateX(14px)}
 /* Luz ambiental por zonas (capa Iluminación de gestión): teclado 2 × 12 que muestra el nivel en vivo */
 .ambiente-g{display:flex;flex-direction:column;gap:8px}
 .ambiente-g .rotulo small{float:right;color:#8a7a72;font-size:11px;text-transform:none;letter-spacing:0}
@@ -548,7 +557,7 @@ body.modo-gestion[data-capa="general"] .panel-g h3{color:var(--castano)}
 .hilera-zonas{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
 .hilera-zonas button{--n:0;--c:#ffc98a;position:relative;min-width:0;aspect-ratio:1.3;border:0;border-radius:5px;cursor:pointer;padding:0;
   background:color-mix(in srgb,var(--c) calc(var(--n)*100%),#3b3431);box-shadow:0 0 calc(var(--n)*10px) color-mix(in srgb,var(--c) 70%,transparent)}
-.hilera-zonas button span{font-size:8.5px;color:#1c1716;opacity:.55;font-family:var(--fuente-titulo)}
+.hilera-zonas button span{font-size:8.5px;white-space:nowrap;letter-spacing:-.04em;color:#1c1716;opacity:.55;font-family:var(--fuente-titulo)}
 .hilera-zonas button.elegida{outline:2px solid #fff;outline-offset:1px}
 .fila-botones-g{display:flex;gap:6px}
 .fila-botones-g button{flex:1;padding:5px 4px;white-space:nowrap;border-radius:999px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:11.5px}
@@ -572,6 +581,7 @@ canvas.grafica{width:100%;height:100%;display:block;cursor:crosshair}
 /* Módulos */
 .opciones-g{display:flex;flex-direction:column;gap:6px}
 .opciones-g button{text-align:left;padding:9px 13px;border-radius:12px;border:1px solid #efe7e1;background:#fff;cursor:pointer;font-size:13px}
+.opciones-g .anadir-dist{border-style:dashed;color:#8a7a72;background:transparent;cursor:default;text-align:center}
 .opciones-g button.activo{border-color:var(--capa-modulos);box-shadow:0 0 0 1.5px var(--capa-modulos) inset;color:var(--capa-modulos)}
 .lista-modulos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden}
 .lista-modulos button{display:flex;align-items:center;gap:10px;width:100%;padding:4px 8px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:12.5px;text-align:left}
@@ -649,9 +659,18 @@ body.modo-gestion #marca-destino{box-shadow:0 0 0 3px var(--acento)}
   .convoy small:first-child{display:none}
   #capas button{padding:8px 11px}
 }
-@media (max-width:1060px){
+@media (max-width:1180px){
   body.modo-gestion .marca span{display:none}
-  #capas{top:auto!important;bottom:calc(var(--g-hueco) * 2 + var(--g-ruta));margin-left:0!important}
+  /* capas: solo el punto de color, salvo la activa (con su nombre); siguen arriba, en el hueco central */
+  #capas button:not(.activo) span{display:none}
+  #capas button{padding:8px 10px}
+  body.modo-gestion #cabecera{gap:10px;padding-left:18px}
+}
+@media (max-width:980px){
+  body.modo-gestion .largo{display:none}
+  .sync{display:none}
+  .convoy .dato:nth-child(2){display:none}
+  body.modo-gestion{--g-izq:236px;--g-der:236px}
 }
 /* la ayuda táctil del pasajero, por debajo de la píldora de avisos */
 body.modo-pasajero #ayuda-tactil{top:84px}

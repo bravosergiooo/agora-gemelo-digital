@@ -26,9 +26,7 @@ window.AGORA = {
   modelo: {
     carcasa: "modelos/vagon.glb",   // carcasa + suelo + techo (+ módulos si queréis)
     distribuciones: {               // opcional: solo los módulos de cada distribución
-      estandar: "modelos/modulos_estandar.glb",
-      evento: "modelos/modulos_evento.glb",
-      vacio: ""
+      estandar: ""                  // vacío: los módulos van dentro de vagon.glb
     }
   },
 
@@ -138,7 +136,7 @@ window.AGORA = {
      la pared, lado +1 izquierda / -1 derecha).
      --------------------------------------------------------------- */
   distribuciones: [
-    { id: "estandar", nombre: "Exposición estándar",
+    { id: "estandar", nombre: "Exposición ÁGORA · 13 contenidos",
       modulos: [
         { id: "MOD_01", i: -25, j:  3 }, { id: "MOD_02", i: -15, j: -3 },
         { id: "MOD_03", i:  -7, j:  3 }, { id: "MOD_04", i:   3, j: -3 },
@@ -146,17 +144,7 @@ window.AGORA = {
         { id: "MOD_07", i: -21, j:  3, tipo: "mesa" }, { id: "MOD_08", i: 25, j: -3, tipo: "grua" }
       ],
       paneles: [ -29, -19, -12, -4, 6, 14, 22 ].map((i, k) => ({ i, lado: k % 2 ? -1 : 1 })),
-      bancos: [ { i: -11, j: -3 }, { i: 15, j: 3 } ] },
-
-    { id: "evento", nombre: "Evento / grupo escolar",
-      modulos: [
-        { id: "MOD_01", i: -25, j:  3 }, { id: "MOD_02", i: -25, j: -3 },
-        { id: "MOD_07", i:  25, j:  3, tipo: "mesa" }, { id: "MOD_08", i: 25, j: -3, tipo: "grua" }
-      ],
-      paneles: [ { i: -29, lado: 1 }, { i: 20, lado: -1 } ],
-      bancos: [ -9, -5, -1, 3, 7, 11 ].flatMap(i => [ { i, j: 3 }, { i: i + 2, j: -3 } ]) },
-
-    { id: "vacio", nombre: "Vacío (mantenimiento)", modulos: [], paneles: [], bancos: [] }
+      bancos: [ { i: -11, j: -3 }, { i: 15, j: 3 } ] }
   ],
 
   /* ---------------------------------------------------------------

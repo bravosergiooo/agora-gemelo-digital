@@ -106,7 +106,6 @@ export function crearGestion(ctx) {
   }
   // Pinta el modelo según la capa: lo resaltado no se corta (los raíles y sensores del techo se ven sobre la sección)
   function pintar() {
-    ctx.ambiente?.mostrarPerimetro(capa === 'iluminacion');   // la luz de perímetro solo se ve en su capa
     for (const raiz of ctx.raices()) raiz.traverse(o => {
       if (!o.isMesh || o.userData.tapaSeccion) return;
       if (o.userData.zonaLuz) {   // luz ambiental: solo en la capa Iluminación, con su propio color y sin cortar
@@ -321,17 +320,6 @@ export function crearGestion(ctx) {
     if (regVel && document.activeElement !== regVel) regVel.value = Math.round(e.velocidad * 100);
   }
   amb?.alCambiar(pintarTeclado);
-  // Luz de perímetro a baja cota: todos los puntos a la vez
-  const botonPer = $('#g-perimetro');
-  botonPer?.addEventListener('click', () => ctx.cambiarAmbiente({ perimetro: !amb.estado.perimetro }));
-  function pintarPerimetro() {
-    if (!botonPer) return;
-    const on = amb.estado.perimetro;
-    botonPer.setAttribute('aria-checked', on); botonPer.classList.toggle('activo', on);
-    botonPer.lastElementChild.textContent = on ? 'Encendida' : 'Apagada';
-    $('#g-per-info').textContent = `${amb.nPerimetro} puntos`;
-  }
-  amb?.alCambiar(pintarPerimetro);
 
   // Inspector de Iluminación y Clima: el elemento sobre el que se ha hecho clic
   function pintarInspector(c) {
@@ -353,7 +341,9 @@ export function crearGestion(ctx) {
 
   // ---------------------------------------------------------------- capa Módulos
   const contDist = $('#g-dist');
-  if (contDist) contDist.innerHTML = CFG.distribuciones.map(d => `<button data-dist="${d.id}">${d.nombre}</button>`).join('');
+  // «Añadir distribución» no hace nada todavía: solo muestra que podrá haber varias
+  if (contDist) contDist.innerHTML = CFG.distribuciones.map(d => `<button data-dist="${d.id}">${d.nombre}</button>`).join('') +
+    `<button type="button" class="anadir-dist" title="Próximamente" aria-disabled="true">+ Añadir distribución</button>`;
   $$('#g-dist [data-dist]').forEach(b => b.addEventListener('click', () => ctx.cambiarDistribucion(b.dataset.dist)));
   function distribucionCambiada() {
     $$('#g-dist [data-dist]').forEach(b => { const si = b.dataset.dist === ctx.distribucion(); b.classList.toggle('activo', si); b.setAttribute('aria-pressed', si); });
@@ -481,7 +471,7 @@ export function crearGestion(ctx) {
     const ahora = performance.now(), lento = forzar || ahora - ultimoLento > 1000; // gráficas y tablas: 1 vez por segundo
     if (lento) ultimoLento = ahora;
     if (capa === 'general') { pintarGeneral(); pintarViaje(est); }
-    else if (capa === 'iluminacion') { pintarIluminacion(lento); pintarTeclado(); pintarPerimetro(); }
+    else if (capa === 'iluminacion') { pintarIluminacion(lento); pintarTeclado(); }
     else if (capa === 'modulos') { if (lento) pintarAvisoProximo(); }
     else if (capa === 'mantenimiento') { if (lento) pintarMantenimiento(); }
     else if (capa === 'clima') pintarClima(lento);
