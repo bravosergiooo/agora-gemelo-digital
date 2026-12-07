@@ -12,7 +12,7 @@ import { reproducirEntradilla } from './entradilla.js';
 import { crearGaleria, crearPildora, ICONO } from './pasajero.js';
 import { crearGestion, etiquetarPorNombre } from './gestion.js';
 import { crearIluminacion } from './iluminacion.js';
-import { crearAmbiente, puntosPerimetro } from './ambiente.js';
+import { crearAmbiente } from './ambiente.js';
 import { crearExterior } from './exterior.js';
 import { crearNavegacion, puntosRutaDe } from './navegacion.js';
 
@@ -35,7 +35,7 @@ let gestion = null;  // centro de control por capas (solo gestión, ver gestion.
 const contenedor = $('#escena');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 // Más de 1,5 píxeles por punto apenas se nota y cuesta mucho en pantallas pequeñas o integradas
-const RESOLUCION = Math.min(window.devicePixelRatio, 1.5);
+const RESOLUCION = Math.min(window.devicePixelRatio, 1.25); // más nitidez apenas se nota y cuesta mucho en pantallas 2x
 renderer.setPixelRatio(RESOLUCION);
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -70,7 +70,7 @@ const techo = new THREE.DirectionalLight(0xfff1dc, 1.2); techo.position.set(3, 1
 const ilum = ES_PASAJERO ? crearIluminacion({ renderer, scene, hemi, techo, sol }) : null;
 const exterior = ES_PASAJERO ? crearExterior(scene) : null;
 // Luz ambiental por zonas sobre el tamiz (24 zonas): la manda gestión y la sigue el pasajero (ambiente.js)
-const ambiente = crearAmbiente({ pedirRender: () => pedirRender(), escena: ES_PASAJERO ? scene : null, raizPerimetro: scene, maqueta: ES_GESTION });
+const ambiente = crearAmbiente({ pedirRender: () => pedirRender(), escena: ES_PASAJERO ? scene : null, maqueta: ES_GESTION });
 
 const PERFILES = {
   dia:   { hemi: 1.25, techo: 1.25, color: 0xfff1dc, ventana: 0.55, fondo: 0xe9e3d8, expo: 1.0 },
@@ -128,10 +128,8 @@ function registrarModulo(id, grupo) {
 function modeloCambiado() {
   obstaculos = null; navSucio = true;
   ilum?.colocarFocos([grupoVagon, grupoModulos], modulos);  // LUZ_FOCO_ del modelo o, si no hay, uno sobre cada módulo
-  // Luz de perímetro: LUZ_PERIMETRO_ del modelo o, si no hay, alrededor de cada módulo y banco de la distribución
-  ambiente.colocarPerimetro(puntosPerimetro([grupoVagon, grupoModulos],
-    [...Object.values(modulos).map(m => m.grupo), ...grupoModulos.children.filter(g => g.userData.banco)]));
   rehacerEtiquetas();
+  encuadrarGestion();
   gestion?.modeloCambiado();
   if (interv) resaltarSuave(interv.ficha, true);
   pedirRender();
@@ -161,9 +159,22 @@ gltfLoader.setMeshoptDecoder(MeshoptDecoder); // modelos comprimidos con meshopt
 // Corte de la vista aérea. Solo se corta el vagón (no los módulos). En los modelos .glb, las caras
 // interiores de los sólidos cortados se pintan del color de sección, así el corte se ve macizo.
 const uSeccion = { value: 0 };
+// Las piezas de los módulos (MOD_..) no se cortan: en la vista aérea se ven enteras sobre la sección.
+const bajoNombre = (o, re) => { for (let p = o; p; p = p.parent) if (re.test(p.name || '')) return true; return false; };
+const dentroDeModulo = (o) => bajoNombre(o, /^MOD_?\d/i);
+// Puertas y pasillos son láminas (sin grosor): se cortan, pero sin la tapa falsa (su cara trasera no es un macizo)
+const esLamina = (o) => bajoNombre(o, /^(PUERTAS_LATERALES|CRISTAL_PUERTA|PASILLO_CONTINUA)/i);
 function prepararCorte(raiz, { tapaFalsa = false } = {}) {
+  const propios = new Map();   // material compartido con la carcasa -> copia propia (sin corte en módulos, sin tapa en láminas)
+  const copia = (m, clave, fn) => { const k = clave + m.uuid; if (!propios.has(k)) { const c = m.clone(); fn(c); propios.set(k, c); } return propios.get(k); };
+  const cambiar = (o, fn) => { o.material = Array.isArray(o.material) ? o.material.map(fn) : fn(o.material); };
   raiz.traverse(o => {
-    if (!o.isMesh || o.userData.tapaSeccion) return;
+    if (!o.isMesh) return;
+    if (dentroDeModulo(o)) cambiar(o, m => copia(m, 'mod', c => { c.clippingPlanes = null; }));
+    else if (esLamina(o)) cambiar(o, m => copia(m, 'lam', c => { c.clippingPlanes = [corte]; c.side = THREE.DoubleSide; c.userData.conTapa = true; c.onBeforeCompile = () => {}; }));
+  });
+  raiz.traverse(o => {
+    if (!o.isMesh || o.userData.tapaSeccion || dentroDeModulo(o) || esLamina(o)) return;
     if (ES_GESTION && o.userData.zonaLuz) return;  // gestión: las zonas de luz se ven sobre la sección (capa Iluminación)
     (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
       m.clippingPlanes = [corte];
@@ -182,7 +193,10 @@ function prepararCorte(raiz, { tapaFalsa = false } = {}) {
 function activarCorte(on) {
   corte.constant = on ? CORTE : 1000;       // 1000 m: en la práctica, sin corte
   uSeccion.value = on ? 1 : 0;
-  grupoVagon.traverse(o => { if (o.userData.tapaSeccion) o.visible = on; });
+  grupoVagon.traverse(o => {
+    if (o.userData.tapaSeccion) o.visible = on;
+    if (/^PASILLO_CONTINUA/i.test(o.name || '')) o.visible = !on;   // el pasillo de continuidad solo tiene sentido paseando
+  });
   pedirRender();
 }
 prepararCorte(grupoVagon);
@@ -231,7 +245,11 @@ function prepararGLB(raiz, { comoModulos = false } = {}) {
 
 function usarModeloCompleto(raiz, nombre) {
   const encontrados = prepararGLB(raiz);
-  if (ES_GESTION) clayEnGLB(raiz);
+  if (ES_GESTION) {   // gestión: fuera los pasillos de continuidad (solo ambientan al pasajero y descuadran la maqueta)
+    const fuera = []; raiz.traverse(o => { if (/^PASILLO_CONTINUA/i.test(o.name || '')) fuera.push(o); });
+    fuera.forEach(o => o.removeFromParent());
+    clayEnGLB(raiz);
+  }
   ambiente.prepararVagon(raiz);
   ilum?.prepararVagon(raiz);
   scene.remove(grupoVagon);
@@ -889,6 +907,9 @@ function registrar(txt, clase = '') {
 }
 
 async function cambiarDistribucion(id) {
+  // La distribución que ya está puesta no se rehace: si los módulos vienen del vagon.glb, rehacerla los cambiaría
+  // por las maquetas de prueba y no habría forma de volver.
+  if (id === distribucionActual) { gestion?.distribucionCambiada(); return; }
   const url = CFG.modelo?.distribuciones?.[id];
   const nombre = CFG.distribuciones.find(d => d.id === id)?.nombre || id;
   if (modulosDeGLB && url && !ES_ARCHIVO) {
@@ -1050,7 +1071,53 @@ function iniciarPasajero() {
 function redimensionar() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  encuadrarGestion();
+  ajustarNombresParada();
   pedirRender();
+}
+
+// Gestión: el vagón se centra y se ajusta al hueco libre entre los paneles (no por debajo de ellos).
+// Se desplaza la proyección (setViewOffset) y se ajusta el zoom de la cámara; la órbita sigue funcionando igual.
+function encuadrarGestion() {
+  if (!ES_GESTION || !grupoVagon) return;
+  const izq = document.querySelector('#panel-izq')?.getBoundingClientRect(), der = document.querySelector('#panel-der')?.getBoundingClientRect();
+  const arriba = document.querySelector('#capas')?.getBoundingClientRect(), abajo = document.querySelector('#viaje')?.getBoundingClientRect();
+  if (!izq || !der) return;
+  const W = innerWidth, H = innerHeight;
+  const x0 = izq.right + 12, x1 = der.left - 12, y0 = (arriba?.bottom ?? 80) + 8, y1 = (abajo?.top ?? H) - 12;
+  const libreW = Math.max(120, x1 - x0), libreH = Math.max(120, y1 - y0);
+  // Medida del vagón en pantalla con la cámara de la vista general, sin desplazamiento ni zoom
+  camera.clearViewOffset(); camera.zoom = 1; camera.updateProjectionMatrix();
+  const cam = camera.clone(); cam.position.copy(CAM_AEREA.pos); cam.lookAt(CAM_AEREA.target); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  const caja = new THREE.Box3().setFromObject(grupoVagon); if (caja.isEmpty()) return;
+  let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9; const v = new THREE.Vector3();
+  for (let k = 0; k < 8; k++) {
+    v.set(k & 1 ? caja.max.x : caja.min.x, k & 2 ? Math.min(caja.max.y, 1.2) : caja.min.y, k & 4 ? caja.max.z : caja.min.z).project(cam);
+    const px = (v.x + 1) / 2 * W, py = (1 - v.y) / 2 * H;
+    mnx = Math.min(mnx, px); mxx = Math.max(mxx, px); mny = Math.min(mny, py); mxy = Math.max(mxy, py);
+  }
+  const zoom = Math.min(1.6, 0.94 * Math.min(libreW / (mxx - mnx), libreH / (mxy - mny)));
+  camera.zoom = zoom;
+  // el centro del vagón (escalado por el zoom alrededor del centro de la pantalla) va al centro del hueco libre
+  const cx = W / 2 + ((mnx + mxx) / 2 - W / 2) * zoom, cy = H / 2 + ((mny + mxy) / 2 - H / 2) * zoom;
+  camera.setViewOffset(W, H, cx - (x0 + x1) / 2, cy - (y0 + y1) / 2, W, H);
+  camera.updateProjectionMatrix();
+  pedirRender();
+}
+
+// Línea de ruta: si los nombres de dos estaciones se pisan (pantalla estrecha), se oculta el de en medio
+// (siguen las bolitas, el título al pasar el ratón y el clic). Primera y última siempre visibles.
+function ajustarNombresParada() {
+  const nombres = [...document.querySelectorAll('#pista .parada-nombre')]; if (!nombres.length) return;
+  nombres.forEach(n => { n.style.visibility = ''; n.title = n.textContent; });
+  const caja = n => n.getBoundingClientRect();
+  const ultima = caja(nombres[nombres.length - 1]);
+  let prev = caja(nombres[0]);
+  for (let k = 1; k < nombres.length - 1; k++) {
+    const r = caja(nombres[k]);
+    if (r.left < prev.right + 6 || r.right > ultima.left - 6) nombres[k].style.visibility = 'hidden';
+    else prev = r;
+  }
 }
 addEventListener('resize', redimensionar);
 
@@ -1148,6 +1215,8 @@ if (ES_GESTION) {
 construirDistribucion(distribucionActual);
 gestion?.distribucionCambiada();
 construirPista();
+ajustarNombresParada();
+if (ES_GESTION) new ResizeObserver(() => { encuadrarGestion(); ajustarNombresParada(); }).observe(document.querySelector('#panel-izq'));
 if (ES_PASAJERO) iniciarPasajero();
 ponerVista(ES_PASAJERO ? VISTA_INICIO : 'aerea');
 ponerPerfil('dia');

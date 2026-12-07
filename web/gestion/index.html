@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Web de GESTIÓN · Centro de control (uso interno del personal, pensada para escritorio).
      Vagón en vista aérea seccionada a 1,10 m + barra de capas (sistemas). Cada capa tiñe sus elementos en el 3D
-     y muestra en los paneles laterales solo sus métricas y controles. Sin scroll.
+     y muestra en los paneles laterales solo sus métricas y controles (con scroll propio si no caben).
      <base href="../"> hace que todas las rutas (app.js, estilos.css, modelos/, draco/, media/)
      se busquen en la carpeta principal: así no se duplica nada. -->
 <base href="../">
@@ -27,18 +27,18 @@
   </div>
   <span id="sync" class="sync" role="status" title="Latido de la web del pasajero abierta en este navegador"><i aria-hidden="true"></i><span>Pantalla de sala sin conectar</span></span>
   <div class="acciones">
-    <label class="boton" title="Cargar un modelo .glb exportado de Blender o Fusion">Cargar .glb<input type="file" id="input-glb" accept=".glb,.gltf" hidden></label>
-    <a class="boton primario" href="./" target="agora-pasajero" title="Abre la web del pasajero en otra pestaña; sigue el viaje, la iluminación y los avisos que se controlan aquí">Abrir pantalla pasajero ↗</a>
+    <label class="boton" title="Cargar un modelo .glb exportado de Blender o Fusion"><span class="largo">Cargar </span>.glb<input type="file" id="input-glb" accept=".glb,.gltf" hidden></label>
+    <a class="boton primario" href="./" target="agora-pasajero" title="Abre la web del pasajero en otra pestaña; sigue el viaje, la iluminación y los avisos que se controlan aquí"><span class="largo">Abrir pantalla </span>pasajero ↗</a>
   </div>
 </header>
 
 <!-- Barra de sistemas / capas (teclas 1 a 5) -->
 <nav id="capas" class="vidrio-g" aria-label="Sistemas del vagón">
-  <button data-capa="general" class="activo" aria-pressed="true" title="General / Vitales (1)"><i></i>General</button>
-  <button data-capa="iluminacion" aria-pressed="false" title="Iluminación y escenas (2)"><i></i>Iluminación</button>
-  <button data-capa="modulos" aria-pressed="false" title="Módulos y exposición (3)"><i></i>Módulos</button>
-  <button data-capa="mantenimiento" aria-pressed="false" title="Materiales y mantenimiento (4)"><i></i>Materiales</button>
-  <button data-capa="clima" aria-pressed="false" title="Clima y energía (5)"><i></i>Clima</button>
+  <button data-capa="general" class="activo" aria-pressed="true" title="General / Vitales (1)"><i></i><span>General</span></button>
+  <button data-capa="iluminacion" aria-pressed="false" title="Iluminación y escenas (2)"><i></i><span>Iluminación</span></button>
+  <button data-capa="modulos" aria-pressed="false" title="Módulos y exposición (3)"><i></i><span>Módulos</span></button>
+  <button data-capa="mantenimiento" aria-pressed="false" title="Materiales y mantenimiento (4)"><i></i><span>Materiales</span></button>
+  <button data-capa="clima" aria-pressed="false" title="Clima y energía (5)"><i></i><span>Clima</span></button>
 </nav>
 
 <!-- ============ Panel izquierdo ============ -->
@@ -78,10 +78,6 @@
     <div class="tarjeta-g">
       <label class="rotulo" for="g-intensidad">Intensidad</label>
       <div class="regulador"><input type="range" id="g-intensidad" min="20" max="100" step="5" value="100"><b id="g-intensidad-valor">100 %</b></div>
-    </div>
-    <div class="tarjeta-g perimetro-g">
-      <span class="rotulo">Luz de perímetro <small id="g-per-info"></small></span>
-      <button id="g-perimetro" class="interruptor-g" role="switch" aria-checked="true"><i></i><span>Encendida</span></button>
     </div>
     <div class="tarjeta-g ambiente-g">
       <span class="rotulo">Luz ambiental · 24 zonas <small id="g-zona-sel">Todas las zonas</small></span>

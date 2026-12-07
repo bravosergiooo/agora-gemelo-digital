@@ -16,7 +16,7 @@ const K3000 = 0xffb46b; // ~3000 K
 // Valores de cada escena. hemi: cielo/suelo e intensidad; dir: luz direccional de techo; focos: candelas;
 // zocalo/techo: emissiveIntensity de las tiras; haces: opacidad del haz visible bajo cada foco.
 export const ESCENAS = {
-  dia:   { cielo: 0xe4eef8, suelo: 0xd8cfc6, hemi: 1.05, dir: 0.9, dirColor: 0xfff4e6, sol: 0.55, focos: 2.4, focoColor: K3000, zocalo: 0.25, techo: 0.7,  haces: 0,    entorno: 0.45, expo: 1.0,  fondo: 0xdde7ef, exterior: 0xffffff },
+  dia:   { cielo: 0xe4eef8, suelo: 0xd8cfc6, hemi: 1.05, dir: 0.9, dirColor: 0xfff4e6, sol: 0.55, focos: 2.4, focoColor: K3000, zocalo: 0.25, techo: 0.35, haces: 0,    entorno: 0.45, expo: 1.0,  fondo: 0xdde7ef, exterior: 0xffffff },
   noche: { cielo: 0x55607a, suelo: 0x3a2f28, hemi: 0.35, dir: 0.35, dirColor: 0xffcf96, sol: 0,    focos: 4.2, focoColor: K3000, zocalo: 1.6,  techo: 1.5,  haces: 0.07, entorno: 0.25, expo: 0.95, fondo: 0x141b29, exterior: 0x36405a },
   calma: { cielo: 0xf3e3cf, suelo: 0xe0cdb6, hemi: 0.95, dir: 0.4,  dirColor: 0xffdcb4, sol: 0.15, focos: 0.9, focoColor: 0xffc890, zocalo: 0.6,  techo: 0.6,  haces: 0,    entorno: 0.35, expo: 0.92, fondo: 0xe7ddcf, exterior: 0xf0e2cf }
 };
@@ -54,9 +54,10 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
   // Vagón cargado (generado o .glb): prepara vidrios y emisivos. Llamar ANTES de prepararCorte para que el vidrio herede el corte.
   function prepararVagon(raiz) {
     emisivos = [];
+    mates(raiz);
     raiz.traverse(o => {
       const n = o.name || '';
-      if (/^CRISTAL_VENTANA/i.test(n)) {
+      if (/^CRISTAL_(VENTANA|PUERTA)/i.test(n)) {
         o.traverse(m => {
           if (!m.isMesh) return;
           const viejo = Array.isArray(m.material) ? m.material[0] : m.material;
@@ -121,6 +122,30 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
   }
 
   return { prepararVagon, colocarFocos, aplicar, get escena() { return ESCENAS[escena]; }, focos };
+}
+
+// Materiales mates: los Standard (PBR) del .glb pasan a Lambert, sin reflejos del entorno ni brillos especulares.
+// Se ve más limpio (barandillas y perfiles sin destellos raros) y cuesta bastante menos a la tarjeta gráfica.
+// Se mantienen color, textura, emisión y transparencia; un mismo material compartido se convierte una sola vez.
+function mates(raiz) {
+  const hechos = new Map();
+  const convertir = (m) => {
+    if (!m?.isMeshStandardMaterial) return m;
+    if (hechos.has(m)) return hechos.get(m);
+    const metal = m.metalness || 0;
+    const l = new THREE.MeshLambertMaterial({
+      name: m.name, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity,
+      transparent: m.transparent, opacity: m.opacity, side: m.side, alphaTest: m.alphaTest, depthWrite: m.depthWrite,
+      vertexColors: m.vertexColors, toneMapped: m.toneMapped
+    });
+    l.color.copy(m.color).multiplyScalar(1 - 0.25 * metal);   // los metales, un poco más oscuros (sin reflejo se verían lavados)
+    hechos.set(m, l);
+    return l;
+  };
+  raiz.traverse(o => {
+    if (!o.isMesh || o.userData.zonaLuz) return;
+    o.material = Array.isArray(o.material) ? o.material.map(convertir) : convertir(o.material);
+  });
 }
 
 // Degradado vertical del haz: intenso arriba, se desvanece hacia la pieza

@@ -12,8 +12,7 @@ Qué hace:
   - Carcasa (sólido cerrado): caras interiores castaño por debajo de 1,05 m y crema por
     encima; caras exteriores en gris claro.
   - Crea LUZ_FOCO_01..08 (vacíos) sobre 8 focos repartidos: la web pone ahí sus 8 luces.
-  - Crea LUZ_TECHO_ZONA_01..24 (luz ambiental por zonas) y LUZ_PERIMETRO_xxx (puntos de luz a 10 cm del
-    suelo alrededor de los módulos; solo los usa gestión, que los enciende o apaga todos a la vez).
+  - Crea LUZ_TECHO_ZONA_01..24 (luz ambiental por zonas).
   - Colección VAGON (va a vagon.glb) y colección MODULOS (muebles y gachapón, aparte).
 
 Uso: en Blender > Scripting, abrir este archivo, revisar RUTA_JSON y Ejecutar. OJO: borra la
@@ -44,6 +43,8 @@ MATERIALES = {  # nombre: (color base sRGB, metálico, rugosidad, emisión, alfa
     'MAT_LuzZona':      ('#FFF3E4', 0.0, 0.90, ('#FFD9A8', 3.0), 1),
     'MAT_Marco':        ('#4A3F3A', 0.6, 0.45, None, 1),     # aluminio anodizado bronce
     'MAT_Vidrio':       ('#DDE8EE', 0.0, 0.05, None, 0.2),   # la web lo cambia por su vidrio (CRISTAL_VENTANA)
+    'MAT_Puerta':       ('#C9CDD1', 0.0, 0.60, None, 1),     # hojas de las puertas laterales
+    'MAT_PasilloLuz':   ('#FFFFFF', 0.0, 0.90, ('#FFFFFF', 2.5), 1),   # pasillo luminoso tras los testeros
 }
 # Luz ambiental sobre el tamiz: 2 hileras × 12 zonas (como un teclado RGB de 24 zonas).
 # Zona 01..12 = hilera izquierda (y < 0 en Blender, +Z en la web) de -X a +X; 13..24 = hilera derecha.
@@ -55,10 +56,6 @@ ZONA_TAM = (1.70, 0.80)
 MARCO_ANCHO = 0.03    # cerco que forra el canto del hueco (m)
 MARCO_TAPA = 0.05     # tapajuntas sobre la cara interior
 MARCO_RESALTE = 0.02  # lo que sobresale hacia dentro
-PER_ALTO = 0.10       # luz de perímetro: altura de los puntos (m)
-PER_MARGEN = 0.06     # separación del contorno de los módulos
-PER_PASO = 0.14       # distancia entre puntos
-PER_Y_MAX = 1.42      # sin puntos pegados a la pared (los módulos llegan a y = ±1,40)
 
 
 def srgb(h):
@@ -221,22 +218,21 @@ def _caja_local(bm, M, a0, a1, b0, b1, c0, c1):
         bm.faces.new([vs[k] for k in f])
 
 
-def marcos_y_cristales(carcasa, col, mats, nuevo, paso=0.02):
-    """Busca los huecos de la carcasa (ventanas, puertas laterales y de testero) y crea
-    MARCOS_HUECOS (un cerco en cada hueco) y CRISTAL_VENTANA (un vidrio en cada ventana)."""
+def buscar_huecos(carcasa, paso=0.02):
+    """Huecos de la carcasa (ventanas, puertas laterales y de testero) con su marco local:
+    [{eje, s, M, ancho, largo, t, puerta}]. M lleva U a lo ancho, V hacia arriba y W hacia dentro del vagón;
+    el origen está en la cara interior, abajo y en el centro del hueco. t: grosor de la pared."""
     arbol = BVHTree.FromObject(carcasa, bpy.context.evaluated_depsgraph_get())
     zs = [k * paso for k in range(1, int(2.6 / paso))]
-    huecos = []
+    cajas = []
     for s in (1, -1):   # paredes laterales
         xs = [-11.98 + k * paso for k in range(int(23.96 / paso))]
-        for c in _huecos_en(arbol, 'y', s, xs, zs, paso): huecos.append(('y', s, c))
+        for c in _huecos_en(arbol, 'y', s, xs, zs, paso): cajas.append(('y', s, c))
     for s in (1, -1):   # testeros
         ys = [-1.3 + k * paso for k in range(int(2.6 / paso))]
-        for c in _huecos_en(arbol, 'x', s, ys, zs, paso): huecos.append(('x', s, c))
-
-    bm_m, bm_c = bmesh.new(), bmesh.new()
-    n_v = n_p = 0
-    for eje, s, (u0, u1, z0, z1) in huecos:
+        for c in _huecos_en(arbol, 'x', s, ys, zs, paso): cajas.append(('x', s, c))
+    huecos = []
+    for eje, s, (u0, u1, z0, z1) in cajas:
         uc = (u0 + u1) / 2
         def cara_interior(z):   # punto de la cara interior de la pared junto al hueco, a la altura z
             o = Vector((uc, 0, z)) if eje == 'y' else Vector((s * 10.0, uc, z))
@@ -256,12 +252,19 @@ def marcos_y_cristales(carcasa, col, mats, nuevo, paso=0.02):
         W = U.cross(V).normalized()
         afuera = Vector((0, s, 0)) if eje == 'y' else Vector((s, 0, 0))
         if W.dot(afuera) > 0: W = -W                         # W apunta hacia dentro del vagón
-        largo = (pt - pb).length + 0.04
-        origen = pb - V * 0.02
-        M = Matrix((U, V, W)).transposed().to_4x4(); M.translation = origen
-        ancho = u1 - u0
+        M = Matrix((U, V, W)).transposed().to_4x4(); M.translation = pb - V * 0.02
+        huecos.append(dict(eje=eje, s=s, M=M, ancho=u1 - u0, largo=(pt - pb).length + 0.04, t=t, puerta=z0 < 0.3))
+    return huecos
+
+
+def marcos_y_cristales(carcasa, col, mats, nuevo, paso=0.02, huecos=None):
+    """Crea MARCOS_HUECOS (un cerco en cada hueco) y CRISTAL_VENTANA (un vidrio en cada ventana)."""
+    huecos = huecos if huecos is not None else buscar_huecos(carcasa, paso)
+    bm_m, bm_c = bmesh.new(), bmesh.new()
+    n_v = n_p = 0
+    for h in huecos:
+        M, ancho, largo, t, puerta = h['M'], h['ancho'], h['largo'], h['t'], h['puerta']
         a0, a1 = -ancho / 2, ancho / 2
-        puerta = z0 < 0.3
         e, tp, r = MARCO_ANCHO, MARCO_TAPA, MARCO_RESALTE
         # cerco (forra el canto) + tapajuntas (cara interior); las puertas no llevan travesaño abajo
         for (w0, w1, ext) in ((-t + 0.002, 0.0, 0.0), (0.0, r, tp)):
@@ -279,6 +282,61 @@ def marcos_y_cristales(carcasa, col, mats, nuevo, paso=0.02):
         me.materials.append(mats[mat])
         nuevo(nombre, me, col)
     return {'ventanas': n_v, 'puertas': n_p}
+
+
+def puertas_y_pasillos(carcasa, col, mats, nuevo, huecos=None):
+    """Puertas laterales: dos hojas correderas cerradas con su ventanilla (PUERTAS_LATERALES; el vidrio va a
+    CRISTAL_PUERTA para que la web lo trate como ventana). Puertas de testero: abiertas, con un pasillo blanco
+    muy luminoso detrás (PASILLO_CONTINUA_01/02) que da a entender que el tren sigue; no se puede entrar."""
+    huecos = huecos if huecos is not None else buscar_huecos(carcasa)
+    for n in ('PUERTAS_LATERALES', 'CRISTAL_PUERTA', 'PASILLO_CONTINUA_01', 'PASILLO_CONTINUA_02'):
+        o = bpy.data.objects.get(n)
+        if o: bpy.data.objects.remove(o, do_unlink=True)
+    bm_p, bm_v = bmesh.new(), bmesh.new()
+    n_p = n_t = 0
+    for h in huecos:
+        if not h['puerta']: continue
+        M, ancho, largo, t = h['M'], h['ancho'], h['largo'], h['t']
+        a0, a1, e = -ancho / 2 + MARCO_ANCHO, ancho / 2 - MARCO_ANCHO, MARCO_ANCHO
+        if h['eje'] == 'y':
+            w0, w1 = -t / 2 - 0.02, -t / 2 + 0.02          # hojas en el plano medio de la pared
+            mitad, junta = 0.0, 0.004
+            for (b0, b1) in ((a0, mitad - junta), (mitad + junta, a1)):
+                v0, v1 = 0.0, largo - e                       # ventanilla: de 1,05 m a 25 cm del techo del hueco
+                c0, c1, d0, d1 = b0 + 0.09, b1 - 0.09, 1.05, v1 - 0.25
+                _caja_local(bm_p, M, b0, b1, v0, d0, w0, w1)          # abajo
+                _caja_local(bm_p, M, b0, b1, d1, v1, w0, w1)          # arriba
+                _caja_local(bm_p, M, b0, c0, d0, d1, w0, w1)          # lados de la ventanilla
+                _caja_local(bm_p, M, c1, b1, d0, d1, w0, w1)
+                _caja_local(bm_v, M, c0, c1, d0, d1, -t / 2 - 0.004, -t / 2 + 0.004)
+            n_p += 1
+        else:
+            # pasillo: caja abierta hacia el vagón, de 4 m, un poco más ancha y alta que el hueco, caras hacia dentro
+            n_t += 1
+            bm = bmesh.new()
+            L, x0, x1, y0, y1 = 4.0, a0 - 0.25, a1 + 0.25, 0.0, largo + 0.3
+            w_in, w_out = -t, -t - L
+            vs = {}
+            for a in (x0, x1):
+                for b in (y0, y1):
+                    for c in (w_in, w_out): vs[(a, b, c)] = bm.verts.new(M @ Vector((a, b, c)))
+            V = lambda a, b, c: vs[(a, b, c)]
+            for cara in ((V(x0, y0, w_in), V(x1, y0, w_in), V(x1, y0, w_out), V(x0, y0, w_out)),      # suelo
+                         (V(x0, y1, w_out), V(x1, y1, w_out), V(x1, y1, w_in), V(x0, y1, w_in)),      # techo
+                         (V(x0, y0, w_out), V(x0, y1, w_out), V(x0, y1, w_in), V(x0, y0, w_in)),      # pared
+                         (V(x1, y0, w_in), V(x1, y1, w_in), V(x1, y1, w_out), V(x1, y0, w_out)),      # pared
+                         (V(x1, y0, w_out), V(x1, y1, w_out), V(x0, y1, w_out), V(x0, y0, w_out))):   # fondo
+                bm.faces.new(cara)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            for f in bm.faces: f.normal_flip()                      # normales hacia dentro del pasillo
+            me = bpy.data.meshes.new(f'PASILLO_CONTINUA_{n_t:02d}'); bm.to_mesh(me); bm.free()
+            me.materials.append(mats['MAT_PasilloLuz'])
+            nuevo(f'PASILLO_CONTINUA_{n_t:02d}', me, col)
+    for nombre, bm, mat in (('PUERTAS_LATERALES', bm_p, 'MAT_Puerta'), ('CRISTAL_PUERTA', bm_v, 'MAT_Vidrio')):
+        me = bpy.data.meshes.new(nombre); bm.to_mesh(me); bm.free()
+        me.materials.append(mats[mat])
+        nuevo(nombre, me, col)
+    return {'puertas_laterales': n_p, 'pasillos': n_t}
 
 
 # ------------------------------------------------------------------ luz ambiental por zonas
@@ -308,46 +366,6 @@ def zonas_techo(col, mats, nuevo):
             luz.location = (x, y, ZONA_Z - 0.01)       # las luces de área miran hacia -Z
             luz['zona'] = k
     return k
-
-
-def perimetro_modulos(objs, col, nuevo, celda=0.02):
-    """Luz de perímetro a baja cota (solo gestión): vacíos LUZ_PERIMETRO_001... cada PER_PASO a PER_ALTO del suelo,
-    siguiendo el contorno de la huella en planta de los módulos (unión de las cajas de cada pieza, ensanchada PER_MARGEN).
-    Se rasteriza la planta en celdas de 2 cm, se toman las celdas del borde y se reparten puntos sin que se amontonen."""
-    rects = []
-    for o in objs:
-        if o.type != 'MESH': continue
-        esq = [o.matrix_world @ Vector(c) for c in o.bound_box]
-        if min(p.z for p in esq) > 0.6: continue          # solo lo que toca el suelo
-        M = o.matrix_world
-        c = sum(esq, Vector()) / 8
-        ex = (M.col[0].xyz.to_2d()).normalized(); ey = Vector((-ex.y, ex.x))
-        hx = max(abs((p.to_2d() - c.to_2d()).dot(ex)) for p in esq) + PER_MARGEN
-        hy = max(abs((p.to_2d() - c.to_2d()).dot(ey)) for p in esq) + PER_MARGEN
-        rects.append((c.to_2d(), ex, ey, hx, hy))
-    if not rects: return 0
-    x0 = min(r[0].x - r[3] - r[4] for r in rects) - 0.1; y0 = min(r[0].y - r[3] - r[4] for r in rects) - 0.1
-    lleno = set()
-    for c, ex, ey, hx, hy in rects:
-        R = math.hypot(hx, hy)
-        for i in range(int((c.x - R - x0) / celda), int((c.x + R - x0) / celda) + 1):
-            for j in range(int((c.y - R - y0) / celda), int((c.y + R - y0) / celda) + 1):
-                d = Vector((x0 + (i + 0.5) * celda, y0 + (j + 0.5) * celda)) - c
-                if abs(d.dot(ex)) <= hx and abs(d.dot(ey)) <= hy: lleno.add((i, j))
-    borde = sorted(k for k in lleno if any((k[0] + a, k[1] + b) not in lleno for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))))
-    elegidos, rejilla = [], {}
-    for i, j in borde:   # recorre el borde y acepta un punto si no hay otro a menos de PER_PASO
-        p = Vector((x0 + (i + 0.5) * celda, y0 + (j + 0.5) * celda))
-        if abs(p.y) > PER_Y_MAX: continue
-        gx, gy = int(p.x / PER_PASO), int(p.y / PER_PASO)
-        cerca = any((p - q).length < PER_PASO for a in (-1, 0, 1) for b in (-1, 0, 1) for q in rejilla.get((gx + a, gy + b), ()))
-        if not cerca:
-            elegidos.append(p); rejilla.setdefault((gx, gy), []).append(p)
-    padre = nuevo('LUCES_PERIMETRO', None, col)
-    for k, p in enumerate(sorted(elegidos, key=lambda v: (v.x, v.y)), 1):
-        e = nuevo(f'LUZ_PERIMETRO_{k:03d}', None, col, Matrix.Translation((p.x, p.y, PER_ALTO)), padre)
-        e.empty_display_type = 'SPHERE'; e.empty_display_size = 0.02
-    return len(elegidos)
 
 
 def matriz(m):
@@ -393,7 +411,9 @@ def preparar(ruta=RUTA_JSON):
             me = malla_unida(g, partes, [mats['MAT_Castano'], mats['MAT_Crema'], mats['MAT_Exterior']], con_normales=False)
             pintar_carcasa(me)
             carcasa = nuevo(g, me, VAGON)
-            huecos = marcos_y_cristales(carcasa, VAGON, mats, nuevo)
+            lista = buscar_huecos(carcasa)
+            huecos = marcos_y_cristales(carcasa, VAGON, mats, nuevo, huecos=lista)
+            huecos.update(puertas_y_pasillos(carcasa, VAGON, mats, nuevo, huecos=lista))
         elif modo == 'unir':
             partes = [(M_[i['mesh']], matriz(i['m']), 0) for i in lista]
             nuevo(g, malla_unida(g, partes, [mats[mat]]), VAGON)
@@ -440,14 +460,13 @@ def preparar(ruta=RUTA_JSON):
             e.rotation_euler = (math.pi, 0, 0)
 
     zonas = zonas_techo(VAGON, mats, nuevo)
-    perimetro = perimetro_modulos(list(MODULOS.objects), VAGON, nuevo)
 
     # Resumen
     tris = 0
     for o in escena.objects:
         if o.type == 'MESH':
             o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles)
-    return {'huecos': huecos, 'zonas': zonas, 'perimetro': perimetro, 'objetos': len(escena.objects), 'mallas': len(bpy.data.meshes),
+    return {'huecos': huecos, 'zonas': zonas, 'objetos': len(escena.objects), 'mallas': len(bpy.data.meshes),
             'materiales': len(bpy.data.materials), 'triangulos': tris}
 
 

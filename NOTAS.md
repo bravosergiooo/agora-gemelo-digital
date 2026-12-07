@@ -15,9 +15,12 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - **Luz ambiental por zonas** (gestión, capa Iluminación): 24 zonas sobre el tamiz (2 hileras × 12, `LUZ_TECHO_ZONA_01..24`)
   con teclado para elegir una, varias o todas, nivel, color y efectos (ola, zigzag, pulso, persecución, respiración, chispas).
   La pantalla del pasajero lo sigue por el `BroadcastChannel`.
-- **Luz de perímetro a baja cota** (gestión, capa Iluminación): puntos de luz a 10 cm del suelo alrededor de los módulos,
-  con un interruptor que los enciende o apaga todos a la vez. Salen de los vacíos `LUZ_PERIMETRO_xxx` del `.glb` o, si no
-  hay, del contorno de cada módulo y banco.
+- **Puertas y extremos:** 4 puertas laterales correderas (`PUERTAS_LATERALES`, cristal desde 1,05 m en `CRISTAL_PUERTA`) y,
+  en cada testero, un pasillo blanco muy luminoso de 4 m no accesible (`PASILLO_CONTINUA_01/02`) que sugiere que el tren sigue.
+  El pasillo solo se ve paseando (oculto en la vista aérea y fuera de gestión).
+- **Una sola distribución** («Exposición ÁGORA · 13 contenidos») y un botón «+ Añadir distribución» que de momento no hace nada.
+- **Pasajero con materiales mates** (Lambert, sin reflejos de entorno salvo el vidrio) y un brillo bajo el tamiz por cada
+  zona de luz ambiental, para que las 24 zonas se vean desde dentro.
 - **Exposición de 13 contenidos** (A Coruña → Vigo): MOD_01–07 de siempre y MOD_09–14 nuevos (Galerías de la Marina,
   Botafumeiro, Torres de Oeste, La dorna, Petroglifos de Campo Lameiro, Rande). MOD_08 (gachapón) sin tarjeta.
   `montar_exposicion.py` los coloca en Blender sobre sus 36 pedestales (cajas provisionales hasta que lleguen los modelos).
@@ -42,7 +45,11 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Repositorio público + GitHub Pages (gratis, enlace abierto a cualquiera).
 - Todo cambio va por pull request; nadie sube directo a `main`.
 - `web/app.js` se genera desde `codigo/` (no se edita a mano). Estructura: `web/`, `codigo/`, `docs/`.
-- Sin personas en el modelo. Vista aérea = sección fija a 1,10 m (`CORTE` en `vagon.js`).
+- Sin personas en el modelo. Vista aérea = sección fija a 1,05 m (`CORTE` en `vagon.js`), la misma cota que el arranque de
+  ventanas y cristal de puertas. Las piezas de los módulos (`MOD_..`) no se cortan: se ven enteras sobre la sección.
+- Pasajero sin materiales PBR: `iluminacion.js` pasa los Standard del `.glb` a Lambert (sin reflejos raros y más ligero).
+  Si algún día hace falta brillo metálico real, habría que excluir ese material en `mates()`.
+- Sin luz de perímetro a baja cota: se descartó (no aportaba y no quedaba bien).
 - Un solo `app.js` para las dos webs: cada página dice cuál es con `<body data-app="pasajero|gestion">`.
   `web/gestion/index.html` usa `<base href="../">` para reutilizar `app.js`, `estilos.css`, `contenidos.js`, `modelos/`.
   Si añadís un botón que solo existe en una web, enlazadlo con `on('#id', ...)` (no falla si no está).
@@ -152,13 +159,29 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 - Cuando lleguen los `.glb`, revisar que cada `MOD_..` se vea bien encuadrado en su tarjeta y que las colisiones encajen.
 - Probar la web del pasajero en una tableta o pantalla táctil real (gestos y tamaño de botones).
 - Gestión es pública si alguien conoce la URL: para un uso real haría falta inicio de sesión.
-- Gestión está pensada para escritorio (1280 px o más); en pantallas estrechas la barra de capas baja sobre la ruta, pero no hay diseño móvil.
+- Gestión está pensada para escritorio; por debajo de 1180 px la cabecera y las capas se compactan (solo el nombre de la capa
+  activa) y los paneles tienen scroll propio. No hay diseño móvil.
+- Hacer de verdad «+ Añadir distribución» cuando haya una segunda distribución exportada desde Blender.
 - Probar el rendimiento real en una tableta o un portátil con gráficos integrados (aquí se ha comprobado que el bucle se para en reposo).
 - Con los `.glb` reales, revisar que los nombres de raíles, sensores y piezas activen bien las capas de gestión.
 
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-07 · bravotori · Correcciones: puertas, pasillo de continuidad, luces, vista aérea, gestión y parallax
+Petición de bravotori tras ver el vagón real. **Luz de perímetro** eliminada (web, gestión, `preparar_vagon.py`, guía).
+**Puertas y extremos:** `preparar_vagon.py` detecta los huecos (`buscar_huecos`) y crea puertas correderas en los laterales y
+un pasillo blanco luminoso en los testeros (`MAT_Puerta`, `MAT_PasilloLuz`); `vagon.glb` reexportado (381 KB, 82.060 triángulos).
+**Luces y materiales:** los reflejos raros de barandillas y perfiles venían del PBR metálico reflejando un entorno sintético;
+en el pasajero todo pasa a Lambert (`mates()` en `iluminacion.js`). Las 24 zonas estaban encima del tamiz opaco y no se veían:
+`ambiente.js` pone un brillo aditivo bajo el tamiz por zona, con su color y nivel; el tamiz emite menos (`techo` 0,35 de día).
+**Vista aérea:** `CORTE` 1,10 → 1,05 m (ya no asoma el trozo de hueco entre la repisa y el corte); los `MOD_..` no se cortan;
+puertas y pasillos se cortan sin tapa falsa (salían negros por fuera); el pasillo se oculta en esta vista.
+**Distribuciones:** solo la de la exposición; el selector reconstruía los módulos de prueba de 8 sobre el modelo y no dejaba
+volver. Botón «+ Añadir distribución» de muestra. **Gestión:** paneles con scroll y anchos fluidos, el vagón se encuadra en el
+hueco entre paneles (`encuadrarGestion`), cabecera y capas compactas en pantallas estrechas, paradas que se solapan se ocultan.
+**Parallax:** las capas eran cortas y en diagonal se veía su final; ahora son mucho más largas y hay un suelo continuo debajo.
+**Rendimiento:** Lambert y resolución máxima 1,25× (antes 1,5×). `app.js` recompilado.
 ### 2026-12-07 · bravotori · Vagón real en la web, entrada en paseo y transición entre vistas
 Petición de bravotori: subir ya el vagón de Blender con la distribución y las cajas provisionales (se resubirá con los modelos
 buenos), que el pasajero entre en la vista de paseo y una animación corta al cambiar de modo. `web/modelos/vagon.glb` sale de
