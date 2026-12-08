@@ -255,6 +255,7 @@ function prepararGLB(raiz, { comoModulos = false } = {}) {
 const VOLUMEN_EXPO = { color: 0x7ba4db, transparent: true, opacity: 0.42, roughness: 0.25, metalness: 0,
   depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
 const ACRILICO = { color: 0xf4f7fa, transparent: true, opacity: 0.25, roughness: 0.08, metalness: 0, depthWrite: false };
+const BOLAS_GACHAPON = 12;   // cápsulas grandes: unas 12 caben en la mitad inferior de la cúpula
 const PALETA_AGORA = [0x663f34, 0x7ba4db, 0xb4a91f, 0xd24c19, 0xf2ebe7];
 function acabadoPiezas(raiz) {
   raiz.updateMatrixWorld(true);
@@ -273,7 +274,7 @@ function acabadoPiezas(raiz) {
   if (gacha) prepararGachapon(gacha);
 }
 
-// Gachapón (MOD_08): cúpula de acrílico limpio y ~40 bolas de la paleta de ÁGORA en la mitad inferior de la cúpula.
+// Gachapón (MOD_08): cúpula de acrílico limpio y ~12 cápsulas grandes de la paleta de ÁGORA en la mitad inferior de la cúpula.
 // Las bolas son una sola InstancedMesh hija del módulo (se mueven con él y con el «boing»).
 function prepararGachapon(gacha) {
   let cupula = null;
@@ -287,13 +288,13 @@ function prepararGachapon(gacha) {
   const inv = gacha.matrixWorld.clone().invert(), caja = new THREE.Box3();
   caja.setFromObject(cupula); caja.applyMatrix4(inv);
   const t = caja.getSize(new THREE.Vector3()), escMundo = gacha.getWorldScale(new THREE.Vector3()).x || 1;
-  const r = Math.min(0.032 / escMundo, Math.min(t.x, t.z) / 9);       // radio: ~3 cm, menos si la cúpula es pequeña
+  const r = Math.min(0.055 / escMundo, Math.min(t.x, t.z) / 8.5);     // cápsulas de ~11 cm como en los renders de Fusion
   const x0 = caja.min.x + r * 1.6, x1 = caja.max.x - r * 1.6, z0 = caja.min.z + r * 1.6, z1 = caja.max.z - r * 1.6;
   const yBase = caja.min.y + r * 1.15, yTope = caja.min.y + t.y / 2 - r;
   // Montón: se dejan caer una a una en el punto libre más bajo (posiciones con semilla fija, igual en todos los equipos)
   let s = 12345; const azar = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const bolas = [];
-  for (let n = 0; n < 40; n++) {
+  for (let n = 0; n < BOLAS_GACHAPON; n++) {
     let mejor = null;
     for (let intento = 0; intento < 24; intento++) {
       const x = x0 + azar() * (x1 - x0), z = z0 + azar() * (z1 - z0);
@@ -304,7 +305,7 @@ function prepararGachapon(gacha) {
     if (mejor.y > yTope) break;
     bolas.push(mejor);
   }
-  const malla = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 12, 8),
+  const malla = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 16, 12),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0 }), bolas.length);
   malla.name = 'MOD_08_Gachapon_bolas'; malla.userData.matPropio = true;
   const mat = new THREE.Matrix4(), col = new THREE.Color();

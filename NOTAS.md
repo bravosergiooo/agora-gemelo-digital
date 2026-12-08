@@ -23,8 +23,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   Un brillo bajo el tamiz por cada zona de luz ambiental, para que las 24 zonas se vean desde dentro. Las puertas de los
   testeros dejan salir la luz del pasillo de continuidad como un resplandor que no pasa del marco. Resolución dinámica en el paseo.
 - **Piezas expositivas definitivas = volúmenes azulados** (`MAT_Provisional` → vitrina #7BA4DB, opacidad 0,42): no se
-  sustituirán por modelos complejos (decisión de bravotori, 08-12). **Gachapón (MOD_08):** cúpula acrílica con ~40 bolas de
-  la paleta; al tocarlo rebota (boing) y suena una feria sintetizada. Sin tarjeta, sin número y nunca como parada.
+  sustituirán por modelos complejos (decisión de bravotori, 08-12). **Gachapón (MOD_08):** cúpula acrílica con ~12 cápsulas de
+  ~11 cm de la paleta; al tocarlo rebota (boing) y suena una feria sintetizada. Sin tarjeta, sin número y nunca como parada.
 - **Exposición de 13 contenidos** (A Coruña → Vigo): MOD_01–07 de siempre y MOD_09–14 nuevos (Galerías de la Marina,
   Botafumeiro, Torres de Oeste, La dorna, Petroglifos de Campo Lameiro, Rande). MOD_08 (gachapón) sin tarjeta.
   `montar_exposicion.py` los coloca en Blender sobre sus 36 pedestales (cajas provisionales hasta que lleguen los modelos).
@@ -194,7 +194,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
 ### 2026-12-08 · bravotori · Más ligero en móvil: 4 focos cercanos y sin antialiasing
-Tras la PR 33 seguía yendo justo en el móvil. En pantallas táctiles: 4 focos reales en vez de 8, asignados a los puntos
+Tras la PR 33 seguía yendo justo en el móvil. Además, cápsulas del gachapón más grandes (~11 cm, unas 12, como en el
+modelo de Fusion de los renders; `BOLAS_GACHAPON`). En pantallas táctiles: 4 focos reales en vez de 8, asignados a los puntos
 `LUZ_FOCO_` más cercanos al pasajero; sin antialiasing con densidad 2× o más; resolución dinámica hasta 0,5. `app.js` recompilado.
 ### 2026-12-08 · bravotori · Paseo bloqueado, resplandor de los testeros, fuera texturas y metales PBR, resolución dinámica
 Tras ver la PR 32 publicada en el móvil. **No se podía pasear:** las bolas del gachapón son una `InstancedMesh` y
