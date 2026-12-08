@@ -17,11 +17,11 @@ const ANGULO_FOCO = 0.44, PENUMBRA_FOCO = 0.75, RADIO_FOCO = 2.2;
 
 // Valores de cada escena. hemi: cielo/suelo e intensidad; dir: luz direccional de techo; focos: candelas;
 // zocalo/techo: emissiveIntensity de las tiras (sin haces de luz visibles: se quitaron por confusos);
-// umbral: opacidad del resplandor cálido a ras de suelo en las 4 puertas laterales.
+// umbral: opacidad del resplandor de las puertas de los testeros (luz del pasillo que sale por el marco).
 export const ESCENAS = {
-  dia:   { cielo: 0xe4eef8, suelo: 0xd8cfc6, hemi: 1.05, dir: 0.9, dirColor: 0xfff4e6, sol: 0.55, focos: 2.4, focoColor: K3000, zocalo: 0.25, techo: 0.35, entorno: 0.45, expo: 1.0,  fondo: 0xdde7ef, exterior: 0xffffff, umbral: 0.35 },
-  noche: { cielo: 0x55607a, suelo: 0x3a2f28, hemi: 0.35, dir: 0.35, dirColor: 0xffcf96, sol: 0,    focos: 4.2, focoColor: K3000, zocalo: 1.6,  techo: 1.5,  entorno: 0.25, expo: 0.95, fondo: 0x141b29, exterior: 0x36405a, umbral: 0.8 },
-  calma: { cielo: 0xf3e3cf, suelo: 0xe0cdb6, hemi: 0.95, dir: 0.4,  dirColor: 0xffdcb4, sol: 0.15, focos: 0.9, focoColor: 0xffc890, zocalo: 0.6,  techo: 0.6,  entorno: 0.35, expo: 0.92, fondo: 0xe7ddcf, exterior: 0xf0e2cf, umbral: 0.5 }
+  dia:   { cielo: 0xe4eef8, suelo: 0xd8cfc6, hemi: 1.05, dir: 0.9, dirColor: 0xfff4e6, sol: 0.55, focos: 2.4, focoColor: K3000, zocalo: 0.25, techo: 0.35, entorno: 0.45, expo: 1.0,  fondo: 0xdde7ef, exterior: 0xffffff, umbral: 0.55 },
+  noche: { cielo: 0x55607a, suelo: 0x3a2f28, hemi: 0.35, dir: 0.35, dirColor: 0xffcf96, sol: 0,    focos: 4.2, focoColor: K3000, zocalo: 1.6,  techo: 1.5,  entorno: 0.25, expo: 0.95, fondo: 0x141b29, exterior: 0x36405a, umbral: 0.9 },
+  calma: { cielo: 0xf3e3cf, suelo: 0xe0cdb6, hemi: 0.95, dir: 0.4,  dirColor: 0xffdcb4, sol: 0.15, focos: 0.9, focoColor: 0xffc890, zocalo: 0.6,  techo: 0.6,  entorno: 0.35, expo: 0.92, fondo: 0xe7ddcf, exterior: 0xf0e2cf, umbral: 0.6 }
 };
 
 const VIDRIO = { color: 0xe3edf2, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.1, depthWrite: false };
@@ -48,7 +48,7 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
   }
 
   const texUmbral = texturaUmbral();
-  let umbrales = [];   // planos de resplandor de las puertas laterales
+  let umbrales = [];   // planos de resplandor de las puertas de los testeros
   let emisivos = [];   // { material, base: emissiveIntensity original, tipo: 'zocalo'|'techo' }
   let escena = 'dia', intensidad = 1;
 
@@ -78,36 +78,36 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
     });
   }
 
-  // Resplandor cálido a ras de suelo en las puertas laterales (PUERTAS_LATERALES): un plano por puerta con degradado
-  // radial aditivo que nace en la pared y se apaga hacia el pasillo. Sin luces reales ni post-proceso.
-  // Las puertas se encuentran agrupando los vértices de PUERTAS_LATERALES por cuadrante (lado del tren y extremo).
+  // Resplandor en las puertas de los testeros (las que dan al pasillo luminoso PASILLO_CONTINUA_xx): la luz del
+  // pasillo «se sale» por el hueco como una puerta abierta a un sitio muy iluminado. Es un plano aditivo metido dentro
+  // del pasillo, justo detrás de la pared del testero: la propia pared lo tapa, así que solo se ve dentro del marco, nunca fuera.
+  // Hijo del pasillo: se oculta con él en la vista aérea. Sin luces reales ni post-proceso.
   function crearUmbrales(raiz) {
     umbrales.forEach(u => { u.removeFromParent(); u.material.dispose(); u.geometry.dispose(); });
     umbrales = [];
-    const grupos = {}, v = new THREE.Vector3();
     raiz.updateMatrixWorld(true);
-    raiz.traverse(o => {
-      if (!o.isMesh || !/^PUERTAS_LATERALES/i.test(o.name || '') && !/^PUERTAS_LATERALES/i.test(o.parent?.name || '')) return;
-      const pos = o.geometry.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-        const k = (v.x < 0 ? 'i' : 'd') + (v.z < 0 ? 'n' : 'p');
-        const g = grupos[k] || (grupos[k] = { x0: Infinity, x1: -Infinity, zMin: Infinity, y0: Infinity });
-        g.x0 = Math.min(g.x0, v.x); g.x1 = Math.max(g.x1, v.x); g.zMin = Math.min(g.zMin, Math.abs(v.z)); g.y0 = Math.min(g.y0, v.y);
+    const pasillos = [];
+    raiz.traverse(o => { if (o.isMesh && /^PASILLO_CONTINUA_\d+$/i.test(o.name || '')) pasillos.push(o); });
+    pasillos.forEach(o => {
+      // El pasillo se atenúa un poco: si es blanco puro, el resplandor no se distingue (ya estaría saturado)
+      if (!o.userData.atenuado && o.material?.emissive) {
+        o.material = o.material.clone(); o.userData.atenuado = true;
+        o.material.emissiveIntensity = 0.12; o.material.color.multiplyScalar(0.55);
       }
-    });
-    Object.entries(grupos).forEach(([k, g]) => {
-      const ancho = Math.min(2.4, g.x1 - g.x0 + 0.5), fondo = 1.1, lado = k[1] === 'n' ? -1 : 1;
-      const geo = new THREE.PlaneGeometry(ancho, fondo); geo.rotateX(-Math.PI / 2);   // arriba del lienzo = -Z
+      const caja = new THREE.Box3().setFromObject(o), lado = Math.sign(caja.min.x + caja.max.x) || 1;
+      const borde = lado > 0 ? caja.min.x : caja.max.x;                 // cara exterior de la pared del testero
+      const ancho = caja.max.z - caja.min.z + 0.3, alto = Math.min(2.5, caja.max.y - caja.min.y);
+      const geo = new THREE.PlaneGeometry(ancho, alto);
+      geo.rotateY(-lado * Math.PI / 2);                                   // de cara al interior del vagón
       const mat = new THREE.MeshBasicMaterial({ color: 0xffe4bc, map: texUmbral, transparent: true, opacity: 0, depthWrite: false,
-        blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        blending: THREE.AdditiveBlending, toneMapped: false });
       const m = new THREE.Mesh(geo, mat);
-      m.name = 'UMBRAL_LUZ_' + k; m.raycast = () => {}; m.renderOrder = 3;
+      m.name = 'UMBRAL_LUZ_' + o.name; m.raycast = () => {}; m.renderOrder = 3;
       m.userData.sinCorte = true; m.userData.matPropio = true;
-      if (lado > 0) m.rotation.y = Math.PI;                                              // el lado brillante, contra la pared
-      const local = raiz.worldToLocal(new THREE.Vector3((g.x0 + g.x1) / 2, Math.max(0.006, Math.min(0.03, g.y0) - 0.02), lado * (g.zMin - fondo / 2)));
-      m.position.copy(local);
-      raiz.add(m); umbrales.push(m);
+      const centro = new THREE.Vector3(borde + lado * 0.04, caja.min.y + alto / 2, (caja.min.z + caja.max.z) / 2);  // 4 cm dentro del pasillo, tras la pared
+      m.position.copy(o.worldToLocal(centro));
+      m.scale.divide(o.getWorldScale(new THREE.Vector3()));
+      o.add(m); umbrales.push(m);
     });
   }
 
@@ -164,142 +164,39 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
 }
 
 // Materiales mates: los Standard (PBR) del .glb pasan a Lambert, sin reflejos del entorno ni brillos especulares.
-// Se ve más limpio y cuesta bastante menos a la tarjeta gráfica. Excepciones:
-//  - Metales (MAT_Acero, MAT_Aluminio, MAT_Laton, MAT_Marco): siguen PBR para reflejar scene.environment, con rugosidad
-//    0,30-0,40 (más pulidos se verían espejos con el entorno sintético; más rugosos, plástico gris).
-//  - MAT_Castano, MAT_Suelo y MAT_Crema: llevan una textura procedural ligera (lienzo 2D de 256 px, repetible) en map y
-//    bumpMap. El .glb no trae coordenadas UV, así que se proyectan en caja desde la geometría (una vez por geometría).
-// Las mallas con userData.matPropio (vidrio del gachapón, bolas...) no se tocan. Un material compartido se convierte una vez.
-const METALES = /^MAT_(Acero|Aluminio|Laton|Marco)/i;
-const TEXTURAS = { // nombre del material -> textura (dibujo, metros que ocupa una repetición, relieve)
-  MAT_Castano: { dibujo: dibujarMadera, metros: 0.9, relieve: 0.004 },
-  MAT_Suelo:   { dibujo: dibujarPavimento, metros: 0.7, relieve: 0.012 },
-  MAT_Crema:   { dibujo: dibujarGrano, metros: 0.45, relieve: 0.003 }
-};
-const texturasHechas = {};
-function texturaDe(nombre) {
-  const def = Object.entries(TEXTURAS).find(([k]) => nombre.startsWith(k));
-  if (!def) return null;
-  const [k, d] = def;
-  if (!texturasHechas[k]) {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    d.dibujo(c.getContext('2d'));
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const b = t.clone(); b.colorSpace = THREE.NoColorSpace;   // relieve: misma imagen, leída como dato
-    texturasHechas[k] = { map: t, bump: b, metros: d.metros, relieve: d.relieve };
-  }
-  return texturasHechas[k];
-}
+// Se ve más limpio y cuesta bastante menos a la tarjeta gráfica. Metales incluidos: con PBR, raíles, pasamanos y perfiles
+// reflejaban el entorno sintético (no hay HDRI) con sombras y destellos marcados; se probó el 08-12 y se volvió a mates.
+// Sin texturas procedurales: se probaron (madera, pavimento, grano) y no convencieron; ver NOTAS.md.
+// Las mallas con userData.matPropio (volúmenes expositivos, gachapón...) no se tocan. Un material compartido se convierte una vez.
 function mates(raiz) {
   const hechos = new Map();
   const convertir = (m) => {
     if (!m?.isMeshStandardMaterial) return m;
     if (hechos.has(m)) return hechos.get(m);
-    const nombre = m.name || '';
-    if (METALES.test(nombre)) {
-      const s = m.clone();
-      s.roughness = THREE.MathUtils.clamp(m.roughness, 0.3, 0.4);
-      s.metalness = Math.max(m.metalness, 0.6);
-      s.envMapIntensity = 0.7;   // reflejo contenido: brillo de metal sin destellos blancos
-      hechos.set(m, s);
-      return s;
-    }
     const metal = m.metalness || 0;
-    const tex = !m.map && texturaDe(nombre);
     const l = new THREE.MeshLambertMaterial({
-      name: nombre, map: tex ? tex.map : m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity,
+      name: m.name, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity,
       transparent: m.transparent, opacity: m.opacity, side: m.side, alphaTest: m.alphaTest, depthWrite: m.depthWrite,
       polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits,
       vertexColors: m.vertexColors, toneMapped: m.toneMapped
     });
-    if (tex) { l.bumpMap = tex.bump; l.bumpScale = tex.relieve * 40; l.userData.metrosTextura = tex.metros; }
     l.color.copy(m.color).multiplyScalar(1 - 0.25 * metal);   // sin reflejo, un poco más oscuros (si no se verían lavados)
-    if (tex) l.color.multiplyScalar(1.12);                    // la textura (gris ~0,88) oscurece algo: se compensa
     hechos.set(m, l);
     return l;
   };
-  const uvHechas = new WeakSet();
-  raiz.updateMatrixWorld(true);
   raiz.traverse(o => {
     if (!o.isMesh || o.userData.zonaLuz || o.userData.matPropio) return;
     o.material = Array.isArray(o.material) ? o.material.map(convertir) : convertir(o.material);
-    const metros = (Array.isArray(o.material) ? o.material[0] : o.material)?.userData.metrosTextura;
-    if (metros && !o.geometry.attributes.uv && !uvHechas.has(o.geometry)) {
-      uvHechas.add(o.geometry);
-      uvEnCaja(o.geometry, metros, o.matrixWorld.getMaxScaleOnAxis());
-    }
   });
 }
 
-// Coordenadas UV por proyección en caja: cada cara toma las dos coordenadas perpendiculares a su normal dominante.
-// En metros reales (escala del objeto) para que la veta y las baldosas tengan el mismo tamaño en todas las piezas.
-function uvEnCaja(geo, metros, escala) {
-  if (!geo.attributes.normal) geo.computeVertexNormals();
-  const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2);
-  const k = escala / metros;
-  for (let i = 0; i < p.count; i++) {
-    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
-    let u, w;
-    if (ay >= ax && ay >= az) { u = p.getX(i); w = p.getZ(i); }        // suelo y tapas: veta a lo largo de X
-    else if (ax >= az) { u = p.getZ(i); w = p.getY(i); }
-    else { u = p.getX(i); w = p.getY(i); }
-    uv[i * 2] = u * k; uv[i * 2 + 1] = w * k;
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-}
-
-// ---- texturas procedurales (gris medio alrededor de 1: multiplican el color del material sin cambiar su tono)
-// Ruido con semilla fija: la misma imagen en todos los equipos
-function azar(semilla) { let s = semilla >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-function dibujarMadera(g) {
-  const r = azar(7);
-  g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 256, 256);
-  // Vetas: líneas onduladas horizontales que se cierran sobre sí mismas (repetibles en X y en Y)
-  for (let k = 0; k < 34; k++) {
-    const y0 = r() * 256, amp = 1 + r() * 2.5, fase = r() * Math.PI * 2, ondas = 1 + Math.floor(r() * 2);
-    const claro = r() < 0.35;
-    g.strokeStyle = claro ? `rgba(255,255,255,${0.15 + r() * 0.2})` : `rgba(90,70,60,${0.05 + r() * 0.1})`;
-    g.lineWidth = 1 + r() * 3;
-    for (const dy of [-256, 0, 256]) {
-      g.beginPath();
-      for (let x = 0; x <= 256; x += 4) {
-        const y = y0 + dy + amp * Math.sin(fase + (x / 256) * Math.PI * 2 * ondas);
-        x ? g.lineTo(x, y) : g.moveTo(x, y);
-      }
-      g.stroke();
-    }
-  }
-  poros(g, r, 700, 'rgba(60,45,40,0.10)');
-}
-function dibujarPavimento(g) {
-  const r = azar(11);
-  g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, 256, 256);
-  poros(g, r, 2600, 'rgba(255,255,255,0.22)');
-  poros(g, r, 2600, 'rgba(40,40,40,0.16)');
-  // Trama técnica: 2 x 2 placas con junta fina y un relieve de rombos muy suave
-  g.strokeStyle = 'rgba(30,30,30,0.35)'; g.lineWidth = 2;
-  for (const c of [0, 128, 256]) { g.beginPath(); g.moveTo(c, 0); g.lineTo(c, 256); g.moveTo(0, c); g.lineTo(256, c); g.stroke(); }
-  g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 1;
-  for (let x = -256; x <= 512; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 256, 256); g.moveTo(x, 256); g.lineTo(x + 256, 0); g.stroke(); }
-}
-function dibujarGrano(g) {
-  const r = azar(23);
-  g.fillStyle = '#efefef'; g.fillRect(0, 0, 256, 256);
-  poros(g, r, 5000, 'rgba(255,255,255,0.35)');
-  poros(g, r, 5000, 'rgba(120,110,100,0.10)');
-}
-function poros(g, r, n, color) {
-  g.fillStyle = color;
-  for (let k = 0; k < n; k++) { const s = 0.6 + r() * 1.2; g.fillRect(r() * 256, r() * 256, s, s); }
-}
-
-// Resplandor del umbral: degradado radial que nace en el centro del borde superior (la pared de la puerta)
+// Resplandor del umbral: velo luminoso, más fuerte abajo y en el centro, que se apaga hacia los bordes
 function texturaUmbral() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d'), d = g.createRadialGradient(64, 0, 0, 64, 0, 128);
-  d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.3, 'rgba(255,255,255,0.55)');
-  d.addColorStop(0.65, 'rgba(255,255,255,0.15)'); d.addColorStop(1, 'rgba(255,255,255,0)');
+  const g = c.getContext('2d');
+  const d = g.createRadialGradient(64, 70, 2, 64, 70, 80);
+  d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.35, 'rgba(255,255,255,0.75)');
+  d.addColorStop(0.75, 'rgba(255,255,255,0.3)'); d.addColorStop(1, 'rgba(255,255,255,0.12)');
   g.fillStyle = d; g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
