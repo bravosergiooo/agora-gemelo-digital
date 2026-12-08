@@ -174,7 +174,7 @@ function prepararCorte(raiz, { tapaFalsa = false } = {}) {
     else if (esLamina(o)) cambiar(o, m => copia(m, 'lam', c => { c.clippingPlanes = [corte]; c.side = THREE.DoubleSide; c.userData.conTapa = true; c.onBeforeCompile = () => {}; }));
   });
   raiz.traverse(o => {
-    if (!o.isMesh || o.userData.tapaSeccion || dentroDeModulo(o) || esLamina(o)) return;
+    if (!o.isMesh || o.userData.tapaSeccion || o.userData.sinCorte || dentroDeModulo(o) || esLamina(o)) return;
     if (ES_GESTION && o.userData.zonaLuz) return;  // gestión: las zonas de luz se ven sobre la sección (capa Iluminación)
     (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
       m.clippingPlanes = [corte];
@@ -210,7 +210,7 @@ function clayEnGLB(raiz) {
   const caja = new THREE.Box3();
   raiz.updateMatrixWorld(true);
   raiz.traverse(o => {
-    if (!o.isMesh || o.userData.zonaLuz) return;
+    if (!o.isMesh || o.userData.zonaLuz || o.userData.matPropio) return;   // matPropio: volúmenes y bolas del gachapón
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     if (m?.transparent) return;
     caja.setFromObject(o);
@@ -234,6 +234,7 @@ function prepararGLB(raiz, { comoModulos = false } = {}) {
     if (c2.min.y < -1 || c2.min.y > 1) raiz.position.y -= c2.min.y + 0.1;
   }
   etiquetarPorNombre(raiz); // sistemas y piezas de mantenimiento según el nombre de cada objeto (capas de gestión)
+  acabadoPiezas(raiz);      // volúmenes expositivos (MAT_Provisional) y gachapón (MOD_08)
   const encontrados = {};
   raiz.traverse(o => {
     const m = /^MOD_?(\d+)/i.exec(o.name || '');
@@ -245,6 +246,97 @@ function prepararGLB(raiz, { comoModulos = false } = {}) {
   return encontrados;
 }
 
+// ------------------------------------------------------------------ acabado de las piezas del .glb
+// Volúmenes expositivos: las cajas MAT_Provisional son ya la representación definitiva de las piezas (decisión de
+// bravotori): vitrina azulada uniforme. Para que no parpadeen contra la tapa de los pedestales (1,05 m): no escriben
+// profundidad, polygonOffset hacia la cámara y suben 2 mm. Vale para cualquier transparente dentro de un MOD_ que no
+// sea vidrio (cristal, policarbonato).
+const VOLUMEN_EXPO = { color: 0x7ba4db, transparent: true, opacity: 0.42, roughness: 0.25, metalness: 0,
+  depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+const ACRILICO = { color: 0xf4f7fa, transparent: true, opacity: 0.25, roughness: 0.08, metalness: 0, depthWrite: false };
+const PALETA_AGORA = [0x663f34, 0x7ba4db, 0xb4a91f, 0xd24c19, 0xf2ebe7];
+function acabadoPiezas(raiz) {
+  raiz.updateMatrixWorld(true);
+  const volumen = new THREE.MeshStandardMaterial({ ...VOLUMEN_EXPO, name: 'MAT_VolumenExpo' });
+  const esc = new THREE.Vector3();
+  raiz.traverse(o => {
+    if (!o.isMesh || o.userData.matPropio || !dentroDeModulo(o)) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    const nombre = (m?.name || '') + ' ' + o.name;
+    const provisional = /MAT_Provisional/i.test(m?.name || '');
+    if (!provisional && (!m?.transparent || /vidrio|cristal|policarbonato/i.test(nombre))) return;
+    o.material = volumen; o.userData.matPropio = true; o.renderOrder = 1;
+    o.parent.getWorldScale(esc); o.position.y += 0.002 / (esc.y || 1);   // 2 mm por encima de la tapa del pedestal
+  });
+  const gacha = raiz.getObjectByName('MOD_08_Gachapon') || (() => { let g = null; raiz.traverse(o => { if (!g && /^MOD_?0?8(_|$)/i.test(o.name || '')) g = o; }); return g; })();
+  if (gacha) prepararGachapon(gacha);
+}
+
+// Gachapón (MOD_08): cúpula de acrílico limpio y ~40 bolas de la paleta de ÁGORA en la mitad inferior de la cúpula.
+// Las bolas son una sola InstancedMesh hija del módulo (se mueven con él y con el «boing»).
+function prepararGachapon(gacha) {
+  let cupula = null;
+  gacha.traverse(o => { if (!cupula && o.isMesh && /policarbonato/i.test(o.name + ' ' + (o.material?.name || ''))) cupula = o; });
+  if (!cupula || gacha.getObjectByName('MOD_08_Gachapon_bolas')) return;
+  const viejo = cupula.material;
+  cupula.material = new THREE.MeshStandardMaterial({ ...ACRILICO, name: 'MAT_Acrilico', side: viejo?.side ?? THREE.FrontSide });
+  cupula.userData.matPropio = true; cupula.renderOrder = 2;
+  // Caja de la cúpula en coordenadas del módulo
+  gacha.updateMatrixWorld(true);
+  const inv = gacha.matrixWorld.clone().invert(), caja = new THREE.Box3();
+  caja.setFromObject(cupula); caja.applyMatrix4(inv);
+  const t = caja.getSize(new THREE.Vector3()), escMundo = gacha.getWorldScale(new THREE.Vector3()).x || 1;
+  const r = Math.min(0.032 / escMundo, Math.min(t.x, t.z) / 9);       // radio: ~3 cm, menos si la cúpula es pequeña
+  const x0 = caja.min.x + r * 1.6, x1 = caja.max.x - r * 1.6, z0 = caja.min.z + r * 1.6, z1 = caja.max.z - r * 1.6;
+  const yBase = caja.min.y + r * 1.15, yTope = caja.min.y + t.y / 2 - r;
+  // Montón: se dejan caer una a una en el punto libre más bajo (posiciones con semilla fija, igual en todos los equipos)
+  let s = 12345; const azar = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const bolas = [];
+  for (let n = 0; n < 40; n++) {
+    let mejor = null;
+    for (let intento = 0; intento < 24; intento++) {
+      const x = x0 + azar() * (x1 - x0), z = z0 + azar() * (z1 - z0);
+      let y = yBase;
+      bolas.forEach(b => { const d2 = (b.x - x) ** 2 + (b.z - z) ** 2, dd = 4 * r * r; if (d2 < dd) y = Math.max(y, b.y + Math.sqrt(dd - d2)); });
+      if (!mejor || y < mejor.y) mejor = { x, y, z };
+    }
+    if (mejor.y > yTope) break;
+    bolas.push(mejor);
+  }
+  const malla = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 12, 8),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0 }), bolas.length);
+  malla.name = 'MOD_08_Gachapon_bolas'; malla.userData.matPropio = true;
+  const mat = new THREE.Matrix4(), col = new THREE.Color();
+  bolas.forEach((b, k) => {
+    malla.setMatrixAt(k, mat.makeTranslation(b.x, b.y, b.z));
+    malla.setColorAt(k, col.setHex(PALETA_AGORA[k % PALETA_AGORA.length]));
+  });
+  malla.instanceMatrix.needsUpdate = true; malla.instanceColor.needsUpdate = true;
+  malla.computeBoundingSphere();
+  gacha.add(malla);
+}
+
+// Línea verde en las puertas de los testeros: entre el umbral de la pared y el suelo del pasillo de continuidad
+// (PASILLO_CONTINUA_01/02) quedaba una rendija por la que se veía el suelo verde del paisaje, 3,6 m más abajo.
+// Se tapa con un bloque bajo el umbral, del mismo blanco luminoso que el pasillo (hijo suyo: se oculta con él).
+function taparJuntaPasillos(raiz) {
+  raiz.updateMatrixWorld(true);
+  const pasillos = []; raiz.traverse(o => { if (o.isMesh && /^PASILLO_CONTINUA_\d+$/i.test(o.name || '') && !o.userData.juntaTapada) pasillos.push(o); });
+  pasillos.forEach(o => {
+    o.userData.juntaTapada = true;
+    const caja = new THREE.Box3().setFromObject(o), lado = Math.sign(caja.min.x + caja.max.x) || 1;
+    const borde = lado > 0 ? caja.min.x : caja.max.x;          // extremo del pasillo pegado a la pared del testero
+    const largo = 0.3, alto = 0.3, ancho = caja.max.z - caja.min.z;
+    const tapa = new THREE.Mesh(new THREE.BoxGeometry(largo, alto, ancho), o.material);
+    // De 8 cm dentro de la pared (que tiene 10) a 22 cm dentro del pasillo; la cara de arriba, 1 cm bajo su suelo
+    const centro = new THREE.Vector3(borde + lado * (largo / 2 - 0.08), caja.min.y - 0.01 - alto / 2, (caja.min.z + caja.max.z) / 2);
+    tapa.position.copy(o.worldToLocal(centro));
+    tapa.scale.divide(o.getWorldScale(new THREE.Vector3()));
+    tapa.name = o.name + '_junta'; tapa.raycast = () => {};
+    o.add(tapa);
+  });
+}
+
 function usarModeloCompleto(raiz, nombre) {
   const encontrados = prepararGLB(raiz);
   if (ES_GESTION) {   // gestión: fuera los pasillos de continuidad (solo ambientan al pasajero y descuadran la maqueta)
@@ -252,6 +344,7 @@ function usarModeloCompleto(raiz, nombre) {
     fuera.forEach(o => o.removeFromParent());
     clayEnGLB(raiz);
   }
+  taparJuntaPasillos(raiz);
   ambiente.prepararVagon(raiz);
   ilum?.prepararVagon(raiz);
   scene.remove(grupoVagon);
@@ -592,11 +685,64 @@ function clicEscena(e) {
   if (!h) { gestion?.clic(null); return; }
   if (ES_GESTION) { gestion.clic(h, e); return; }
   let o = h.object; while (o && !o.userData.modulo) o = o.parent;
+  if (o && o.userData.modulo === 'MOD_08' && modulos.MOD_08) { boingGachapon(); return; }   // gachapón: rebote y sonido
   if (o && modulos[o.userData.modulo] && fichaPorId[o.userData.modulo]?.tarjeta !== false) { abrirEnGaleria(o.userData.modulo); return; }
   if (vista === 'paseo' && (h.object.name === 'suelo' || h.point.y < 0.05)) {
     caminarHasta(h.point.x, h.point.z); paseo.mirarA = null;
     marcarDestino(e.clientX, e.clientY); despertar();
   }
+}
+
+// ------------------------------------------------------------------ gachapón: «boing» y sonido de feria
+// Al tocar MOD_08 (paseo o vista aérea) el módulo rebota con un squash & stretch amortiguado (~1,3 s) desde su base:
+// s_y = 1 + 0,28·e^(-4t)·sen(22t), s_x = s_z = 1/√s_y (conserva el volumen). Sin animación con «reducir movimiento»
+// o en modo calma. El sonido (Web Audio, sin archivos) solo suena fuera del modo calma.
+const BOING_DURACION = 1.3;
+let boing = null, audioFeria = null;
+function boingGachapon() {
+  const g = modulos.MOD_08?.grupo; if (!g) return;
+  if (!calma) sonidoFeria();
+  if (reducirMovimiento()) return;
+  if (!boing || boing.grupo !== g) {
+    const padre = g.parent; padre.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(g), base = new THREE.Vector3((caja.min.x + caja.max.x) / 2, caja.min.y, (caja.min.z + caja.max.z) / 2);
+    boing = { grupo: g, pos0: g.position.clone(), esc0: g.scale.clone(), pivote: padre.worldToLocal(base) };
+  }
+  boing.t0 = performance.now();
+  despertar();
+}
+// Avanza el rebote; devuelve true mientras siga
+function moverBoing() {
+  if (!boing?.t0) return false;
+  const t = Math.max(0, (performance.now() - boing.t0) / 1000), { grupo: g, pos0, esc0, pivote } = boing;
+  const fin = t >= BOING_DURACION;
+  const sy = fin ? 1 : 1 + 0.28 * Math.exp(-4 * t) * Math.sin(22 * t), sx = 1 / Math.sqrt(sy);
+  const S = new THREE.Vector3(sx, sy, sx);
+  g.scale.copy(esc0).multiply(S);
+  g.position.copy(pivote).add(pos0.clone().sub(pivote).multiply(S));   // escala desde la base: no se hunde ni flota
+  sucio = true;
+  if (fin) boing.t0 = 0;
+  return !fin;
+}
+// Sonido corto de máquina de cápsulas: carraca de la manivela, «clonc» de la cápsula y un arpegio de feria
+function sonidoFeria() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try {
+    audioFeria = audioFeria || new AC();
+    const ac = audioFeria; if (ac.state === 'suspended') ac.resume();
+    const t0 = ac.currentTime + 0.02, salida = ac.createGain();
+    salida.gain.value = 0.22; salida.connect(ac.destination);
+    const tono = (f, t, dur, tipo = 'square', vol = 0.5, fFin = f) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(fFin, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(salida); o.start(t); o.stop(t + dur + 0.02);
+    };
+    for (let k = 0; k < 6; k++) tono(1800 - k * 60, t0 + k * 0.045, 0.025, 'square', 0.35);   // carraca
+    tono(220, t0 + 0.3, 0.18, 'triangle', 0.9, 90);                                          // cápsula que cae
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => tono(f, t0 + 0.45 + k * 0.08, 0.16, 'triangle', 0.55)); // arpegio
+    tono(1046.5, t0 + 0.77, 0.35, 'sine', 0.4, 1568);                                        // brillo final
+  } catch { /* sin audio: no pasa nada */ }
 }
 
 // ------------------------------------------------------------------ módulos: centro y resaltado
@@ -674,6 +820,7 @@ let etiquetas = [];
 function rehacerEtiquetas() {
   const cont = $('#etiquetas'); cont.innerHTML = ''; etiquetas = [];
   Object.entries(modulos).forEach(([id, m]) => {
+    if (ES_PASAJERO && m.ficha.tarjeta === false) return;   // el gachapón no lleva número ni tarjeta en el pasajero
     const el = document.createElement('div'); el.className = 'etiqueta'; el.dataset.id = id;
     el.innerHTML = `<div class="num">${m.ficha.n}</div><span class="t">${m.ficha.titulo}</span>`;
     el.onclick = () => ES_PASAJERO ? abrirEnGaleria(id) : gestion.seleccionarModulo(id, { acercar: true });
@@ -817,7 +964,7 @@ function datosPildora(d) {
   return { etiqueta: d.tipo === 'poi' ? 'Al paso' : llegando ? 'En estación' : 'Próxima parada', lugar: d.nombre, pieza: f?.titulo || '', pulso: !calma };
 }
 function activarIntervencion(d) {
-  const f = fichaPorId[d.ficha]; if (!f || !pildora) return;
+  const f = fichaPorId[d.ficha]; if (!f || f.tarjeta === false || !pildora) return;   // MOD_08 nunca es parada ni aviso
   const nueva = !interv || interv.ficha !== d.ficha;
   if (interv && nueva) resaltarSuave(interv.ficha, false);
   interv = d;
@@ -849,7 +996,7 @@ function revisarIntervencion() {
 }
 // Intervención de la próxima parada con pieza (también la que lanza gestión a mano)
 function intervencionProxima() {
-  const P = viaje.paradas, k = P.findIndex(p => p.minuto > viaje.t && p.ficha);
+  const P = viaje.paradas, k = P.findIndex(p => p.minuto > viaje.t && p.ficha && fichaPorId[p.ficha]?.tarjeta !== false);
   if (k < 0) return null;
   return { ficha: P[k].ficha, tipo: 'parada', k, nombre: P[k].nombre, hastaT: viaje.salida(k) };
 }
@@ -1185,6 +1332,7 @@ function bucle(ahora) {
     terminada?.alLlegar?.();             // después de update(): puede cambiar de vista y de cámara
   }
   if (ambiente.animando && ambiente.aplicar(ahora)) sigue = true;   // efectos de la luz ambiental (30 fps como máximo)
+  if (moverBoing()) sigue = true;                              // rebote del gachapón
   camera.updateMatrixWorld();
   const movida = !camera.matrixWorld.equals(ultimaCamara);
   // Paisaje exterior (solo en el paseo): si es lo único que se mueve, se dibuja a 30 fps como máximo

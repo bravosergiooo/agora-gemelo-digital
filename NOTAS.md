@@ -19,8 +19,12 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   en cada testero, un pasillo blanco muy luminoso de 4 m no accesible (`PASILLO_CONTINUA_01/02`) que sugiere que el tren sigue.
   El pasillo solo se ve paseando (oculto en la vista aérea y fuera de gestión).
 - **Una sola distribución** («Exposición ÁGORA · 13 contenidos») y un botón «+ Añadir distribución» que de momento no hace nada.
-- **Pasajero con materiales mates** (Lambert, sin reflejos de entorno salvo el vidrio) y un brillo bajo el tamiz por cada
-  zona de luz ambiental, para que las 24 zonas se vean desde dentro.
+- **Pasajero con materiales mates** (Lambert) salvo metales (`MAT_Acero`, `MAT_Aluminio`, `MAT_Laton`, `MAT_Marco`, PBR con
+  rugosidad 0,30-0,40) y vidrios; madera, suelo y crema con texturas procedurales ligeras. Un brillo bajo el tamiz por cada
+  zona de luz ambiental, para que las 24 zonas se vean desde dentro. Resplandor cálido a ras de suelo en las 4 puertas laterales.
+- **Piezas expositivas definitivas = volúmenes azulados** (`MAT_Provisional` → vitrina #7BA4DB, opacidad 0,42): no se
+  sustituirán por modelos complejos (decisión de bravotori, 08-12). **Gachapón (MOD_08):** cúpula acrílica con ~40 bolas de
+  la paleta; al tocarlo rebota (boing) y suena una feria sintetizada. Sin tarjeta, sin número y nunca como parada.
 - **Exposición de 13 contenidos** (A Coruña → Vigo): MOD_01–07 de siempre y MOD_09–14 nuevos (Galerías de la Marina,
   Botafumeiro, Torres de Oeste, La dorna, Petroglifos de Campo Lameiro, Rande). MOD_08 (gachapón) sin tarjeta.
   `montar_exposicion.py` los coloca en Blender sobre sus 36 pedestales (cajas provisionales hasta que lleguen los modelos).
@@ -49,8 +53,19 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   ventanas y cristal de puertas, más 1 cm (1,06: a 1,05 justos la tapa de los pedestales parpadeaba). Las piezas de los módulos (`MOD_..`) no se cortan: se ven enteras sobre la sección.
 - Barras de desplazamiento: píldora fina castaño sin carril (petición de bravotori). Chrome usa `::-webkit-scrollbar`; no
   poner `scrollbar-color` general porque Chrome entonces ignora esos estilos.
-- Pasajero sin materiales PBR: `iluminacion.js` pasa los Standard del `.glb` a Lambert (sin reflejos raros y más ligero).
-  Si algún día hace falta brillo metálico real, habría que excluir ese material en `mates()`.
+- Pasajero casi sin PBR: `mates()` en `iluminacion.js` pasa los Standard del `.glb` a Lambert (más ligero), **excepto los
+  metales** (`METALES`: Acero, Aluminio, Latón, Marco), que siguen Standard con rugosidad 0,30-0,40 y `envMapIntensity` 0,7
+  para reflejar `scene.environment` sin destellos. Si vuelven los reflejos raros en barandillas, bajar ese valor.
+- **Texturas procedurales** (`TEXTURAS` en `iluminacion.js`): lienzos 2D de 256 px repetibles en `map` + `bumpMap` según el
+  material: veta de madera (`MAT_Castano`), pavimento técnico (`MAT_Suelo`), grano mate (`MAT_Crema`). El `.glb` no trae UV:
+  se proyectan en caja una vez por geometría (`uvEnCaja`, en metros). Si el `.glb` trae `map` propio, se respeta.
+- **Volúmenes expositivos** (`acabadoPiezas` en `main.js`, al cargar el `.glb`): cualquier `MAT_Provisional` o transparente
+  dentro de un `MOD_` que no sea vidrio pasa a `VOLUMEN_EXPO` (#7BA4DB, opacidad 0,42, rugosidad 0,25) sin escribir
+  profundidad, con `polygonOffset` −2 y 2 mm más alto: así no parpadea contra la tapa de los pedestales (1,05 m).
+  Mallas con `userData.matPropio` no las tocan ni `mates()` ni la maqueta clay de gestión.
+- **Focos:** cada `LUZ_FOCO_xx` apunta al centro del `MOD_` más cercano en planta (radio 2,2 m; si no hay, vertical), con
+  apertura 0,44 y penumbra 0,75 (`ANGULO_FOCO`, `PENUMBRA_FOCO`, `RADIO_FOCO`). **Sin conos de luz visibles** (los haces
+  de noche se quitaron a petición de bravotori: no se entendían).
 - Sin luz de perímetro a baja cota: se descartó (no aportaba y no quedaba bien).
 - Un solo `app.js` para las dos webs: cada página dice cuál es con `<body data-app="pasajero|gestion">`.
   `web/gestion/index.html` usa `<base href="../">` para reutilizar `app.js`, `estilos.css`, `contenidos.js`, `modelos/`.
@@ -107,7 +122,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 
 - **Iluminación del pasajero** (`codigo/src/iluminacion.js`): `scene.environment` con `RoomEnvironment` + `PMREMGenerator`
   generado una vez (intensidad 0,45 de día), sin HDR ni sombras. Los valores de cada escena están en `ESCENAS` (cielo
-  #E4EEF8 / rebote #D8CFC6 de día, focos ~3000 K, emisión de zócalo y techo, haces visibles solo de noche). Esto sustituye a
+  #E4EEF8 / rebote #D8CFC6 de día, focos ~3000 K, emisión de zócalo y techo; sin haces visibles). Esto sustituye a
   «sin luces puntuales» **solo en el pasajero**: hay un número fijo de focos (`MAX_FOCOS = 8`, sin sombras) que se crean una vez
   y se recolocan; los que sobran quedan a 0 (cambiar el número de luces obliga a recompilar shaders). Gestión no carga nada
   de esto: sigue en clay con su luz neutra para que las capas se lean bien.
@@ -170,6 +185,18 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-08 · bravotori · Gachapón, volúmenes expositivos, metales, texturas, focos y puertas
+Petición de bravotori (solo código, sin tocar `vagon.glb`). **Volúmenes expositivos:** las cajas `MAT_Provisional` se quedan
+como piezas definitivas: acabado de vitrina azulada uniforme y sin z-fighting contra los pedestales (`acabadoPiezas`).
+**Gachapón:** cúpula de acrílico limpio y ~40 bolas (una `InstancedMesh`, colores de la paleta) en la mitad inferior; al
+tocarlo en el paseo o la vista aérea rebota 1,3 s (`boingGachapon` / `moverBoing`, escala desde la base) y suena una
+carraca + arpegio con Web Audio (`sonidoFeria`, nada en modo calma; sin rebote con «reducir movimiento» o calma). MOD_08
+ya no tiene número en el pasajero y no puede ser parada ni aviso aunque alguien lo ponga en `paradas`. **Metales PBR** y
+**texturas procedurales** (ver Decisiones). **Focos** orientados a la pieza más cercana; fuera los conos de luz visibles de noche (no se entendían). **Línea verde en las puertas de
+los testeros:** era el suelo del paisaje visto por una rendija entre el umbral y el pasillo de continuidad; la tapa un
+bloque blanco bajo el umbral (`taparJuntaPasillos`). **Resplandor** cálido aditivo (0xffe4bc) a ras de suelo en las 4
+puertas laterales, más intenso de noche (`umbral` en `ESCENAS`). Probado en Chromium: paseo de día y de noche, vista aérea,
+gestión y clic en el gachapón, sin errores. `app.js` recompilado.
 ### 2026-12-07 · bravotori · Gestión en pantallas estrechas, ruido negro del corte y zonas de luz más difuminadas
 **Gestión estrecha (≤ 900 px, p. ej. ventana partida):** todo apilado: cabecera y capas arriba, el vagón en la franja
 central (`encuadrarGestion` detecta los paneles abajo) y los dos paneles uno al lado del otro abajo, cada uno con su scroll;
