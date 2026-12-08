@@ -16,12 +16,12 @@ const K3000 = 0xffb46b; // ~3000 K
 const ANGULO_FOCO = 0.44, PENUMBRA_FOCO = 0.75, RADIO_FOCO = 2.2;
 
 // Valores de cada escena. hemi: cielo/suelo e intensidad; dir: luz direccional de techo; focos: candelas;
-// zocalo/techo: emissiveIntensity de las tiras; haces: opacidad del haz visible bajo cada foco;
+// zocalo/techo: emissiveIntensity de las tiras (sin haces de luz visibles: se quitaron por confusos);
 // umbral: opacidad del resplandor cálido a ras de suelo en las 4 puertas laterales.
 export const ESCENAS = {
-  dia:   { cielo: 0xe4eef8, suelo: 0xd8cfc6, hemi: 1.05, dir: 0.9, dirColor: 0xfff4e6, sol: 0.55, focos: 2.4, focoColor: K3000, zocalo: 0.25, techo: 0.35, haces: 0,    entorno: 0.45, expo: 1.0,  fondo: 0xdde7ef, exterior: 0xffffff, umbral: 0.35 },
-  noche: { cielo: 0x55607a, suelo: 0x3a2f28, hemi: 0.35, dir: 0.35, dirColor: 0xffcf96, sol: 0,    focos: 4.2, focoColor: K3000, zocalo: 1.6,  techo: 1.5,  haces: 0.07, entorno: 0.25, expo: 0.95, fondo: 0x141b29, exterior: 0x36405a, umbral: 0.8 },
-  calma: { cielo: 0xf3e3cf, suelo: 0xe0cdb6, hemi: 0.95, dir: 0.4,  dirColor: 0xffdcb4, sol: 0.15, focos: 0.9, focoColor: 0xffc890, zocalo: 0.6,  techo: 0.6,  haces: 0,    entorno: 0.35, expo: 0.92, fondo: 0xe7ddcf, exterior: 0xf0e2cf, umbral: 0.5 }
+  dia:   { cielo: 0xe4eef8, suelo: 0xd8cfc6, hemi: 1.05, dir: 0.9, dirColor: 0xfff4e6, sol: 0.55, focos: 2.4, focoColor: K3000, zocalo: 0.25, techo: 0.35, entorno: 0.45, expo: 1.0,  fondo: 0xdde7ef, exterior: 0xffffff, umbral: 0.35 },
+  noche: { cielo: 0x55607a, suelo: 0x3a2f28, hemi: 0.35, dir: 0.35, dirColor: 0xffcf96, sol: 0,    focos: 4.2, focoColor: K3000, zocalo: 1.6,  techo: 1.5,  entorno: 0.25, expo: 0.95, fondo: 0x141b29, exterior: 0x36405a, umbral: 0.8 },
+  calma: { cielo: 0xf3e3cf, suelo: 0xe0cdb6, hemi: 0.95, dir: 0.4,  dirColor: 0xffdcb4, sol: 0.15, focos: 0.9, focoColor: 0xffc890, zocalo: 0.6,  techo: 0.6,  entorno: 0.35, expo: 0.92, fondo: 0xe7ddcf, exterior: 0xf0e2cf, umbral: 0.5 }
 };
 
 const VIDRIO = { color: 0xe3edf2, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.1, depthWrite: false };
@@ -39,16 +39,12 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
   // ------------------------------------------------ focos (pool fijo)
   const grupo = new THREE.Group(); grupo.name = 'focos_luz';
   scene.add(grupo);
-  const texHaz = texturaHaz();
   const focos = [];
   for (let k = 0; k < MAX_FOCOS; k++) {
     const luz = new THREE.SpotLight(K3000, 0, 3.4, ANGULO_FOCO, PENUMBRA_FOCO, 2);
     luz.castShadow = false;
-    const haz = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1, 24, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xffd7a0, map: texHaz, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
-    haz.raycast = () => {}; haz.visible = false;
-    grupo.add(luz, luz.target, haz);
-    focos.push({ luz, haz, activo: false });
+    grupo.add(luz, luz.target);
+    focos.push({ luz, activo: false });
   }
 
   const texUmbral = texturaUmbral();
@@ -117,7 +113,7 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
 
   // Coloca los focos: nodos LUZ_FOCO_ del .glb o, si no hay, sobre la caja de cada módulo.
   // Cada foco del .glb apunta al centro del módulo MOD_.. más cercano en planta (x, z) si está a menos de 2,2 m;
-  // si no hay ninguno cerca, alumbra en vertical. El haz visible gira con él.
+  // si no hay ninguno cerca, alumbra en vertical.
   function colocarFocos(raices, modulos) {
     const puntos = [];
     const caja = new THREE.Box3(), v = new THREE.Vector3();
@@ -135,7 +131,6 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
         if (mejor) p.objetivo = mejor.c.clone();
       });
     }
-    const abajo = new THREE.Vector3(0, -1, 0), dir = new THREE.Vector3();
     focos.forEach((f, k) => {
       const p = puntos[k];
       f.activo = !!p;
@@ -144,13 +139,6 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
       f.luz.position.copy(p.pos); f.luz.target.position.copy(obj); f.luz.target.updateMatrixWorld();
       f.luz.angle = ANGULO_FOCO; f.luz.penumbra = PENUMBRA_FOCO;
       f.luz.distance = Math.max(3.4, p.pos.distanceTo(obj) + 1.2);
-      // Haz visible: el cono de ConeGeometry tiene el vértice arriba (+Y); se gira de -Y a la dirección del foco
-      dir.subVectors(obj, p.pos);
-      const largo = Math.max(0.3, dir.length()); dir.normalize();
-      const ancho = largo * Math.tan(ANGULO_FOCO) * 0.8 / 0.42;
-      f.haz.scale.set(ancho, largo, ancho);
-      f.haz.quaternion.setFromUnitVectors(abajo, dir);
-      f.haz.position.copy(p.pos).addScaledVector(dir, largo / 2);
     });
     aplicar(escena, intensidad);
   }
@@ -167,7 +155,6 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
     renderer.toneMappingExposure = s.expo;
     focos.forEach(f => {
       f.luz.intensity = f.activo ? s.focos * i : 0; f.luz.color.setHex(s.focoColor);
-      f.haz.visible = f.activo && s.haces > 0; f.haz.material.opacity = s.haces * i;
     });
     emisivos.forEach(({ material, tipo }) => { material.emissiveIntensity = s[tipo] * (0.4 + 0.6 * i); });
     umbrales.forEach(u => { u.material.opacity = s.umbral * (0.5 + 0.5 * i); });
@@ -314,16 +301,6 @@ function texturaUmbral() {
   d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.3, 'rgba(255,255,255,0.55)');
   d.addColorStop(0.65, 'rgba(255,255,255,0.15)'); d.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = d; g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-// Degradado vertical del haz: intenso arriba, se desvanece hacia la pieza
-function texturaHaz() {
-  const c = document.createElement('canvas'); c.width = 4; c.height = 64;
-  const g = c.getContext('2d'), d = g.createLinearGradient(0, 0, 0, 64);
-  d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = d; g.fillRect(0, 0, 4, 64);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

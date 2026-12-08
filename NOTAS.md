@@ -64,7 +64,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   profundidad, con `polygonOffset` −2 y 2 mm más alto: así no parpadea contra la tapa de los pedestales (1,05 m).
   Mallas con `userData.matPropio` no las tocan ni `mates()` ni la maqueta clay de gestión.
 - **Focos:** cada `LUZ_FOCO_xx` apunta al centro del `MOD_` más cercano en planta (radio 2,2 m; si no hay, vertical), con
-  apertura 0,44 y penumbra 0,75; el haz visible gira con él (`ANGULO_FOCO`, `PENUMBRA_FOCO`, `RADIO_FOCO`).
+  apertura 0,44 y penumbra 0,75 (`ANGULO_FOCO`, `PENUMBRA_FOCO`, `RADIO_FOCO`). **Sin conos de luz visibles** (los haces
+  de noche se quitaron a petición de bravotori: no se entendían).
 - Sin luz de perímetro a baja cota: se descartó (no aportaba y no quedaba bien).
 - Un solo `app.js` para las dos webs: cada página dice cuál es con `<body data-app="pasajero|gestion">`.
   `web/gestion/index.html` usa `<base href="../">` para reutilizar `app.js`, `estilos.css`, `contenidos.js`, `modelos/`.
@@ -121,7 +122,7 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 
 - **Iluminación del pasajero** (`codigo/src/iluminacion.js`): `scene.environment` con `RoomEnvironment` + `PMREMGenerator`
   generado una vez (intensidad 0,45 de día), sin HDR ni sombras. Los valores de cada escena están en `ESCENAS` (cielo
-  #E4EEF8 / rebote #D8CFC6 de día, focos ~3000 K, emisión de zócalo y techo, haces visibles solo de noche). Esto sustituye a
+  #E4EEF8 / rebote #D8CFC6 de día, focos ~3000 K, emisión de zócalo y techo; sin haces visibles). Esto sustituye a
   «sin luces puntuales» **solo en el pasajero**: hay un número fijo de focos (`MAX_FOCOS = 8`, sin sombras) que se crean una vez
   y se recolocan; los que sobran quedan a 0 (cambiar el número de luces obliga a recompilar shaders). Gestión no carga nada
   de esto: sigue en clay con su luz neutra para que las capas se lean bien.
@@ -191,7 +192,7 @@ como piezas definitivas: acabado de vitrina azulada uniforme y sin z-fighting co
 tocarlo en el paseo o la vista aérea rebota 1,3 s (`boingGachapon` / `moverBoing`, escala desde la base) y suena una
 carraca + arpegio con Web Audio (`sonidoFeria`, nada en modo calma; sin rebote con «reducir movimiento» o calma). MOD_08
 ya no tiene número en el pasajero y no puede ser parada ni aviso aunque alguien lo ponga en `paradas`. **Metales PBR** y
-**texturas procedurales** (ver Decisiones). **Focos** orientados a la pieza más cercana. **Línea verde en las puertas de
+**texturas procedurales** (ver Decisiones). **Focos** orientados a la pieza más cercana; fuera los conos de luz visibles de noche (no se entendían). **Línea verde en las puertas de
 los testeros:** era el suelo del paisaje visto por una rendija entre el umbral y el pasillo de continuidad; la tapa un
 bloque blanco bajo el umbral (`taparJuntaPasillos`). **Resplandor** cálido aditivo (0xffe4bc) a ras de suelo en las 4
 puertas laterales, más intenso de noche (`umbral` en `ESCENAS`). Probado en Chromium: paseo de día y de noche, vista aérea,
