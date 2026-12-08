@@ -19,9 +19,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   en cada testero, un pasillo blanco muy luminoso de 4 m no accesible (`PASILLO_CONTINUA_01/02`) que sugiere que el tren sigue.
   El pasillo solo se ve paseando (oculto en la vista aérea y fuera de gestión).
 - **Una sola distribución** («Exposición ÁGORA · 13 contenidos») y un botón «+ Añadir distribución» que de momento no hace nada.
-- **Pasajero con materiales mates** (Lambert) salvo metales (`MAT_Acero`, `MAT_Aluminio`, `MAT_Laton`, `MAT_Marco`, PBR con
-  rugosidad 0,30-0,40) y vidrios; madera, suelo y crema con texturas procedurales ligeras. Un brillo bajo el tamiz por cada
-  zona de luz ambiental, para que las 24 zonas se vean desde dentro. Resplandor cálido a ras de suelo en las 4 puertas laterales.
+- **Pasajero con materiales mates** (Lambert, también los metales; sin texturas) salvo vidrios y volúmenes expositivos.
+  Un brillo bajo el tamiz por cada zona de luz ambiental, para que las 24 zonas se vean desde dentro. Las puertas de los
+  testeros dejan salir la luz del pasillo de continuidad como un resplandor que no pasa del marco. Resolución dinámica en el paseo.
 - **Piezas expositivas definitivas = volúmenes azulados** (`MAT_Provisional` → vitrina #7BA4DB, opacidad 0,42): no se
   sustituirán por modelos complejos (decisión de bravotori, 08-12). **Gachapón (MOD_08):** cúpula acrílica con ~40 bolas de
   la paleta; al tocarlo rebota (boing) y suena una feria sintetizada. Sin tarjeta, sin número y nunca como parada.
@@ -53,12 +53,17 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   ventanas y cristal de puertas, más 1 cm (1,06: a 1,05 justos la tapa de los pedestales parpadeaba). Las piezas de los módulos (`MOD_..`) no se cortan: se ven enteras sobre la sección.
 - Barras de desplazamiento: píldora fina castaño sin carril (petición de bravotori). Chrome usa `::-webkit-scrollbar`; no
   poner `scrollbar-color` general porque Chrome entonces ignora esos estilos.
-- Pasajero casi sin PBR: `mates()` en `iluminacion.js` pasa los Standard del `.glb` a Lambert (más ligero), **excepto los
-  metales** (`METALES`: Acero, Aluminio, Latón, Marco), que siguen Standard con rugosidad 0,30-0,40 y `envMapIntensity` 0,7
-  para reflejar `scene.environment` sin destellos. Si vuelven los reflejos raros en barandillas, bajar ese valor.
-- **Texturas procedurales** (`TEXTURAS` en `iluminacion.js`): lienzos 2D de 256 px repetibles en `map` + `bumpMap` según el
-  material: veta de madera (`MAT_Castano`), pavimento técnico (`MAT_Suelo`), grano mate (`MAT_Crema`). El `.glb` no trae UV:
-  se proyectan en caja una vez por geometría (`uvEnCaja`, en metros). Si el `.glb` trae `map` propio, se respeta.
+- Pasajero sin PBR: `mates()` en `iluminacion.js` pasa **todos** los Standard del `.glb` a Lambert, metales incluidos. Se probó
+  dejar Acero/Aluminio/Latón/Marco en PBR (08-12) y raíles y pasamanos salían con sombras y destellos marcados: no hay HDRI,
+  solo el `RoomEnvironment` sintético. No volver a meter metales PBR sin un entorno de verdad.
+- **Texturas:** se probaron texturas procedurales (madera, pavimento, grano) con UV proyectadas por pieza y se quitaron: cada
+  pieza tenía su propio dibujo y se notaban las juntas. Si se retoman, que sea proyección en coordenadas del mundo (triplanar
+  en el shader), sabiendo que cuesta más a la tarjeta gráfica.
+- **Resolución dinámica** (`medirFotograma` en `main.js`): si los fotogramas seguidos pasan de ~28 ms baja la resolución
+  (hasta `RES_MIN` 0,6) y la recupera poco a poco cuando sobra tiempo. Mirar el vagón a lo largo desde un extremo es lo más caro.
+- **Resplandor de los testeros** (`crearUmbrales` en `iluminacion.js`): plano aditivo 4 cm dentro de cada `PASILLO_CONTINUA`,
+  justo detrás de la pared, así la pared lo tapa y solo se ve dentro del marco. El pasillo se atenúa (emisión 0,12) para que el
+  degradado se note; opacidad por escena en `ESCENAS.*.umbral`.
 - **Volúmenes expositivos** (`acabadoPiezas` en `main.js`, al cargar el `.glb`): cualquier `MAT_Provisional` o transparente
   dentro de un `MOD_` que no sea vidrio pasa a `VOLUMEN_EXPO` (#7BA4DB, opacidad 0,42, rugosidad 0,25) sin escribir
   profundidad, con `polygonOffset` −2 y 2 mm más alto: así no parpadea contra la tapa de los pedestales (1,05 m).
@@ -185,6 +190,13 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-08 · bravotori · Paseo bloqueado, resplandor de los testeros, fuera texturas y metales PBR, resolución dinámica
+Tras ver la PR 32 publicada en el móvil. **No se podía pasear:** las bolas del gachapón son una `InstancedMesh` y
+`calcularObstaculos` usaba la caja de su geometría (una bola en el origen del módulo, que está en el centro del vagón): el
+obstáculo del gachapón se estiraba hasta el centro y encerraba el vestíbulo. Ahora usa la caja de la `InstancedMesh`.
+**Puertas:** fuera el brillo del suelo de las puertas laterales; en su lugar, la luz del pasillo de continuidad sale por las
+puertas de los testeros como un resplandor que no pasa del marco. **Texturas** quitadas (dependían de cada pieza) y
+**metales** otra vez mates (raíles con sombras marcadas). **Lag mirando desde un extremo:** resolución dinámica. `app.js` recompilado.
 ### 2026-12-08 · bravotori · Gachapón, volúmenes expositivos, metales, texturas, focos y puertas
 Petición de bravotori (solo código, sin tocar `vagon.glb`). **Volúmenes expositivos:** las cajas `MAT_Provisional` se quedan
 como piezas definitivas: acabado de vitrina azulada uniforme y sin z-fighting contra los pedestales (`acabadoPiezas`).

@@ -480,8 +480,22 @@ function soltarVelo() {
   }));
 }
 
+// Resolución dinámica: si los fotogramas van lentos mientras algo se mueve (p. ej. mirando el vagón a lo largo desde un
+// extremo, donde se apilan transparencias y brillos del techo), baja la resolución hasta RES_MIN; si sobra tiempo, la
+// sube poco a poco hasta RESOLUCION. Solo cuenta fotogramas seguidos (con el bucle parado no mide nada).
+const RES_MIN = 0.6;
+let resDinamica = RESOLUCION, msMedio = 16, ultimoCambioRes = 0;
+function medirFotograma(ms, ahora) {
+  if (vista === 'galeria' || ms <= 0 || ms > 250) return;
+  msMedio += (ms - msMedio) * 0.1;
+  if (ahora - ultimoCambioRes < 700) return;
+  let nueva = resDinamica;
+  if (msMedio > 28 && resDinamica > RES_MIN) nueva = Math.max(RES_MIN, resDinamica - 0.15);        // < ~35 fps
+  else if (msMedio < 18 && resDinamica < RESOLUCION) nueva = Math.min(RESOLUCION, resDinamica + 0.05); // > ~55 fps
+  if (nueva !== resDinamica) { resDinamica = nueva; ultimoCambioRes = ahora; ajustarResolucion(); sucio = true; }
+}
 function ajustarResolucion() {
-  renderer.setPixelRatio(vista === 'galeria' ? 0.35 : RESOLUCION);
+  renderer.setPixelRatio(vista === 'galeria' ? 0.35 : resDinamica);
   renderer.setSize(innerWidth, innerHeight);
 }
 
@@ -550,9 +564,13 @@ function calcularObstaculos() {
     inv.copy(obj.matrixWorld).invert(); caja.makeEmpty();
     obj.traverse(o => {
       if (!o.isMesh || !o.geometry) return;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      // InstancedMesh (bolas del gachapón...): su caja ya incluye todas las instancias; la de la geometría sola
+      // queda en el origen del módulo y estiraba el obstáculo hasta el centro del vagón (no se podía pasear)
+      let bb;
+      if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); bb = o.boundingBox; }
+      else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb = o.geometry.boundingBox; }
       mm.multiplyMatrices(inv, o.matrixWorld);
-      caja.union(b.copy(o.geometry.boundingBox).applyMatrix4(mm));
+      caja.union(b.copy(bb).applyMatrix4(mm));
     });
     if (caja.isEmpty()) return;
     const esc = obj.matrixWorld.getMaxScaleOnAxis() || 1;
@@ -1307,6 +1325,7 @@ const ultimaCamara = new THREE.Matrix4();
 let ultimoFrame = 0, ultimoRender = 0, ultimoAvance = 0;
 function bucle(ahora) {
   rafId = 0;
+  if (!reanudar) medirFotograma(ahora - ultimoFrame, ahora);   // resolución dinámica
   const dt = reanudar ? 1 / 60 : Math.min(0.1, (ahora - ultimoFrame) / 1000);
   ultimoFrame = ahora; reanudar = false;
   let sigue = false;
