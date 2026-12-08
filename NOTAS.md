@@ -23,8 +23,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   Un brillo bajo el tamiz por cada zona de luz ambiental, para que las 24 zonas se vean desde dentro. Las puertas de los
   testeros dejan salir la luz del pasillo de continuidad como un resplandor que no pasa del marco. Resolución dinámica en el paseo.
 - **Piezas expositivas definitivas = volúmenes azulados** (`MAT_Provisional` → vitrina #7BA4DB, opacidad 0,42): no se
-  sustituirán por modelos complejos (decisión de bravotori, 08-12). **Gachapón (MOD_08):** cúpula acrílica con ~40 bolas de
-  la paleta; al tocarlo rebota (boing) y suena una feria sintetizada. Sin tarjeta, sin número y nunca como parada.
+  sustituirán por modelos complejos (decisión de bravotori, 08-12). **Gachapón (MOD_08):** cúpula acrílica con ~12 cápsulas de
+  ~11 cm de la paleta; al tocarlo rebota (boing) y suena una feria sintetizada. Sin tarjeta, sin número y nunca como parada.
 - **Exposición de 13 contenidos** (A Coruña → Vigo): MOD_01–07 de siempre y MOD_09–14 nuevos (Galerías de la Marina,
   Botafumeiro, Torres de Oeste, La dorna, Petroglifos de Campo Lameiro, Rande). MOD_08 (gachapón) sin tarjeta.
   `montar_exposicion.py` los coloca en Blender sobre sus 36 pedestales (cajas provisionales hasta que lleguen los modelos).
@@ -61,6 +61,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   en el shader), sabiendo que cuesta más a la tarjeta gráfica.
 - **Resolución dinámica** (`medirFotograma` en `main.js`): si los fotogramas seguidos pasan de ~28 ms baja la resolución
   (hasta `RES_MIN` 0,6) y la recupera poco a poco cuando sobra tiempo. Mirar el vagón a lo largo desde un extremo es lo más caro.
+- **Pantallas táctiles** (`TACTIL` en `iluminacion.js`, `pointer: coarse`): solo 4 focos reales a la vez, los más cercanos al
+  pasajero en el paseo (se reparten de nuevo al moverse 0,6 m, `seguirCamara`); sin antialiasing si la pantalla es de
+  densidad 2× o más; la resolución dinámica puede bajar hasta 0,5. En escritorio, los 8 focos y todo igual que antes.
 - **Resplandor de los testeros** (`crearUmbrales` en `iluminacion.js`): plano aditivo 4 cm dentro de cada `PASILLO_CONTINUA`,
   justo detrás de la pared, así la pared lo tapa y solo se ve dentro del marco. El pasillo se atenúa (emisión 0,12) para que el
   degradado se note; opacidad por escena en `ESCENAS.*.umbral`.
@@ -190,6 +193,11 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-08 · bravotori · Más ligero en móvil: 4 focos cercanos y sin antialiasing
+Tras la PR 33 seguía yendo justo en el móvil. Además, cápsulas del gachapón más grandes (~11 cm, unas 12, como en el
+modelo de Fusion de los renders; `BOLAS_GACHAPON`), fuera del tubo de salida y sin tocarse entre ellas ni con el
+cristal: el tubo y las paredes bajas se leen de los vértices de `MOD_08_Gachapon_Policarbonato`. En pantallas táctiles: 4 focos reales en vez de 8, asignados a los puntos
+`LUZ_FOCO_` más cercanos al pasajero; sin antialiasing con densidad 2× o más; resolución dinámica hasta 0,5. `app.js` recompilado.
 ### 2026-12-08 · bravotori · Paseo bloqueado, resplandor de los testeros, fuera texturas y metales PBR, resolución dinámica
 Tras ver la PR 32 publicada en el móvil. **No se podía pasear:** las bolas del gachapón son una `InstancedMesh` y
 `calcularObstaculos` usaba la caja de su geometría (una bola en el origen del módulo, que está en el centro del vagón): el

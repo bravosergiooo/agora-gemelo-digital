@@ -11,7 +11,7 @@ import { Viaje, Sensores } from './sim.js';
 import { reproducirEntradilla } from './entradilla.js';
 import { crearGaleria, crearPildora, ICONO } from './pasajero.js';
 import { crearGestion, etiquetarPorNombre } from './gestion.js';
-import { crearIluminacion } from './iluminacion.js';
+import { crearIluminacion, TACTIL } from './iluminacion.js';
 import { crearAmbiente } from './ambiente.js';
 import { crearExterior } from './exterior.js';
 import { crearNavegacion, puntosRutaDe } from './navegacion.js';
@@ -33,7 +33,8 @@ let gestion = null;  // centro de control por capas (solo gestión, ver gestion.
 
 // ------------------------------------------------------------------ escena
 const contenedor = $('#escena');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// En pantallas táctiles de alta densidad (móvil) el antialiasing apenas se ve y es de lo que más cuesta
+const renderer = new THREE.WebGLRenderer({ antialias: !(TACTIL && window.devicePixelRatio >= 2), powerPreference: 'high-performance' });
 // Más de 1,5 píxeles por punto apenas se nota y cuesta mucho en pantallas pequeñas o integradas
 const RESOLUCION = Math.min(window.devicePixelRatio, 1.25); // más nitidez apenas se nota y cuesta mucho en pantallas 2x
 renderer.setPixelRatio(RESOLUCION);
@@ -254,6 +255,7 @@ function prepararGLB(raiz, { comoModulos = false } = {}) {
 const VOLUMEN_EXPO = { color: 0x7ba4db, transparent: true, opacity: 0.42, roughness: 0.25, metalness: 0,
   depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
 const ACRILICO = { color: 0xf4f7fa, transparent: true, opacity: 0.25, roughness: 0.08, metalness: 0, depthWrite: false };
+const BOLAS_GACHAPON = 12;   // cápsulas grandes: unas 12 caben en la mitad inferior de la cúpula
 const PALETA_AGORA = [0x663f34, 0x7ba4db, 0xb4a91f, 0xd24c19, 0xf2ebe7];
 function acabadoPiezas(raiz) {
   raiz.updateMatrixWorld(true);
@@ -272,7 +274,7 @@ function acabadoPiezas(raiz) {
   if (gacha) prepararGachapon(gacha);
 }
 
-// Gachapón (MOD_08): cúpula de acrílico limpio y ~40 bolas de la paleta de ÁGORA en la mitad inferior de la cúpula.
+// Gachapón (MOD_08): cúpula de acrílico limpio y ~12 cápsulas grandes de la paleta de ÁGORA en la mitad inferior de la cúpula.
 // Las bolas son una sola InstancedMesh hija del módulo (se mueven con él y con el «boing»).
 function prepararGachapon(gacha) {
   let cupula = null;
@@ -286,24 +288,42 @@ function prepararGachapon(gacha) {
   const inv = gacha.matrixWorld.clone().invert(), caja = new THREE.Box3();
   caja.setFromObject(cupula); caja.applyMatrix4(inv);
   const t = caja.getSize(new THREE.Vector3()), escMundo = gacha.getWorldScale(new THREE.Vector3()).x || 1;
-  const r = Math.min(0.032 / escMundo, Math.min(t.x, t.z) / 9);       // radio: ~3 cm, menos si la cúpula es pequeña
-  const x0 = caja.min.x + r * 1.6, x1 = caja.max.x - r * 1.6, z0 = caja.min.z + r * 1.6, z1 = caja.max.z - r * 1.6;
-  const yBase = caja.min.y + r * 1.15, yTope = caja.min.y + t.y / 2 - r;
+  const r = Math.min(0.055 / escMundo, Math.min(t.x, t.z) / 8.5);     // cápsulas de ~11 cm como en los renders de Fusion
+  // Paredes reales en la parte baja de la cúpula (el frontal va inclinado: arriba es más ancha que abajo) y el tubo de
+  // salida de las cápsulas (prisma interior que no toca las paredes): se leen de los vértices del policarbonato
+  const v = new THREE.Vector3(), m2l = new THREE.Matrix4().multiplyMatrices(inv, cupula.matrixWorld), pos = cupula.geometry.attributes.position;
+  const bajos = [];
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m2l); if (v.y < caja.min.y + 2.4 * r) bajos.push(v.clone()); }
+  const pared = new THREE.Box3().setFromPoints(bajos), holgura = 0.006 / escMundo;
+  // Tubo: aristas verticales interiores (mismo x, z a varias alturas); el frontal inclinado no cuenta porque no es vertical
+  const columnas = new Map();
+  bajos.forEach(p => {
+    if (!(p.x > pared.min.x + 0.02 && p.x < pared.max.x - 0.02 && p.z > pared.min.z + 0.02 && p.z < pared.max.z - 0.02)) return;
+    const k = Math.round(p.x * 500) + ',' + Math.round(p.z * 500), c = columnas.get(k) || { p, y0: p.y, y1: p.y };
+    c.y0 = Math.min(c.y0, p.y); c.y1 = Math.max(c.y1, p.y); columnas.set(k, c);
+  });
+  const tubo = new THREE.Box3();
+  columnas.forEach(c => { if (c.y1 - c.y0 > 0.06 / escMundo) tubo.expandByPoint(c.p); });
+  const x0 = pared.min.x + r + holgura, x1 = pared.max.x - r - holgura, z0 = pared.min.z + r + holgura, z1 = pared.max.z - r - holgura;
+  const enTubo = (x, z) => !tubo.isEmpty() && x > tubo.min.x - r - holgura && x < tubo.max.x + r + holgura && z > tubo.min.z - r - holgura && z < tubo.max.z + r + holgura;
+  const yBase = caja.min.y + r * 1.15, yTope = caja.min.y + t.y * 0.6 - r;
+  const dd = (2 * r + 0.003 / escMundo) ** 2;   // 3 mm entre cápsulas: ninguna se mete en otra
   // Montón: se dejan caer una a una en el punto libre más bajo (posiciones con semilla fija, igual en todos los equipos)
   let s = 12345; const azar = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const bolas = [];
-  for (let n = 0; n < 40; n++) {
+  for (let n = 0; n < BOLAS_GACHAPON; n++) {
     let mejor = null;
-    for (let intento = 0; intento < 24; intento++) {
+    for (let intento = 0; intento < 60; intento++) {
       const x = x0 + azar() * (x1 - x0), z = z0 + azar() * (z1 - z0);
+      if (enTubo(x, z)) continue;
       let y = yBase;
-      bolas.forEach(b => { const d2 = (b.x - x) ** 2 + (b.z - z) ** 2, dd = 4 * r * r; if (d2 < dd) y = Math.max(y, b.y + Math.sqrt(dd - d2)); });
+      bolas.forEach(b => { const d2 = (b.x - x) ** 2 + (b.z - z) ** 2; if (d2 < dd) y = Math.max(y, b.y + Math.sqrt(dd - d2)); });
       if (!mejor || y < mejor.y) mejor = { x, y, z };
     }
-    if (mejor.y > yTope) break;
+    if (!mejor || mejor.y > yTope) break;
     bolas.push(mejor);
   }
-  const malla = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 12, 8),
+  const malla = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 16, 12),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0 }), bolas.length);
   malla.name = 'MOD_08_Gachapon_bolas'; malla.userData.matPropio = true;
   const mat = new THREE.Matrix4(), col = new THREE.Color();
@@ -483,7 +503,7 @@ function soltarVelo() {
 // Resolución dinámica: si los fotogramas van lentos mientras algo se mueve (p. ej. mirando el vagón a lo largo desde un
 // extremo, donde se apilan transparencias y brillos del techo), baja la resolución hasta RES_MIN; si sobra tiempo, la
 // sube poco a poco hasta RESOLUCION. Solo cuenta fotogramas seguidos (con el bucle parado no mide nada).
-const RES_MIN = 0.6;
+const RES_MIN = TACTIL ? 0.5 : 0.6;
 let resDinamica = RESOLUCION, msMedio = 16, ultimoCambioRes = 0;
 function medirFotograma(ms, ahora) {
   if (vista === 'galeria' || ms <= 0 || ms > 250) return;
@@ -1353,6 +1373,7 @@ function bucle(ahora) {
   if (ambiente.animando && ambiente.aplicar(ahora)) sigue = true;   // efectos de la luz ambiental (30 fps como máximo)
   if (moverBoing()) sigue = true;                              // rebote del gachapón
   camera.updateMatrixWorld();
+  if (ilum && vista === 'paseo' && ilum.seguirCamara(camera.position)) sucio = true;   // táctil: focos cercanos al pasajero
   const movida = !camera.matrixWorld.equals(ultimaCamara);
   // Paisaje exterior (solo en el paseo): si es lo único que se mueve, se dibuja a 30 fps como máximo
   let paisaje = false;
