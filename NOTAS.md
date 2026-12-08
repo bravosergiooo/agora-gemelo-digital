@@ -195,7 +195,8 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
 ### 2026-12-08 · bravotori · Más ligero en móvil: 4 focos cercanos y sin antialiasing
 Tras la PR 33 seguía yendo justo en el móvil. Además, cápsulas del gachapón más grandes (~11 cm, unas 12, como en el
-modelo de Fusion de los renders; `BOLAS_GACHAPON`). En pantallas táctiles: 4 focos reales en vez de 8, asignados a los puntos
+modelo de Fusion de los renders; `BOLAS_GACHAPON`), fuera del tubo de salida y sin tocarse entre ellas ni con el
+cristal: el tubo y las paredes bajas se leen de los vértices de `MOD_08_Gachapon_Policarbonato`. En pantallas táctiles: 4 focos reales en vez de 8, asignados a los puntos
 `LUZ_FOCO_` más cercanos al pasajero; sin antialiasing con densidad 2× o más; resolución dinámica hasta 0,5. `app.js` recompilado.
 ### 2026-12-08 · bravotori · Paseo bloqueado, resplandor de los testeros, fuera texturas y metales PBR, resolución dinámica
 Tras ver la PR 32 publicada en el móvil. **No se podía pasear:** las bolas del gachapón son una `InstancedMesh` y

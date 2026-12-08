@@ -289,20 +289,38 @@ function prepararGachapon(gacha) {
   caja.setFromObject(cupula); caja.applyMatrix4(inv);
   const t = caja.getSize(new THREE.Vector3()), escMundo = gacha.getWorldScale(new THREE.Vector3()).x || 1;
   const r = Math.min(0.055 / escMundo, Math.min(t.x, t.z) / 8.5);     // cápsulas de ~11 cm como en los renders de Fusion
-  const x0 = caja.min.x + r * 1.6, x1 = caja.max.x - r * 1.6, z0 = caja.min.z + r * 1.6, z1 = caja.max.z - r * 1.6;
-  const yBase = caja.min.y + r * 1.15, yTope = caja.min.y + t.y / 2 - r;
+  // Paredes reales en la parte baja de la cúpula (el frontal va inclinado: arriba es más ancha que abajo) y el tubo de
+  // salida de las cápsulas (prisma interior que no toca las paredes): se leen de los vértices del policarbonato
+  const v = new THREE.Vector3(), m2l = new THREE.Matrix4().multiplyMatrices(inv, cupula.matrixWorld), pos = cupula.geometry.attributes.position;
+  const bajos = [];
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m2l); if (v.y < caja.min.y + 2.4 * r) bajos.push(v.clone()); }
+  const pared = new THREE.Box3().setFromPoints(bajos), holgura = 0.006 / escMundo;
+  // Tubo: aristas verticales interiores (mismo x, z a varias alturas); el frontal inclinado no cuenta porque no es vertical
+  const columnas = new Map();
+  bajos.forEach(p => {
+    if (!(p.x > pared.min.x + 0.02 && p.x < pared.max.x - 0.02 && p.z > pared.min.z + 0.02 && p.z < pared.max.z - 0.02)) return;
+    const k = Math.round(p.x * 500) + ',' + Math.round(p.z * 500), c = columnas.get(k) || { p, y0: p.y, y1: p.y };
+    c.y0 = Math.min(c.y0, p.y); c.y1 = Math.max(c.y1, p.y); columnas.set(k, c);
+  });
+  const tubo = new THREE.Box3();
+  columnas.forEach(c => { if (c.y1 - c.y0 > 0.06 / escMundo) tubo.expandByPoint(c.p); });
+  const x0 = pared.min.x + r + holgura, x1 = pared.max.x - r - holgura, z0 = pared.min.z + r + holgura, z1 = pared.max.z - r - holgura;
+  const enTubo = (x, z) => !tubo.isEmpty() && x > tubo.min.x - r - holgura && x < tubo.max.x + r + holgura && z > tubo.min.z - r - holgura && z < tubo.max.z + r + holgura;
+  const yBase = caja.min.y + r * 1.15, yTope = caja.min.y + t.y * 0.6 - r;
+  const dd = (2 * r + 0.003 / escMundo) ** 2;   // 3 mm entre cápsulas: ninguna se mete en otra
   // Montón: se dejan caer una a una en el punto libre más bajo (posiciones con semilla fija, igual en todos los equipos)
   let s = 12345; const azar = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const bolas = [];
   for (let n = 0; n < BOLAS_GACHAPON; n++) {
     let mejor = null;
-    for (let intento = 0; intento < 24; intento++) {
+    for (let intento = 0; intento < 60; intento++) {
       const x = x0 + azar() * (x1 - x0), z = z0 + azar() * (z1 - z0);
+      if (enTubo(x, z)) continue;
       let y = yBase;
-      bolas.forEach(b => { const d2 = (b.x - x) ** 2 + (b.z - z) ** 2, dd = 4 * r * r; if (d2 < dd) y = Math.max(y, b.y + Math.sqrt(dd - d2)); });
+      bolas.forEach(b => { const d2 = (b.x - x) ** 2 + (b.z - z) ** 2; if (d2 < dd) y = Math.max(y, b.y + Math.sqrt(dd - d2)); });
       if (!mejor || y < mejor.y) mejor = { x, y, z };
     }
-    if (mejor.y > yTope) break;
+    if (!mejor || mejor.y > yTope) break;
     bolas.push(mejor);
   }
   const malla = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 16, 12),
