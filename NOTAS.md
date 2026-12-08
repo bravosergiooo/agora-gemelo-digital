@@ -61,6 +61,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
   en el shader), sabiendo que cuesta más a la tarjeta gráfica.
 - **Resolución dinámica** (`medirFotograma` en `main.js`): si los fotogramas seguidos pasan de ~28 ms baja la resolución
   (hasta `RES_MIN` 0,6) y la recupera poco a poco cuando sobra tiempo. Mirar el vagón a lo largo desde un extremo es lo más caro.
+- **Pantallas táctiles** (`TACTIL` en `iluminacion.js`, `pointer: coarse`): solo 4 focos reales a la vez, los más cercanos al
+  pasajero en el paseo (se reparten de nuevo al moverse 0,6 m, `seguirCamara`); sin antialiasing si la pantalla es de
+  densidad 2× o más; la resolución dinámica puede bajar hasta 0,5. En escritorio, los 8 focos y todo igual que antes.
 - **Resplandor de los testeros** (`crearUmbrales` en `iluminacion.js`): plano aditivo 4 cm dentro de cada `PASILLO_CONTINUA`,
   justo detrás de la pared, así la pared lo tapa y solo se ve dentro del marco. El pasillo se atenúa (emisión 0,12) para que el
   degradado se note; opacidad por escena en `ESCENAS.*.umbral`.
@@ -190,6 +193,9 @@ añade una entrada **en la misma pull request** de cada cambio. Lo más reciente
 ## Registro de cambios
 <!-- Formato: ### AAAA-MM-DD · quién · título de la PR
      Qué se cambió, por qué, y qué debe saber quien venga después. -->
+### 2026-12-08 · bravotori · Más ligero en móvil: 4 focos cercanos y sin antialiasing
+Tras la PR 33 seguía yendo justo en el móvil. En pantallas táctiles: 4 focos reales en vez de 8, asignados a los puntos
+`LUZ_FOCO_` más cercanos al pasajero; sin antialiasing con densidad 2× o más; resolución dinámica hasta 0,5. `app.js` recompilado.
 ### 2026-12-08 · bravotori · Paseo bloqueado, resplandor de los testeros, fuera texturas y metales PBR, resolución dinámica
 Tras ver la PR 32 publicada en el móvil. **No se podía pasear:** las bolas del gachapón son una `InstancedMesh` y
 `calcularObstaculos` usaba la caja de su geometría (una bola en el origen del módulo, que está en el centro del vagón): el

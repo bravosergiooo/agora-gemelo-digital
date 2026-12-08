@@ -11,7 +11,7 @@ import { Viaje, Sensores } from './sim.js';
 import { reproducirEntradilla } from './entradilla.js';
 import { crearGaleria, crearPildora, ICONO } from './pasajero.js';
 import { crearGestion, etiquetarPorNombre } from './gestion.js';
-import { crearIluminacion } from './iluminacion.js';
+import { crearIluminacion, TACTIL } from './iluminacion.js';
 import { crearAmbiente } from './ambiente.js';
 import { crearExterior } from './exterior.js';
 import { crearNavegacion, puntosRutaDe } from './navegacion.js';
@@ -33,7 +33,8 @@ let gestion = null;  // centro de control por capas (solo gestión, ver gestion.
 
 // ------------------------------------------------------------------ escena
 const contenedor = $('#escena');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// En pantallas táctiles de alta densidad (móvil) el antialiasing apenas se ve y es de lo que más cuesta
+const renderer = new THREE.WebGLRenderer({ antialias: !(TACTIL && window.devicePixelRatio >= 2), powerPreference: 'high-performance' });
 // Más de 1,5 píxeles por punto apenas se nota y cuesta mucho en pantallas pequeñas o integradas
 const RESOLUCION = Math.min(window.devicePixelRatio, 1.25); // más nitidez apenas se nota y cuesta mucho en pantallas 2x
 renderer.setPixelRatio(RESOLUCION);
@@ -483,7 +484,7 @@ function soltarVelo() {
 // Resolución dinámica: si los fotogramas van lentos mientras algo se mueve (p. ej. mirando el vagón a lo largo desde un
 // extremo, donde se apilan transparencias y brillos del techo), baja la resolución hasta RES_MIN; si sobra tiempo, la
 // sube poco a poco hasta RESOLUCION. Solo cuenta fotogramas seguidos (con el bucle parado no mide nada).
-const RES_MIN = 0.6;
+const RES_MIN = TACTIL ? 0.5 : 0.6;
 let resDinamica = RESOLUCION, msMedio = 16, ultimoCambioRes = 0;
 function medirFotograma(ms, ahora) {
   if (vista === 'galeria' || ms <= 0 || ms > 250) return;
@@ -1353,6 +1354,7 @@ function bucle(ahora) {
   if (ambiente.animando && ambiente.aplicar(ahora)) sigue = true;   // efectos de la luz ambiental (30 fps como máximo)
   if (moverBoing()) sigue = true;                              // rebote del gachapón
   camera.updateMatrixWorld();
+  if (ilum && vista === 'paseo' && ilum.seguirCamara(camera.position)) sucio = true;   // táctil: focos cercanos al pasajero
   const movida = !camera.matrixWorld.equals(ultimaCamara);
   // Paisaje exterior (solo en el paseo): si es lo único que se mueve, se dibuja a 30 fps como máximo
   let paisaje = false;

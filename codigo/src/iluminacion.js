@@ -11,6 +11,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 // Número fijo de focos reales: se crean una vez (cambiar el número obliga a recompilar los shaders).
 // Los que sobran se quedan a intensidad 0. Sin sombras.
 export const MAX_FOCOS = 8;
+// Pantallas táctiles (móvil, tableta, pantalla del asiento): solo 4 focos reales a la vez, los más cercanos al pasajero.
+// Cada luz encarece todos los píxeles; los focos lejanos apenas se notan y su pieza sigue iluminada por el ambiente.
+export const TACTIL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const N_FOCOS = TACTIL ? 4 : MAX_FOCOS;
 const K3000 = 0xffb46b; // ~3000 K
 // Focos orientados a las maquetas: apertura (rad), penumbra y radio en planta para buscar el módulo más cercano
 const ANGULO_FOCO = 0.44, PENUMBRA_FOCO = 0.75, RADIO_FOCO = 2.2;
@@ -40,7 +44,7 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
   const grupo = new THREE.Group(); grupo.name = 'focos_luz';
   scene.add(grupo);
   const focos = [];
-  for (let k = 0; k < MAX_FOCOS; k++) {
+  for (let k = 0; k < N_FOCOS; k++) {
     const luz = new THREE.SpotLight(K3000, 0, 3.4, ANGULO_FOCO, PENUMBRA_FOCO, 2);
     luz.castShadow = false;
     grupo.add(luz, luz.target);
@@ -131,17 +135,32 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
         if (mejor) p.objetivo = mejor.c.clone();
       });
     }
+    puntosFocos = puntos.map(p => ({ pos: p.pos, objetivo: p.objetivo || new THREE.Vector3(p.pos.x, Math.max(0, p.pos.y - 1.3), p.pos.z) }));
+    repartoHecho = null;
+    repartir(ultimaCam);
+  }
+
+  // Asigna los focos reales a los puntos más cercanos a la cámara (en escritorio caben todos y no cambia nada).
+  // Solo se rehace si la cámara se ha movido más de 0,6 m en planta desde el último reparto. Devuelve true si cambió.
+  let puntosFocos = [], repartoHecho = null;
+  const ultimaCam = new THREE.Vector3();
+  function repartir(cam) {
+    if (repartoHecho && Math.hypot(cam.x - repartoHecho.x, cam.z - repartoHecho.z) < 0.6) return false;
+    repartoHecho = cam.clone(); ultimaCam.copy(cam);
+    const elegidos = puntosFocos.length <= focos.length ? puntosFocos
+      : [...puntosFocos].sort((a, b) => Math.hypot(a.pos.x - cam.x, a.pos.z - cam.z) - Math.hypot(b.pos.x - cam.x, b.pos.z - cam.z)).slice(0, focos.length);
     focos.forEach((f, k) => {
-      const p = puntos[k];
+      const p = elegidos[k];
       f.activo = !!p;
       if (!p) return;
-      const obj = p.objetivo || new THREE.Vector3(p.pos.x, Math.max(0, p.pos.y - 1.3), p.pos.z);
-      f.luz.position.copy(p.pos); f.luz.target.position.copy(obj); f.luz.target.updateMatrixWorld();
+      f.luz.position.copy(p.pos); f.luz.target.position.copy(p.objetivo); f.luz.target.updateMatrixWorld();
       f.luz.angle = ANGULO_FOCO; f.luz.penumbra = PENUMBRA_FOCO;
-      f.luz.distance = Math.max(3.4, p.pos.distanceTo(obj) + 1.2);
+      f.luz.distance = Math.max(3.4, p.pos.distanceTo(p.objetivo) + 1.2);
     });
     aplicar(escena, intensidad);
+    return true;
   }
+  const seguirCamara = (pos) => puntosFocos.length > focos.length && repartir(pos);
 
   // Aplica una escena (dia | noche | calma) con el regulador de intensidad (0,2 a 1)
   function aplicar(e, i = intensidad) {
@@ -160,7 +179,7 @@ export function crearIluminacion({ renderer, scene, hemi, techo, sol }) {
     umbrales.forEach(u => { u.material.opacity = s.umbral * (0.5 + 0.5 * i); });
   }
 
-  return { prepararVagon, colocarFocos, aplicar, get escena() { return ESCENAS[escena]; }, focos };
+  return { prepararVagon, colocarFocos, seguirCamara, aplicar, get escena() { return ESCENAS[escena]; }, focos };
 }
 
 // Materiales mates: los Standard (PBR) del .glb pasan a Lambert, sin reflejos del entorno ni brillos especulares.
